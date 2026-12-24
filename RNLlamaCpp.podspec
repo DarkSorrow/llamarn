@@ -10,7 +10,7 @@ Pod::Spec.new do |s|
   s.license      = package["license"]
   s.authors      = package["author"]
 
-  s.platforms    = { :ios => "15.1" }
+  s.platforms    = { :ios => "16.4" } # what the prebuilt llama.xcframework is built for
   s.source       = { :git => "https://github.com/novastera/llamacpp-rn.git", :tag => "#{s.version}" }
   
   # Mark as static framework to resolve CocoaPods error about mixed static/dynamic frameworks
@@ -58,6 +58,11 @@ Pod::Spec.new do |s|
                    "cpp/llama.cpp/vendor/nlohmann/*.hpp",
                    "cpp/llama.cpp/vendor/hash/hash.cpp",
                    "cpp/llama.cpp/vendor/hash/sha256/sha256.c",
+                   # Image decoding for mtmd-helper.cpp. wuffs-v0.4-impl.c includes wuffs-v0.4.c,
+                   # so that file must not be listed (it stays available through preserve_paths).
+                   "cpp/llama.cpp/vendor/wuffs/wuffs-image.{h,c}",
+                   "cpp/llama.cpp/vendor/wuffs/wuffs-config.h",
+                   "cpp/llama.cpp/vendor/wuffs/wuffs-v0.4-impl.c",
                    # MTMD Multimodal Toolkit
                    "cpp/llama.cpp/tools/mtmd/mtmd.{h,cpp}",
                    "cpp/llama.cpp/tools/mtmd/mtmd-graph.{h,cpp}",
@@ -71,6 +76,7 @@ Pod::Spec.new do |s|
                    "cpp/rn-mtmd-audio-wrap.cpp",
                    "cpp/llama.cpp/tools/mtmd/mtmd-image.{h,cpp}",
                    "cpp/llama.cpp/tools/mtmd/mtmd-helper-common.h",
+                   "cpp/llama.cpp/tools/mtmd/mtmd-helper-impl.h",
                    "cpp/llama.cpp/tools/mtmd/mtmd-internal.h",
                    "cpp/llama.cpp/tools/mtmd/models/*.{h,cpp}",
                    # Our multimodal bridge helpers

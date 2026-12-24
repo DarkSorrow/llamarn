@@ -94,6 +94,10 @@ struct CompletionOptions {
     // When >= 0, run_completion keeps the cache below it and encodes the prompt from there.
     int32_t kv_hint_pos = -1;
 
+    // Internal: positions in the prompt where run_completion takes a snapshot of the memory, see
+    // rn_llama_context::kv_checkpoints. Empty when the memory can be rolled back without.
+    std::vector<int32_t> kv_checkpoint_pos;
+
     // Internal: token count of the system message when it is first and a token prefix of the
     // prompt, or -1. A context shift with n_keep == 0 keeps it instead of half the context.
     int32_t kv_prefix_end = -1;
@@ -292,7 +296,7 @@ inline llama_tokens rn_tokenize_chat_prompt(const llama_vocab * vocab, const com
         if (part.text.empty()) {
             continue;
         }
-        auto part_tokens = common_tokenize(vocab, part.text, first && add_special, !part.is_input);
+        auto part_tokens = common_tokenize(vocab, part.text, first && add_special, !part.is_input());
         tokens.insert(tokens.end(), part_tokens.begin(), part_tokens.end());
         first = false;
     }

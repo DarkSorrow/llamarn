@@ -43,11 +43,12 @@ Get information about a model without loading it fully. The returned values (`op
   availableMemoryMB: number;   // current free device RAM in MB
 
   // Recommended initLlama values — pass these directly
-  optimalGpuLayers: number;    // tiered RAM share, then 80% of that budget, then a 75% layer cap
+  optimalGpuLayers: number;    // layers that fit on the GPU in free memory: all, some or 0. Ask before every load: it is
+                              // also 0 while an Android phone prepares its GPU after an install or update
   totalMemoryBytes: number;   // physical device memory
   kvBytesPerToken?: number;   // f16 K+V per token. Absent for hybrid and MLA models. n_ctx is not clamped.
-  estimatedVramMB: number;     // VRAM needed for optimalGpuLayers layers
-  suggestedChunkSize: number;  // 32 (CPU-only) or 128 (GPU) — pass as chunk_size to initLlama
+  estimatedVramMB: number;     // GPU memory for optimalGpuLayers, context and work buffers included
+  suggestedChunkSize: number;  // 64 (CPU-only) or 128 (GPU) — pass as chunk_size to initLlama
   isCpuOnly: boolean;          // true when optimalGpuLayers == 0 — pass as is_cpu_only to initLlama
 
   // Present only when mmprojPath was supplied
@@ -81,12 +82,12 @@ interface LlamaModelParams {
   n_ctx?: number;             // context size (default: 2048)
   n_batch?: number;           // batch allocation size for llama_decode (default: 512)
   n_ubatch?: number;          // micro batch size for prompt processing
-  n_threads?: number;         // number of threads (default: number of physical CPU cores)
+  n_threads?: number;         // number of threads (default: the fast cores, 2 to 6)
   n_keep?: number;            // number of tokens to keep from initial prompt
 
   // GPU acceleration parameters
-  n_gpu_layers?: number;      // number of layers to store in VRAM (default: 0)
-                              // use optimalGpuLayers from loadLlamaModelInfo
+  n_gpu_layers?: number;      // layers to run on the GPU (default: 0). -1 = as many as fit in memory,
+                              // > 0 = at most this many. optimalGpuLayers from loadLlamaModelInfo works too
 
   // Memory management parameters
   // Omit both for LLAMA_LOAD_MODE_AUTO (recommended). use_mmap alone -> MMAP/NONE,

@@ -1,4 +1,5 @@
 #include "fixtures.h"
+#include "rn-device.h"
 
 #include <fstream>
 #include <map>
@@ -59,7 +60,8 @@ rn_test_model::~rn_test_model() {
     init.reset();
 }
 
-std::unique_ptr<rn_test_model> rn_test_load_model(int n_ctx, int n_batch, int chunk_size) {
+std::unique_ptr<rn_test_model> rn_test_load_model(
+        int n_ctx, int n_batch, int chunk_size, const std::function<void(rn_common_params &)> & tweak) {
     const char * path = getenv("RN_TEST_MODEL");
     if (!path || !*path) {
         return nullptr;
@@ -74,6 +76,13 @@ std::unique_ptr<rn_test_model> rn_test_load_model(int n_ctx, int n_batch, int ch
     params.fit_params   = false;
     params.use_jinja    = true;
     params.cpuparams.n_threads = 4;
+    params.cpuparams.poll      = 1;
+#ifdef __ANDROID__
+    rn_pin_threads(params, rn_read_core_capacities()); // as the app does
+#endif
+    if (tweak) {
+        tweak(params);
+    }
     postprocess_cpu_params(params.cpuparams,       nullptr);
     postprocess_cpu_params(params.cpuparams_batch, &params.cpuparams);
 
@@ -88,6 +97,7 @@ std::unique_ptr<rn_test_model> rn_test_load_model(int n_ctx, int n_batch, int ch
     m->rn->ctx          = m->init->context();
     m->rn->vocab        = llama_model_get_vocab(m->rn->model);
     m->rn->model_loaded = true;
+    m->rn->calling_core = rn_calling_core(params);
     m->rn->params       = params;
     m->rn->params.chunk_size  = chunk_size;
     m->rn->params.is_cpu_only = false;
@@ -132,7 +142,7 @@ std::unique_ptr<rn_test_model> rn_test_load_vision() {
 
 rn_test_model::~rn_test_model() = default;
 
-std::unique_ptr<rn_test_model> rn_test_load_model(int, int, int) {
+std::unique_ptr<rn_test_model> rn_test_load_model(int, int, int, const std::function<void(rn_common_params &)> &) {
     return nullptr;
 }
 

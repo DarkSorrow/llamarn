@@ -6,10 +6,15 @@ import {
   Button,
   ScrollView,
   SafeAreaView,
+  LogBox,
 } from 'react-native';
 import ConsolidatedTestScreen from './ConsolidatedTestScreen';
 import ModelChatTestScreen from './ModelChatTestScreen';
 import VisionChatScreen from './VisionChatScreen';
+import PhoneCheckScreen from './PhoneCheckScreen';
+
+// Its banner covers the Send button on Android and swallows taps.
+LogBox.ignoreLogs(['SafeAreaView has been deprecated']);
 
 // Placeholder for the actual test components we will create later
 // const ConsolidatedTestScreen = () => ( <--- THIS LINE AND ITS BODY NEED TO BE DELETED
@@ -20,12 +25,12 @@ import VisionChatScreen from './VisionChatScreen';
 // </View>
 // );
 
-type Screen = 'menu' | 'consolidatedTest' | 'modelChatTest' | 'visionChat';
+type Screen = 'menu' | 'consolidatedTest' | 'modelChatTest' | 'visionChat' | 'phoneCheck';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<Screen>('menu');
 
-  if (currentScreen === 'consolidatedTest' || currentScreen === 'modelChatTest' || currentScreen === 'visionChat') {
+  if (currentScreen !== 'menu') {
     return (
       <View style={styles.screenContainer}>
         <SafeAreaView style={styles.safeArea}>
@@ -37,6 +42,8 @@ export default function App() {
               <ConsolidatedTestScreen />
             ) : currentScreen === 'visionChat' ? (
               <VisionChatScreen />
+            ) : currentScreen === 'phoneCheck' ? (
+              <PhoneCheckScreen />
             ) : (
               <ModelChatTestScreen />
             )}
@@ -50,7 +57,7 @@ export default function App() {
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.scrollViewContainer}>
         <View style={styles.menuContainer}>
-          <Text style={styles.title}>Llama.rn Test Menu</Text>
+          <Text style={styles.title}>Llamarn Test Menu</Text>
           <View style={styles.buttonWrapper}>
             <Button
               title="Go to Consolidated Test"
@@ -67,6 +74,12 @@ export default function App() {
             <Button
               title="Vision Chat Demo"
               onPress={() => setCurrentScreen('visionChat')}
+            />
+          </View>
+          <View style={styles.buttonWrapper}>
+            <Button
+              title="Phone Check"
+              onPress={() => setCurrentScreen('phoneCheck')}
             />
           </View>
         </View>

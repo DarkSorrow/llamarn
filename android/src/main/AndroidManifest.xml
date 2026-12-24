@@ -1,24 +1,21 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-          package="com.novastera.llamarn">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- <uses-native-library> is only for vendor libraries under /vendor or /system. The ggml
-         backends we ship (libggml-opencl.so, libggml-hexagon.so, libggml-htp-v*.so) come from
-         jniLibs in the APK and are dlopen'ed by soname, so they are not listed here.
-         Hexagon needs those files extracted to disk (FastRPC opens the HTP skel by path):
-         set useLegacyPackaging / extractNativeLibs in the app. See docs/CONFIGURATION.md. -->
-
-    <!-- System libraries (provided by the device, never shipped with the app).
-         required="false" keeps the app installable on devices without them. -->
-    <!-- libcdsprpc.so: FastRPC to the Snapdragon CDSP, used by the Hexagon backend. -->
-    <uses-native-library
-        android:name="libcdsprpc.so"
-        android:required="false" />
-    <!-- libOpenCL.so: vendor OpenCL ICD (Adreno), used by libggml-opencl.so. -->
-    <uses-native-library
-        android:name="libOpenCL.so"
-        android:required="false" />
-    <uses-native-library
-        android:name="libvulkan.so"
-        android:required="false" />
+    <!-- Android only lets an app open these system libraries when its manifest asks for them, inside
+         <application>: without the libOpenCL.so entry every phone runs on the CPU. They come with the
+         device and are never shipped. required="false" keeps the app installable without them.
+         Our own backends (libggml-opencl.so) come from jniLibs and need no entry. -->
+    <application>
+        <!-- The Snapdragon NPU. Not used now (see GPU.md); the entry does nothing without our NPU libraries. -->
+        <uses-native-library
+            android:name="libcdsprpc.so"
+            android:required="false" />
+        <!-- The vendor's OpenCL driver, used by libggml-opencl.so. -->
+        <uses-native-library
+            android:name="libOpenCL.so"
+            android:required="false" />
+        <uses-native-library
+            android:name="libvulkan.so"
+            android:required="false" />
+    </application>
 
 </manifest>

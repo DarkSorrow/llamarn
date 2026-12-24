@@ -249,11 +249,8 @@ fi
 # Determine the host tag based on the OS
 HOST_TAG=""
 if [[ "$OSTYPE" == "darwin"* ]]; then
-  if [[ $(uname -m) == "arm64" ]]; then
-    HOST_TAG="darwin-aarch64"
-  else
-    HOST_TAG="darwin-x86_64"
-  fi
+  # The macOS NDK is a universal binary that always lives under darwin-x86_64, also on Apple silicon.
+  HOST_TAG="darwin-x86_64"
 elif [[ "$OSTYPE" == "linux-gnu"* ]]; then
   HOST_TAG="linux-x86_64"
 elif [[ "$OSTYPE" == "msys" || "$OSTYPE" == "win32" ]]; then

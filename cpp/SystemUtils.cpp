@@ -1,4 +1,5 @@
 #include "SystemUtils.h"
+#include "rn-device.h"
 #include "llama.h"
 #include <fstream>
 #include <iostream>
@@ -12,6 +13,9 @@
 #include <mach/mach.h>
 #include <mach/host_info.h>
 #include <TargetConditionals.h>
+#if TARGET_OS_IPHONE
+#include <os/proc.h>
+#endif
 #elif defined(__ANDROID__)
 #include <sys/sysinfo.h>
 #include <unistd.h>
@@ -22,15 +26,7 @@ namespace facebook::react {
 
 
 int SystemUtils::getOptimalThreadCount() {
-    int cpuCores = std::thread::hardware_concurrency();
-
-    if (cpuCores <= 1) {
-        return 1;
-    } else if (cpuCores < 4) {
-        return cpuCores - 1;
-    } else {
-        return cpuCores - 2;
-    }
+    return rn_default_thread_count();
 }
 
 void SystemUtils::normalizeFilePath(std::string& path) {
@@ -94,6 +90,11 @@ int64_t SystemUtils::getTotalPhysicalMemory() {
 
 int64_t SystemUtils::getAvailableMemoryBytes() {
 #if defined(__APPLE__) && TARGET_OS_IPHONE
+    // What this app may still use before iOS kills it. Returns 0 where no limit applies (simulator).
+    const size_t app_available = os_proc_available_memory();
+    if (app_available > 0) {
+        return static_cast<int64_t>(app_available);
+    }
     mach_port_t host = mach_host_self();
     vm_size_t page_size = 0;
     host_page_size(host, &page_size);
@@ -102,7 +103,8 @@ int64_t SystemUtils::getAvailableMemoryBytes() {
     if (host_statistics64(host, HOST_VM_INFO64,
                           reinterpret_cast<host_info64_t>(&vm_stats),
                           &info_count) == KERN_SUCCESS) {
-        return static_cast<int64_t>(vm_stats.free_count) * page_size;
+        // Inactive pages are handed out again as soon as something asks for them.
+        return static_cast<int64_t>(vm_stats.free_count + vm_stats.inactive_count) * page_size;
     }
     return 512LL * 1024 * 1024; // 512 MB fallback
 #elif defined(__ANDROID__)
@@ -120,56 +122,6 @@ int64_t SystemUtils::getAvailableMemoryBytes() {
 #else
     return 512LL * 1024 * 1024;
 #endif
-}
-
-int SystemUtils::getOptimalGpuLayers(struct llama_model* model,
-                                      int64_t reserved_vram_bytes) {
-    // MS-P4 FIX: guard against null model pointer before any dereference.
-    if (!model) {
-        return 0;
-    }
-#if defined(__APPLE__) && TARGET_OS_SIMULATOR
-    // The iOS Simulator uses MTLSimDriver, a stub Metal implementation that routes
-    // GPU buffer allocation through XPC shared memory (_xpc_shmem_create_with_prot).
-    // This XPC path is not available in the simulator process and triggers
-    // _xpc_api_misuse → SIGTRAP at the first llama_decode call with n_gpu_layers > 0.
-    // Always return 0 so the simulator runs fully on CPU.
-    (void)reserved_vram_bytes;
-    return 0;
-#endif
-    const int n_layer = llama_model_n_layer(model);
-    int64_t bytes_per_layer = (int64_t)llama_model_size(model) / n_layer;
-    int64_t total_memory = SystemUtils::getTotalPhysicalMemory();
-
-    int64_t available_vram = 0;
-#if (defined(__APPLE__) && TARGET_OS_IPHONE) || defined(__ANDROID__)
-    // Tiered VRAM budget based on total device RAM:
-    //   ≥ 8 GB → 20%  (flagship: A17 Pro, M-series, Snapdragon 8 Gen 3, Dimensity 9300)
-    //   ≥ 6 GB → 18%  (upper-mid: A15/A16, Snapdragon 8 Gen 2)
-    //   < 6 GB → 15%  (budget/older: safe default to avoid GPU fence timeouts)
-    // The Metal matmul2d optimization (b9028) makes higher budgets viable on modern SoCs.
-    const int64_t GB = 1024LL * 1024 * 1024;
-    if (total_memory >= 8 * GB) {
-        available_vram = total_memory * 20 / 100;
-    } else if (total_memory >= 6 * GB) {
-        available_vram = total_memory * 18 / 100;
-    } else {
-        available_vram = total_memory * 15 / 100;
-    }
-#endif
-
-    // Use 80% of the available budget, then deduct VRAM reserved for other models (e.g. mmproj).
-    int64_t target_vram = (available_vram * 80) / 100;
-    target_vram = std::max(int64_t(0), target_vram - reserved_vram_bytes);
-
-    int possible_layers = (bytes_per_layer > 0) ? static_cast<int>(target_vram / bytes_per_layer) : 0;
-
-    // Cap at 75% of total layers so at least 25% run on CPU, creating GPU yield points.
-    // This prevents mobile GPU fence timeouts (Android) and thermal saturation (iOS).
-    int max_layers = n_layer * 3 / 4;
-    int optimal_layers = std::max(1, std::min(possible_layers, max_layers));
-
-    return optimal_layers;
 }
 
 // helper function for setting options

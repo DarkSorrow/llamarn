@@ -123,7 +123,7 @@ When changing build steps or adding ABIs/backends, keep this order and the contr
 
 - **Supported ABIs**: arm64-v8a, x86_64, armeabi-v7a, x86. Default for the library is 64-bit (arm64-v8a, x86_64); 32-bit get CPU-only builds. `reactNativeArchitectures` in `android/build.gradle` can override.
 - **CPU backends**: On Android we use **dynamic backend loading** (`GGML_BACKEND_DL=1`). For arm64-v8a, multiple CPU variants (e.g. `libggml-cpu-android_armv8*.so`) are built and the runtime selects the best; for other ABIs a single `libggml-cpu.so` is used. Our C++ code in `PureCppImpl.cpp` implements `load_android_cpu_backends()` / `load_android_backends()` that `dlopen` these libs and register backends so they work from inside the APK (no filesystem iteration).
-- **GPU backends**: OpenCL and Vulkan are built as separate `.so` files and loaded at runtime. We **do not ship** system loaders (`libOpenCL.so`, `libvulkan.so`); we ship only our backend libs (e.g. `libggml-opencl.so`, `libggml-vulkan.so`). Vulkan is currently **disabled** on Android in our CMake/copy steps to avoid emulator crashes; OpenCL is enabled when the lib is present. Hexagon (Snapdragon) is optional and built only when Hexagon SDK is available (CI may skip it).
+- **GPU backends**: OpenCL and Vulkan are built as separate `.so` files and loaded at runtime. We **do not ship** system loaders (`libOpenCL.so`, `libvulkan.so`); we ship only our backend libs (e.g. `libggml-opencl.so`, `libggml-vulkan.so`). Vulkan is currently **disabled** on Android in our CMake/copy steps to avoid emulator crashes; OpenCL is enabled when the lib is present. Hexagon (Snapdragon NPU) is not built by the CI and not shipped: it can give wrong answers, see `GPU.md`. The build script keeps its `--hexagon` option for trying again.
 - **Manifest**: `AndroidManifest` declares optional native libraries so PackageManager can load them when present; all GPU/system libs are `required="false"` for maximum install compatibility.
 
 When adding or changing ABIs or backends, update the CI verification steps that check `jniLibs/<abi>/` for required and optional libs, and ensure we never ship system loader libs.
@@ -150,6 +150,16 @@ Skills or docs that mention “Metal” or “Apple GPU” should state that our
 ---
 
 ## 6. Scripts and CI
+
+### Where we build and where we test
+
+- **Releases are built on GitHub only**: the Android libraries on a Linux runner, the iOS framework on a macOS runner (`.github/workflows/ci.yml`). What the CI builds is what apps get.
+- **The development machine is a Mac.** It is for writing code and testing: native tests, the example app in the iOS simulator and the Android emulator (both on the CPU, their GPU is not usable), and real phones when available (USB, or BrowserStack with `scripts/phone_check_browserstack.py`).
+- **A local Android build is not the release.** The CI uses other compilers and tools (Linux), so say so when reporting a test. The Hexagon SDK (Snapdragon NPU) exists for Intel Linux only, so a Mac cannot build or test it.
+- **A change to the build scripts has to hold on both.** With `--hexagon` the same CMake run also builds `libllama.so` and `libggml*.so`, so compiler flags added for Hexagon reach every phone. `scripts/check_android_symbols.sh` stops the CI when a library needs a processor, a C++ runtime or an Android version that some phones do not have.
+- **The goal** is a fast and efficient library that other apps use. Test here whatever can be tested here, and name what only the CI build or a real phone can show.
+
+### Scripts
 
 - **Version and env**: `scripts/used_version.sh` is the single source for llama.cpp commit/tag, NDK version, Android API levels, and optional Vulkan/OpenCL tags. Other scripts source it; CI and local builds should use the same versions.
 - **Scripts** (all under `scripts/`):

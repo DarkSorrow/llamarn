@@ -16,7 +16,7 @@ PROJECT_ROOT="$( cd "$SCRIPT_DIR/.." && pwd )"
 
 # Use ANDROID_MIN_SDK from used_version.sh for consistent API level
 if [ -z "$ANDROID_MIN_SDK" ]; then
-  ANDROID_MIN_SDK=31  # Default from used_version.sh
+  ANDROID_MIN_SDK=30  # Default from used_version.sh
 fi
 
 # Colors for output
@@ -117,7 +117,8 @@ echo -e "${GREEN}Using NDK at: $NDK_PATH${NC}"
 # Detect host platform
 HOST_OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 HOST_ARCH=$(uname -m)
-if [ "$HOST_ARCH" = "x86_64" ]; then
+# The macOS NDK is a universal binary that always lives under darwin-x86_64, also on Apple silicon.
+if [ "$HOST_ARCH" = "x86_64" ] || [ "$HOST_OS" = "darwin" ]; then
   HOST_TAG="${HOST_OS}-x86_64"
 else
   HOST_TAG="${HOST_OS}-${HOST_ARCH}"
@@ -272,6 +273,9 @@ build_for_abi() {
     -DCMAKE_INSTALL_PREFIX="$BUILD_DIR/install"
     -DCMAKE_LIBRARY_OUTPUT_DIRECTORY="$BUILD_DIR/lib"
     -DBUILD_SHARED_LIBS=ON
+    # No debug info, see build_android_external.sh
+    -DCMAKE_SHARED_LINKER_FLAGS_RELEASE="-Wl,--strip-debug"
+    -DCMAKE_MODULE_LINKER_FLAGS_RELEASE="-Wl,--strip-debug"
     -DLLAMA_BUILD_TESTS=OFF
     -DLLAMA_BUILD_EXAMPLES=OFF
     -DLLAMA_BUILD_SERVER=OFF
@@ -295,10 +299,10 @@ build_for_abi() {
   GPU_CMAKE_FLAGS=()
   if [ "$BUILD_OPENCL" = true ] && [ "$OPENCL_AVAILABLE" = true ]; then
     CMAKE_ARGS+=(-DGGML_OPENCL=ON)
-    # Adreno precompiled-kernel DLL (b12780, fd24ee26a): defaults ON. The fetch is Windows ARM64 only,
-    # but on Android the define makes ggml-opencl dlopen("libadreno-opencl-kernels.so"), which
-    # Qualcomm does not ship for Android. Keep the source kernels (GGML_OPENCL_USE_ADRENO_KERNELS,
-    # default ON) and turn the binary path off so the phone build does not look for it.
+    # Adreno precompiled-kernel library: defaults ON. Since b13665 upstream can also fetch one for
+    # Android arm64 (libadreno-opencl-kernels.so, Qualcomm license). It stays off until it is tested
+    # on a phone and its license is cleared for redistribution. The source kernels
+    # (GGML_OPENCL_USE_ADRENO_KERNELS, default ON) are what we ship.
     CMAKE_ARGS+=(-DGGML_OPENCL_USE_ADRENO_BIN_KERNELS=OFF)
     CMAKE_ARGS+=(-DGGML_OPENCL_ADRENO_BIN_KERNELS_FETCH=OFF)
     GPU_CMAKE_FLAGS+=(-DCL_INCLUDE_DIR="$OPENCL_INCLUDE_DIR")

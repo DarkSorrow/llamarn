@@ -16,18 +16,18 @@
 #include <cinttypes>
 #include <cstring>
 #include <cerrno>
-#include <cstdlib>  // for setenv
+#include <cstdlib>
 #include <sys/stat.h>
+#include <unistd.h>
 #include "SystemUtils.h"
 // Include our custom headers - this was missing!
 #include "rn-llama.h"
-#include "rn-kv.h"
+#include "rn-device.h"
 #include "LlamaCppModel.h"
 // Include the llama.cpp common headers
 #include "chat.h"
 
 #if defined(__ANDROID__) || defined(__linux__)
-#include <dlfcn.h>
 // #include <android/log.h>
 // #ifndef LOG_TAG
 // #define LOG_TAG "RNLlamaCpp"
@@ -53,171 +53,6 @@
 
 namespace facebook::react {
 
-// Helper function to load CPU variant libraries on Android
-// On Android, ggml_backend_load_best() uses filesystem iteration which doesn't work
-// with APK-packaged libraries. This function manually loads CPU variant libraries
-// using dlopen() with just the library name - Android's linker finds them in the APK.
-// We score each variant and only register the best compatible one (score > 0).
-static void load_android_cpu_backends() {
-#ifdef __ANDROID__
-  // Skip if CPU backend is already registered
-  if (ggml_backend_reg_by_name("CPU")) {
-    return;
-  }
-
-  // Try loading all CPU variant libraries (from most advanced to baseline)
-  // Score each one and register only the best compatible variant. A variant whose features
-  // the CPU lacks scores 0 and its handle is closed, so older devices never run v9 code.
-  // Feature sets match ggml/src/CMakeLists.txt (ggml_add_cpu_backend_variant).
-  static constexpr std::array<const char*, 7> cpu_variants = {{
-    "libggml-cpu-android_armv9.2_2.so",  // DOTPROD + MATMUL_INT8 + FP16 + SVE + SVE2 + SME
-    "libggml-cpu-android_armv9.2_1.so",  // DOTPROD + MATMUL_INT8 + FP16 + SVE + SME
-    "libggml-cpu-android_armv9.0_1.so",  // DOTPROD + MATMUL_INT8 + FP16 + SVE2
-    "libggml-cpu-android_armv8.6_1.so",  // DOTPROD + FP16 + MATMUL_INT8
-    "libggml-cpu-android_armv8.2_2.so",  // DOTPROD + FP16
-    "libggml-cpu-android_armv8.2_1.so",  // DOTPROD
-    "libggml-cpu-android_armv8.0_1.so",  // Baseline (emulator compatible)
-  }};
-
-  using backend_init_fn_t = ggml_backend_reg_t (*)();
-  using backend_score_t   = int (*)();
-
-  int best_score = 0;
-  void* best_handle = nullptr;
-  backend_init_fn_t best_init = nullptr;
-
-  // Score all variants and find the best one
-  for (const auto* variant : cpu_variants) {
-    void* cpu_handle = dlopen(variant, RTLD_LAZY | RTLD_LOCAL);
-    if (cpu_handle) {
-      auto score_fn = reinterpret_cast<backend_score_t>(dlsym(cpu_handle, "ggml_backend_score"));
-      if (score_fn) {
-        int score = score_fn();
-        if (score > best_score) {
-          // Close previous best handle if we had one
-          if (best_handle) {
-            dlclose(best_handle);
-          }
-          best_score = score;
-          best_handle = cpu_handle;
-          best_init = reinterpret_cast<backend_init_fn_t>(dlsym(cpu_handle, "ggml_backend_init"));
-        } else {
-          // This variant is not better, close it
-          dlclose(cpu_handle);
-        }
-      } else {
-        // No score function, close it
-        dlclose(cpu_handle);
-      }
-    }
-  }
-
-  // Register the best variant if we found one
-  if (best_handle && best_init && best_score > 0) {
-    ggml_backend_reg_t cpu_backend = best_init();
-    if (cpu_backend) {
-      ggml_backend_register(cpu_backend);
-      // Keep the handle open - it will be cleaned up when the backend is unloaded
-    } else {
-      dlclose(best_handle);
-    }
-  }
-#endif
-}
-
-// Helper function to load all Android backends manually
-// On Android, ggml_backend_load_best() uses filesystem iteration which doesn't work
-// with APK-packaged libraries. This function manually loads all backend libraries
-// using dlopen() with just the library name - Android's linker finds them in the APK.
-static void load_android_backends() {
-#ifdef __ANDROID__
-  using backend_init_fn_t = ggml_backend_reg_t (*)();
-
-  // Load Hexagon backend first (Snapdragon DSP) - more performant than Vulkan on Snapdragon devices
-  if (!ggml_backend_reg_by_name("HTP")) {
-    // FastRPC (used by Hexagon) requires ADSP_LIBRARY_PATH to find HTP libraries
-    // Get the app's native library directory by using dladdr on a known symbol
-    // All libraries from jniLibs are extracted to the same directory by Android
-    void* test_handle = dlopen("libggml.so", RTLD_LAZY | RTLD_LOCAL);
-    if (test_handle) {
-      // Get a function pointer from the library to use with dladdr
-      void* symbol = dlsym(test_handle, "ggml_init");
-      if (symbol) {
-        Dl_info info;
-        if (dladdr(symbol, &info) && info.dli_fname) {
-          // Extract directory from library path (e.g., "/data/app/.../lib/arm64/libggml.so" -> "/data/app/.../lib/arm64")
-          std::string lib_path = info.dli_fname;
-          size_t last_slash = lib_path.find_last_of('/');
-          if (last_slash != std::string::npos) {
-            std::string lib_dir = lib_path.substr(0, last_slash);
-            // Set ADSP_LIBRARY_PATH so FastRPC can find HTP libraries in the same directory
-            setenv("ADSP_LIBRARY_PATH", lib_dir.c_str(), 0); // 0 = don't overwrite if already set
-          }
-        }
-      }
-      dlclose(test_handle);
-    }
-    
-    void* hexagon_handle = dlopen("libggml-hexagon.so", RTLD_LAZY | RTLD_LOCAL);
-    if (hexagon_handle) {
-      auto backend_init = reinterpret_cast<backend_init_fn_t>(dlsym(hexagon_handle, "ggml_backend_init"));
-      if (backend_init) {
-        ggml_backend_reg_t hexagon_backend = backend_init();
-        if (hexagon_backend) {
-          ggml_backend_register(hexagon_backend);
-          // Keep handle open — backend is now registered and in use
-        } else {
-          dlclose(hexagon_handle); // MS-P3 fix: backend_init() returned null — close handle
-        }
-      } else {
-        dlclose(hexagon_handle); // MS-P3 fix: no init symbol — close handle
-      }
-    }
-  }
-
-  // Load OpenCL backend
-  if (!ggml_backend_reg_by_name("OpenCL")) {
-    void* opencl_handle = dlopen("libggml-opencl.so", RTLD_LAZY | RTLD_LOCAL);
-    if (opencl_handle) {
-      auto backend_init = reinterpret_cast<backend_init_fn_t>(dlsym(opencl_handle, "ggml_backend_init"));
-      if (backend_init) {
-        ggml_backend_reg_t opencl_backend = backend_init();
-        if (opencl_backend) {
-          ggml_backend_register(opencl_backend);
-          // Keep handle open — backend is now registered and in use
-        } else {
-          dlclose(opencl_handle); // MS-P3 fix: backend_init() returned null — close handle
-        }
-      } else {
-        dlclose(opencl_handle); // MS-P3 fix: no init symbol — close handle
-      }
-    }
-  }
-
-  // Load Vulkan backend (disabled by default on Android due to emulator crashes, but try anyway)
-  if (!ggml_backend_reg_by_name("Vulkan")) {
-    void* vulkan_handle = dlopen("libggml-vulkan.so", RTLD_LAZY | RTLD_LOCAL);
-    if (vulkan_handle) {
-      auto backend_init = reinterpret_cast<backend_init_fn_t>(dlsym(vulkan_handle, "ggml_backend_init"));
-      if (backend_init) {
-        ggml_backend_reg_t vulkan_backend = backend_init();
-        if (vulkan_backend) {
-          ggml_backend_register(vulkan_backend);
-          // Keep handle open — backend is now registered and in use
-        } else {
-          dlclose(vulkan_handle); // MS-P3 fix: backend_init() returned null — close handle
-        }
-      } else {
-        dlclose(vulkan_handle); // MS-P3 fix: no init symbol — close handle
-      }
-    }
-  }
-  
-  // Load CPU variant libraries (scoring system selects best compatible one)
-  load_android_cpu_backends();
-#endif
-}
-
 // One-time backend initialization — safe to call from multiple threads concurrently.
 // Uses std::call_once so backends are loaded and llama_backend_init() is called exactly once,
 // even if loadLlamaModelInfo and initLlama race on startup.
@@ -225,7 +60,11 @@ static void ensure_backends_loaded() {
   static std::once_flag flag;
   std::call_once(flag, []() {
 #ifdef __ANDROID__
-    load_android_backends();
+    rn_load_android_backends();
+#elif defined(__APPLE__) && TARGET_OS_IPHONE
+    // The GPU kernels we ship are compiled for iOS 16.4, which has no bfloat16. ggml would still pick
+    // those kernels on an A13 or newer and stop the app; with this it runs such tensors on the CPU.
+    setenv("GGML_METAL_BF16_DISABLE", "1", 1);
 #endif
     ggml_backend_load_all();
     if (ggml_backend_reg_count() == 0) {
@@ -304,177 +143,50 @@ jsi::Value PureCppImpl::loadLlamaModelInfo(jsi::Runtime &runtime, jsi::String mo
             }
           }
 
-          // Create model params
-          llama_model_params params = llama_model_default_params();
-          params.n_gpu_layers = 0; // Use CPU for model info loading
-          // load_mode defaults to LLAMA_LOAD_MODE_AUTO via llama_model_default_params().
-          // AUTO on a CPU-only load (n_gpu_layers = 0 above) always keeps mmap enabled and
-          // never selects direct I/O, so no explicit override is needed here.
-
-          // Load the model
-          llama_model* model = llama_model_load_from_file(path.c_str(), params);
-
-          if (!model) {
-            throw std::runtime_error("Failed to load model from file: " + path);
-          }
-
-          // Get model information (native types)
-          double n_params  = static_cast<double>(llama_model_n_params(model));
-          const llama_vocab* vocab = llama_model_get_vocab(model);
-          double n_vocab   = static_cast<double>(llama_vocab_n_tokens(vocab));
-          double n_context = static_cast<double>(llama_model_n_ctx_train(model));
-          double n_embd    = static_cast<double>(llama_model_n_embd(model));
-
-          // Get model description
-          std::array<char, 512> buf{};
-          llama_model_desc(model, buf.data(), buf.size());
-          std::string description = buf[0] ? buf.data() : "Unknown model";
+          json facts = rn_model_facts(path);
 
           // Check if GPU is supported
-          bool gpuSupported = llama_supports_gpu_offload();
+          bool gpuSupported = rn_find_gpu() != nullptr;
 
-          // Calculate optimal GPU layers, reserving VRAM for mmproj if provided.
-          int optimalGpuLayers = 0;
+          // GPU layers that fit in memory right now, with room left for mmproj if provided.
+          // The context size is not known yet, so assume a common one; initLlama checks again
+          // with the real size.
           int64_t available_memory_bytes = SystemUtils::getAvailableMemoryBytes();
-          if (gpuSupported) {
-            optimalGpuLayers = SystemUtils::getOptimalGpuLayers(model, mmproj_size_bytes);
-          }
+          common_params plan_params;
+          plan_params.model.path = path;
+          plan_params.n_ctx      = std::min(4096, facts.at("n_context").get<int>());
+          plan_params.n_batch    = 512;
+          plan_params.n_ubatch   = 512;
+          const rn_gpu_plan gpu_plan = rn_plan_gpu(plan_params, mmproj_size_bytes,
+              available_memory_bytes, SystemUtils::getTotalPhysicalMemory());
+          int optimalGpuLayers = gpu_plan.n_gpu_layers;
 
           // Cooperative ingestion hints derived from GPU availability.
           bool is_cpu_only   = (optimalGpuLayers == 0);
-          int  chunk_size    = is_cpu_only ? 32 : 128;
+          int  chunk_size    = is_cpu_only ? 64 : 128;
 
-          // Extract quantization type from model description
-          std::string desc(buf.data());
-          std::string quantType = "Unknown";
-          size_t qPos = desc.find(" Q");
-          if (qPos != std::string::npos && qPos + 5 <= desc.length()) {
-            // Extract quantization string (like Q4_K, Q5_K, Q8_0)
-            quantType = desc.substr(qPos + 1, 4);
-            // Remove any trailing non-alphanumeric characters
-            quantType.erase(std::find_if(quantType.rbegin(), quantType.rend(), [](char c) {
-              return std::isalnum(static_cast<unsigned char>(c));
-            }).base(), quantType.end());
-          }
-
-          // Layer count, actual model size, and architecture from GGUF metadata
-          int32_t n_layers = llama_model_n_layer(model);
-          double model_size_bytes = static_cast<double>(llama_model_size(model));
-          // Per-layer VRAM estimate and total estimated VRAM for optimal GPU layers
-          int64_t bytes_per_layer = n_layers > 0 ? static_cast<int64_t>(model_size_bytes) / n_layers : 0;
           double available_memory_mb = static_cast<double>(available_memory_bytes) / (1024.0 * 1024.0);
-          double estimated_vram_mb   = optimalGpuLayers > 0 && bytes_per_layer > 0
-              ? static_cast<double>(optimalGpuLayers * bytes_per_layer) / (1024.0 * 1024.0)
-              : 0.0;
+          double estimated_vram_mb   = static_cast<double>(gpu_plan.need_bytes) / (1024.0 * 1024.0);
           double mmproj_size_mb = mmproj_size_bytes > 0
               ? static_cast<double>(mmproj_size_bytes) / (1024.0 * 1024.0)
               : -1.0; // negative sentinel: mmprojPath was not provided
 
-          // MS-P5 fix: check return value — llama_model_meta_val_str writes '\0' on key-absent,
-          // which would silently overwrite the "unknown" default if we relied on initialization.
-          std::array<char, 128> arch_buf{};
-          int arch_ret = llama_model_meta_val_str(model, "general.architecture", arch_buf.data(), arch_buf.size());
-          std::string architecture = (arch_ret > 0) ? arch_buf.data() : "unknown";
-
-          // Read GGUF-embedded sampling defaults (present on some models, absent on others).
-          // These are the model author's recommended sampling parameters — the JS layer should
-          // use them as defaults when the user hasn't explicitly set a value.
-          // We use -1 / NaN sentinels so the JS layer can distinguish "model has a value" from
-          // "model doesn't specify this" and fall back to its own defaults accordingly.
-          struct GgufSampling {
-              float temperature    = -1.0f;
-              float top_p          = -1.0f;
-              int   top_k          = -1;
-              float min_p          = -1.0f;
-              float repeat_penalty = -1.0f;
-              int   repeat_last_n  = -1;
-              float mirostat_tau   = -1.0f;
-              float mirostat_eta   = -1.0f;
-              int   mirostat       = -1;
-          } gs;
-
-          auto read_f = [&](llama_model_meta_key key, float& dst) {
-              char vbuf[64] = {0};
-              if (llama_model_meta_val_str(model, llama_model_meta_key_str(key), vbuf, sizeof(vbuf)) > 0) {
-                  char* end = nullptr;
-                  float v = strtof(vbuf, &end);
-                  if (end && end != vbuf) dst = v;
-              }
-          };
-          auto read_i = [&](llama_model_meta_key key, int& dst) {
-              char vbuf[64] = {0};
-              if (llama_model_meta_val_str(model, llama_model_meta_key_str(key), vbuf, sizeof(vbuf)) > 0) {
-                  char* end = nullptr;
-                  int v = static_cast<int>(strtol(vbuf, &end, 10));
-                  if (end && end != vbuf) dst = v;
-              }
-          };
-
-          read_f(LLAMA_MODEL_META_KEY_SAMPLING_TEMP,           gs.temperature);
-          read_f(LLAMA_MODEL_META_KEY_SAMPLING_TOP_P,          gs.top_p);
-          read_i(LLAMA_MODEL_META_KEY_SAMPLING_TOP_K,          gs.top_k);
-          read_f(LLAMA_MODEL_META_KEY_SAMPLING_MIN_P,          gs.min_p);
-          read_f(LLAMA_MODEL_META_KEY_SAMPLING_PENALTY_REPEAT, gs.repeat_penalty);
-          read_i(LLAMA_MODEL_META_KEY_SAMPLING_PENALTY_LAST_N, gs.repeat_last_n);
-          read_f(LLAMA_MODEL_META_KEY_SAMPLING_MIROSTAT_TAU,   gs.mirostat_tau);
-          read_f(LLAMA_MODEL_META_KEY_SAMPLING_MIROSTAT_ETA,   gs.mirostat_eta);
-          read_i(LLAMA_MODEL_META_KEY_SAMPLING_MIROSTAT,       gs.mirostat);
-
-          const auto kv_bytes = rn_kv_bytes_per_token(model);
-          const bool has_kv_bytes = kv_bytes.has_value();
-          const double kv_bytes_per_token = has_kv_bytes ? static_cast<double>(*kv_bytes) : 0.0;
           const double total_memory_bytes = static_cast<double>(SystemUtils::getTotalPhysicalMemory());
 
-          // Free the model
-          llama_model_free(model);
-
-          safe_invoke(invoker, [resolve = std::move(resolve), reject = std::move(reject),
-                                n_params, n_vocab, n_context, n_embd, description,
-                                gpuSupported, optimalGpuLayers, quantType, n_layers,
-                                model_size_bytes, architecture,
-                                available_memory_mb, estimated_vram_mb,
-                                mmproj_size_mb, is_cpu_only, chunk_size, gs,
-                                has_kv_bytes, kv_bytes_per_token, total_memory_bytes, runtimePtr]() {
+          safe_invoke(invoker, [resolve = std::move(resolve), reject = std::move(reject), facts = std::move(facts),
+                                gpuSupported, optimalGpuLayers, available_memory_mb, estimated_vram_mb,
+                                mmproj_size_mb, is_cpu_only, chunk_size, total_memory_bytes, runtimePtr]() {
             try {
-              jsi::Object result(*runtimePtr);
-              result.setProperty(*runtimePtr, "n_params",            jsi::Value(n_params));
-              result.setProperty(*runtimePtr, "n_vocab",             jsi::Value(n_vocab));
-              result.setProperty(*runtimePtr, "n_context",           jsi::Value(n_context));
-              result.setProperty(*runtimePtr, "n_embd",              jsi::Value(n_embd));
-              result.setProperty(*runtimePtr, "n_layers",            jsi::Value(static_cast<double>(n_layers)));
-              result.setProperty(*runtimePtr, "model_size_bytes",    jsi::Value(model_size_bytes));
-              result.setProperty(*runtimePtr, "description",         jsi::String::createFromUtf8(*runtimePtr, description));
+              jsi::Object result = LlamaCppModel::jsonToJsi(*runtimePtr, facts).asObject(*runtimePtr);
               result.setProperty(*runtimePtr, "gpuSupported",        jsi::Value(gpuSupported));
               result.setProperty(*runtimePtr, "optimalGpuLayers",    jsi::Value(optimalGpuLayers));
-              result.setProperty(*runtimePtr, "quant_type",          jsi::String::createFromUtf8(*runtimePtr, quantType));
-              result.setProperty(*runtimePtr, "architecture",        jsi::String::createFromUtf8(*runtimePtr, architecture));
               result.setProperty(*runtimePtr, "availableMemoryMB",   jsi::Value(available_memory_mb));
               result.setProperty(*runtimePtr, "estimatedVramMB",     jsi::Value(estimated_vram_mb));
               result.setProperty(*runtimePtr, "suggestedChunkSize",  jsi::Value(static_cast<double>(chunk_size)));
               result.setProperty(*runtimePtr, "isCpuOnly",           jsi::Value(is_cpu_only));
               result.setProperty(*runtimePtr, "totalMemoryBytes",    jsi::Value(total_memory_bytes));
-              if (has_kv_bytes) {
-                result.setProperty(*runtimePtr, "kvBytesPerToken",   jsi::Value(kv_bytes_per_token));
-              }
               if (mmproj_size_mb >= 0.0) {
                 result.setProperty(*runtimePtr, "mmprojSizeMB",      jsi::Value(mmproj_size_mb));
-              }
-
-              // GGUF-embedded sampling defaults — only present when the model author set them.
-              // Fields with value -1 mean the model doesn't specify that parameter.
-              // Use these as defaults in your UI/completion calls; JS-supplied values take priority.
-              {
-                jsi::Object sd(*runtimePtr);
-                if (gs.temperature    >= 0.0f) sd.setProperty(*runtimePtr, "temperature",    jsi::Value(static_cast<double>(gs.temperature)));
-                if (gs.top_p          >= 0.0f) sd.setProperty(*runtimePtr, "top_p",          jsi::Value(static_cast<double>(gs.top_p)));
-                if (gs.top_k          >= 0)    sd.setProperty(*runtimePtr, "top_k",          jsi::Value(static_cast<double>(gs.top_k)));
-                if (gs.min_p          >= 0.0f) sd.setProperty(*runtimePtr, "min_p",          jsi::Value(static_cast<double>(gs.min_p)));
-                if (gs.repeat_penalty >= 0.0f) sd.setProperty(*runtimePtr, "repeat_penalty", jsi::Value(static_cast<double>(gs.repeat_penalty)));
-                if (gs.repeat_last_n  >= 0)    sd.setProperty(*runtimePtr, "repeat_last_n",  jsi::Value(static_cast<double>(gs.repeat_last_n)));
-                if (gs.mirostat       >= 0)    sd.setProperty(*runtimePtr, "mirostat",       jsi::Value(static_cast<double>(gs.mirostat)));
-                if (gs.mirostat_tau   >= 0.0f) sd.setProperty(*runtimePtr, "mirostat_tau",   jsi::Value(static_cast<double>(gs.mirostat_tau)));
-                if (gs.mirostat_eta   >= 0.0f) sd.setProperty(*runtimePtr, "mirostat_eta",   jsi::Value(static_cast<double>(gs.mirostat_eta)));
-                result.setProperty(*runtimePtr, "samplingDefaults", std::move(sd));
               }
 
               resolve->call(*runtimePtr, result);
@@ -516,6 +228,9 @@ struct ProgressCallbackCtx {
 
 static bool progress_trampoline(float progress, void* user_data) {
     auto* ctx = static_cast<ProgressCallbackCtx*>(user_data);
+    if (progress < ctx->last_emitted) {
+        ctx->last_emitted = -1.0f; // a second load after a failed one starts over
+    }
     if (ctx->emit && (progress - ctx->last_emitted >= 0.01f || progress >= 1.0f)) {
         ctx->last_emitted = progress;
         ctx->emit(ctx->phase, static_cast<double>(progress));
@@ -523,47 +238,68 @@ static bool progress_trampoline(float progress, void* user_data) {
     return true; // returning false would abort loading
 }
 
-// Returns a valid init result or throws std::runtime_error.
-// Attempts GPU first if params.n_gpu_layers > 0; downgrades to CPU on failure.
-static void log_context_fit(const rn_common_params & requested, const common_init_result_ptr & result) {
-    if (!result || !result->context()) {
-        return;
+// Whether a model that loaded on the GPU can be used there. Android only: a driver can fail on a
+// prompt-sized batch, or give garbage. Remembered as the most layers that worked for a model and batch size.
+static bool gpu_decodes(const common_init_result_ptr & r, const common_params & params, int chunk_size) {
+#if defined(__ANDROID__)
+    if (params.n_gpu_layers == 0 || params.embedding || llama_model_has_encoder(r->model())) {
+        return true;
     }
-    const int32_t got_ctx = llama_n_ctx(result->context());
-    if (got_ctx != requested.n_ctx) {
-        fprintf(stderr, "fit changed n_ctx from %" PRId32 " to %" PRId32 "\n", requested.n_ctx, got_ctx);
+    const std::string note = "decodes " + rn_model_id(params.model.path) + " batch " + std::to_string(chunk_size);
+    if (std::atoi(rn_notes().get(note).value_or("0").c_str()) >= params.n_gpu_layers) {
+        return true;
     }
-    // common_init_from_params fits a copy of the model params. There is no public getter
-    // for the offloaded layer count; the loader logs "offloaded N/M layers" when it differs.
-    const int32_t gpu_default = llama_model_default_params().n_gpu_layers;
-    if (requested.n_gpu_layers == gpu_default) {
-        fprintf(stderr, "n_gpu_layers left at the llama default (%" PRId32 "); device fit selects the offload count\n",
-                requested.n_gpu_layers);
+    if (!rn_check_decode(r->context(), chunk_size)) {
+        return false;
     }
+    rn_notes().set(note, std::to_string(params.n_gpu_layers));
+#endif
+    return true;
 }
 
-// Returns a valid init result or throws std::runtime_error.
-// Attempts GPU first if params.n_gpu_layers > 0; downgrades to CPU on failure.
-// fit_params stays at the upstream default so common_init_from_params matches the server.
-static common_init_result_ptr try_init_with_gpu_fallback(rn_common_params& params) {
-    const rn_common_params requested = params;
-    if (params.n_gpu_layers > 0) {
+// Loads the model with the planned GPU layers, then half of them, then on the CPU.
+// Returns a valid init result or throws std::runtime_error. params holds what was used.
+static common_init_result_ptr try_init_with_gpu_fallback(common_params & params, const rn_gpu_plan & plan,
+                                                         int chunk_size, rn_crash_guard_scope & guard) {
+    const rn_core_scope keep_cores(-1); // creating ggml's threads also pins this one
+    const common_params requested = params;
+    std::string error = "no details";
+    bool gpu_works = true;
+    for (const int n_gpu_layers : rn_gpu_layer_attempts(plan.n_gpu_layers)) {
+        if (n_gpu_layers > 0 && !gpu_works) {
+            continue; // fewer layers do not mend a driver
+        }
+        // A failed attempt leaves its own values behind (sampling defaults, context size).
+        params = requested;
+        rn_gpu_plan attempt = plan;
+        attempt.n_gpu_layers = n_gpu_layers;
+        if (n_gpu_layers == 0) {
+            attempt.dev = nullptr;
+        }
+        rn_apply_gpu_plan(params, attempt);
+        const rn_error_scope errors;
         try {
             auto r = common_init_from_params(params);
             if (r && r->model() && r->context()) {
-                log_context_fit(requested, r);
-                return r;
+                gpu_works = gpu_decodes(r, params, chunk_size);
+                if (gpu_works) {
+                    const int32_t n_ctx = llama_n_ctx(r->context());
+                    if (n_ctx != requested.n_ctx) {
+                        fprintf(stderr, "n_ctx changed from %" PRId32 " to %" PRId32 "\n", requested.n_ctx, n_ctx);
+                    }
+                    return r;
+                }
+                guard.keep();
             }
-        } catch (const std::exception&) {
-            // GPU init failed — fall through to CPU
+            if (const std::string reason = errors.reason(); !reason.empty()) {
+                error = reason;
+            }
+        } catch (const std::exception & e) {
+            error = e.what();
         }
-        params.n_gpu_layers = 0;
+        fprintf(stderr, "model load failed with %d GPU layers\n", n_gpu_layers);
     }
-    auto r = common_init_from_params(params);
-    if (!r || !r->model() || !r->context())
-        throw std::runtime_error("model initialization failed (CPU)");
-    log_context_fit(requested, r);
-    return r;
+    throw std::runtime_error("model initialization failed: " + error);
 }
 
 // Initializes chat templates with automatic chatml fallback; never throws.
@@ -662,6 +398,10 @@ static ModelInitResult do_init_llama(
     params.use_jinja           = p.use_jinja;
     params.embedding           = p.embedding;
     params.cpuparams.n_threads = p.n_threads;
+    // How long an idle thread spins before it sleeps. The default (50) keeps every CPU thread at
+    // full load while the GPU works, and makes setNThreads save nothing, because the threads it
+    // drops keep spinning. 1 removes both and costs no measurable speed.
+    params.cpuparams.poll      = 1;
 
     // Normalize BOTH cpu param sets, mirroring common_params_parse() (arg.cpp).
     // common_cpu_params::n_threads defaults to -1, and we only ever set cpuparams —
@@ -715,24 +455,40 @@ static ModelInitResult do_init_llama(
     rn_params.is_cpu_only         = p.is_cpu_only;
     rn_params.prompt_chunk_gap_ms = p.prompt_chunk_gap_ms;
 
-    // ── 2. Model init with GPU→CPU fallback ────────────────────────────────
+    // ── 2. Choose the GPU layers, then load with a fallback ────────────────
+    int64_t mmproj_bytes = 0;
+    if (struct stat st{}; !p.mmproj_path.empty() && ::stat(p.mmproj_path.c_str(), &st) == 0) {
+        mmproj_bytes = static_cast<int64_t>(st.st_size);
+    }
+    const rn_gpu_plan gpu_plan = rn_plan_gpu(params, mmproj_bytes,
+        SystemUtils::getAvailableMemoryBytes(), SystemUtils::getTotalPhysicalMemory());
+    if (p.n_gpu_layers > 0 && gpu_plan.n_gpu_layers < std::min(p.n_gpu_layers, gpu_plan.n_layers_all)) {
+        fprintf(stderr, "n_gpu_layers lowered from %d to %d to fit in memory\n",
+                p.n_gpu_layers, gpu_plan.n_gpu_layers);
+    }
+
+    // Up to the end of this function, projector included.
+    rn_crash_guard_scope guard_scope(rn_gpu_model_guard(), gpu_plan.n_gpu_layers > 0);
+
     ProgressCallbackCtx model_progress_ctx{on_progress, "model"};
     params.load_progress_callback           = &progress_trampoline;
     params.load_progress_callback_user_data = &model_progress_ctx;
-    auto init_result = try_init_with_gpu_fallback(params);
+    auto init_result = try_init_with_gpu_fallback(params, gpu_plan, p.chunk_size, guard_scope);
 
     // params.sampling was updated by common_init_sampler_from_model inside
     // common_init_result's constructor — it now contains GGUF-embedded values.
     // rn_params was copy-constructed from params BEFORE init ran, so its sampling
     // field has only hardcoded defaults. Copy the post-init sampling back so
     // rn_ctx->params.sampling reflects the model author's recommendations.
-    rn_params.sampling = params.sampling;
+    rn_params.sampling     = params.sampling;
+    rn_params.n_gpu_layers = params.n_gpu_layers;
 
     // ── 3. Build rn_llama_context ──────────────────────────────────────────
     auto rn_ctx = std::make_unique<rn_llama_context>();
     rn_ctx->model        = init_result->model();
     rn_ctx->ctx          = init_result->context();
     rn_ctx->model_loaded = true;
+    rn_ctx->calling_core = rn_calling_core(params);
     rn_ctx->vocab        = llama_model_get_vocab(rn_ctx->model);
     rn_ctx->params       = rn_params;
     rn_init_batches(rn_ctx.get());
@@ -765,7 +521,9 @@ static ModelInitResult do_init_llama(
     rn_ctx->declared_capabilities = p.declared_capabilities;
     if (!p.mmproj_path.empty()) {
         mtmd_context_params mparams  = mtmd_context_params_default();
-        mparams.use_gpu              = (p.n_gpu_layers != 0);
+        // Same device as the model, and the CPU when the model had to fall back to it.
+        mparams.use_gpu              = (params.n_gpu_layers != 0);
+        mparams.device               = params.devices.front();
         mparams.n_threads            = p.n_threads;
         mparams.print_timings        = false;
         mparams.warmup               = false;
@@ -879,10 +637,8 @@ jsi::Value PureCppImpl::initLlama(jsi::Runtime &runtime, jsi::Object options) {
     n_threads = SystemUtils::getOptimalThreadCount();
   }
 
-  bool gpuSupported = llama_supports_gpu_offload();
-  if (options.hasProperty(runtime, "n_gpu_layers") && gpuSupported) {
-    n_gpu_layers = options.getProperty(runtime, "n_gpu_layers").asNumber();
-  }
+  // Whether there is a GPU is only known once the backends are loaded, on the background thread.
+  SystemUtils::setIfExists(runtime, options, "n_gpu_layers", n_gpu_layers);
 
   if (options.hasProperty(runtime, "yarn_ext_factor")) {
     yarn_ext_factor = options.getProperty(runtime, "yarn_ext_factor").asNumber();

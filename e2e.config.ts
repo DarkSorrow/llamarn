@@ -3,6 +3,8 @@
 import type { E2EConfig } from 'e2e';
 import { mobile } from '@e2e-dev/mobile';
 
+declare const process: { env: Record<string, string | undefined> };
+
 const metro = {
   executable: 'npm',
   args: ['--prefix', 'example', 'start'],
@@ -25,7 +27,8 @@ export default {
   targets: [
     {
       name: 'ios',
-      engine: mobile({ platform: 'ios', device: 'iPhone 17' }),
+      // E2E_IOS_DEVICE (a simulator name or UDID) overrides it, as in nola.
+      engine: mobile({ platform: 'ios', device: process.env.E2E_IOS_DEVICE || 'iPhone 17' }),
       app: {
         bundleId: 'org.reactjs.native.example.llamarnexample',
         appPath: iosApp,

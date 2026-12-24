@@ -146,6 +146,11 @@ build_ios_framework() {
 
   check_required_tool "xcodebuild" "Install Xcode and run: xcode-select --install"
   check_required_tool "cmake" "Please install cmake (brew install cmake)"
+  if ! xcrun -sdk iphoneos metal --version >/dev/null 2>&1; then
+    echo -e "${RED}Error: Xcode's Metal compiler is missing.${NC}"
+    echo "Run: xcodebuild -downloadComponent MetalToolchain"
+    return 1
+  fi
 
   # Warn if the checkout drifted from the pinned commit — the shipped binary must
   # match the headers we compile the bridge against.
@@ -173,7 +178,11 @@ build_ios_framework() {
   # ./build-xcframework.sh fails with "Permission denied" there. cpp/llama.cpp is
   # read-only upstream code (see CLAUDE.md), so we don't chmod it — the script has a
   # `#!/usr/bin/env bash` shebang and runs fine as a bash argument.
-  if ! ( cd "$llama_src" && bash ./build-xcframework.sh ios-sim ios-device ); then
+  #
+  # GGML_METAL_EMBED_LIBRARY=OFF puts the GPU kernels into the framework compiled. Upstream's default
+  # ships their source, and every phone then compiles all of it the first time the app starts:
+  # 11 s on an iPhone 17 Pro Max, 35 s on an iPhone 12.
+  if ! ( cd "$llama_src" && GGML_METAL_EMBED_LIBRARY=OFF bash ./build-xcframework.sh ios-sim ios-device ); then
     echo -e "${RED}Error: build-xcframework.sh failed${NC}"
     return 1
   fi
@@ -202,6 +211,14 @@ build_ios_framework() {
     find "$PREBUILT_DIR/llama.xcframework" -maxdepth 1 -type d | sort
     return 1
   fi
+
+  local slice
+  for slice in "$device_slice" "$sim_slice"; do
+    if [ ! -f "$slice/default.metallib" ]; then
+      echo -e "${RED}Error: compiled GPU kernels (default.metallib) missing in $slice${NC}"
+      return 1
+    fi
+  done
 
   extract_dsyms || return 1
   copy_header_files

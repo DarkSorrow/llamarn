@@ -243,11 +243,8 @@ echo -e "${GREEN}Using Android platform: $ANDROID_PLATFORM (API level $ANDROID_M
 # Determine the host tag based on the OS
 HOST_TAG=""
 if [[ "$OSTYPE" == "darwin"* ]]; then
-  if [[ $(uname -m) == "arm64" ]]; then
-    HOST_TAG="darwin-aarch64"
-  else
-    HOST_TAG="darwin-x86_64"
-  fi
+  # The macOS NDK is a universal binary that always lives under darwin-x86_64, also on Apple silicon.
+  HOST_TAG="darwin-x86_64"
 elif [[ "$OSTYPE" == "linux-gnu"* ]]; then
   HOST_TAG="linux-x86_64"
 elif [[ "$OSTYPE" == "msys" || "$OSTYPE" == "win32" ]]; then
@@ -339,6 +336,10 @@ CMAKE_ARGS=(
   -DLLAMA_CURL=OFF
   -DCMAKE_POSITION_INDEPENDENT_CODE=ON  # Ensure PIC is enabled
   -DCMAKE_CXX_FLAGS="-Wno-deprecated-declarations"  # Ignore deprecated warnings
+  # The NDK always adds debug info. Apps strip it, but it made the npm package more than three times as heavy.
+  # Function names stay. MODULE is what ggml's backends are with GGML_BACKEND_DL.
+  -DCMAKE_SHARED_LINKER_FLAGS_RELEASE="-Wl,--strip-debug"
+  -DCMAKE_MODULE_LINKER_FLAGS_RELEASE="-Wl,--strip-debug"
   -DGGML_BACKEND_DL=ON   # Enable dynamic loading - ALL backends (CPU + GPU) built as separate .so files
   -DGGML_CPU=ON          # Enable CPU backend (built as libggml-cpu.so when GGML_BACKEND_DL=ON)
   # NOTE: With GGML_BACKEND_DL=ON, CPU backend is built as libggml-cpu.so (dynamic loading)
@@ -568,10 +569,10 @@ build_for_abi() {
     fi
     
     ABI_GPU_FLAGS+=(-DGGML_OPENCL=ON)
-    # Adreno precompiled-kernel DLL (b12780, fd24ee26a): defaults ON. The fetch is Windows ARM64 only,
-    # but on Android the define makes ggml-opencl dlopen("libadreno-opencl-kernels.so"), which
-    # Qualcomm does not ship for Android. Keep the source kernels (GGML_OPENCL_USE_ADRENO_KERNELS,
-    # default ON) and turn the binary path off so the phone build does not look for it.
+    # Adreno precompiled-kernel library: defaults ON. Since b13665 upstream can also fetch one for
+    # Android arm64 (libadreno-opencl-kernels.so, Qualcomm license). It stays off until it is tested
+    # on a phone and its license is cleared for redistribution. The source kernels
+    # (GGML_OPENCL_USE_ADRENO_KERNELS, default ON) are what we ship.
     ABI_GPU_FLAGS+=(-DGGML_OPENCL_USE_ADRENO_BIN_KERNELS=OFF)
     ABI_GPU_FLAGS+=(-DGGML_OPENCL_ADRENO_BIN_KERNELS_FETCH=OFF)
     ABI_GPU_FLAGS+=(-DCL_INCLUDE_DIR="$OPENCL_INCLUDE_DIR")
@@ -672,16 +673,10 @@ SPIRVCMAKE
   # Hexagon is only available for arm64-v8a (Snapdragon devices)
   if [ "$ABI" = "arm64-v8a" ] && [ "$BUILD_HEXAGON" = true ] && [ "$HEXAGON_AVAILABLE" = true ]; then
     ABI_GPU_FLAGS+=("${HEXAGON_BASE_FLAGS[@]}")
-    # Add Hexagon-specific compiler flags for better performance (from llama.cpp presets)
-    # Note: We append to existing CMAKE_CXX_FLAGS rather than replacing it
-    # The flags are passed as a single quoted string to prevent CMake from parsing them as separate arguments
-    HEXAGON_C_FLAGS='-march=armv8.7a+fp16 -fvectorize -ffp-model=fast -fno-finite-math-only -flto -D_GNU_SOURCE'
-    HEXAGON_CXX_FLAGS="-Wno-deprecated-declarations -march=armv8.7a+fp16 -fvectorize -ffp-model=fast -fno-finite-math-only -flto -D_GNU_SOURCE -I${SPIRV_STAGED_DIR}"
-    ABI_GPU_FLAGS+=(
-      -DCMAKE_C_FLAGS="${HEXAGON_C_FLAGS}"
-      -DCMAKE_CXX_FLAGS="${HEXAGON_CXX_FLAGS}"
-      -DPREBUILT_LIB_DIR="android_aarch64"
-    )
+    # llama.cpp's Snapdragon preset also sets -march=armv8.7a, LTO and fast math. Not here: they would apply
+    # to every library of this build, and libllama.so would crash on phones with an older processor
+    # (scripts/check_android_symbols.sh). The CPU variants bring their own -march.
+    ABI_GPU_FLAGS+=(-DPREBUILT_LIB_DIR="android_aarch64")
     echo -e "${GREEN}Hexagon backend configured for $ABI${NC}"
   fi
   

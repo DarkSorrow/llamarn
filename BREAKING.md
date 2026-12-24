@@ -4,6 +4,32 @@ This file lists **breaking changes and migration notes** so they are easy to fin
 
 ---
 
+## llama.cpp b13665: GPU layers by free memory, NDK r29
+
+- **`optimalGpuLayers` can now be every layer, or 0.** It used to be a fixed share of the total RAM, never more than 75 % of the layers and never less than 1. Now it is what fits in free memory. Expect more GPU memory use on phones with room, and 0 on phones without. **Migration:** none if you pass it on as `n_gpu_layers`. Do not assume it is above 0 when `gpuSupported` is true; use `isCpuOnly`.
+- **`n_gpu_layers` above 0 is an upper limit.** It is lowered when the layers do not fit, instead of risking that the system closes the app. `-1` means as many as fit. `0` now uses no GPU memory at all.
+- **`n_threads` defaults to the fast cores** (2 to 6; 2 on an iPhone) instead of cores − 2. Pass `n_threads` to choose yourself.
+- **The Snapdragon NPU (Hexagon) is no longer used, and its libraries are no longer in the package.** That saves about 10 MB in each arm64 app. It can give wrong answers with this llama.cpp version, see [GPU.md](GPU.md#why-the-snapdragon-npu-is-not-used). Before, layers were split between OpenCL and Hexagon. **Migration:** none. `useLegacyPackaging` is not needed any more for this library.
+- **A damaged or missing model file gives the reason.** `loadLlamaModelInfo` and `initLlama` reject with it, for example `invalid magic characters: '<htm', expected 'GGUF'` for a download that saved an error page. It used to be `no details`.
+- **The Android GPU is chosen by model.** OpenCL runs on the Adreno 830 and newer (Snapdragon 8 Elite), where it reads prompts more than twice as fast as the CPU: 961 instead of 454 tok/s on a Galaxy S25, 1074 instead of 390 on a Galaxy S26 Ultra. All other phones use the CPU, and Vulkan is no longer used. On a Pixel 8 Pro the same agent task takes 20 s and about 160 J of battery, instead of 127 s and 393 J with the old Vulkan split. `gpuSupported` is now false on those phones. The full table is at the top of [GPU.md](GPU.md).
+- **OpenCL works again on Android.** The entry that lets an app open the system's OpenCL library was missing from the manifest since November 2025, so every phone used the CPU. Your app gets it with the next build.
+- **The first start on such a phone uses the CPU.** OpenCL compiles its kernels once, 21 to 26 s, now in the background. Until then `loadLlamaModelInfo` returns `gpuSupported: true` with `optimalGpuLayers: 0`. **Migration:** call `loadLlamaModelInfo` before every load and do not store its GPU values.
+- **iPhones start at once.** The first start used to compile the Metal kernels on the phone (35 s on an iPhone 12, 18 s on an iPhone 16). They are now compiled in the package. In exchange, BF16 tensors run on the CPU on iPhones. **Migration:** use F16 instead of BF16 image projectors.
+- **The iOS minimum is now `16.4`** (was 15.1). The prebuilt llama.cpp framework has needed it for some time; the podspec now says so. **Migration:** set `platform :ios, '16.4'` or higher in your Podfile. With Expo, set `ios.deploymentTarget` in `expo-build-properties`.
+- **iPhones older than A14 (iPhone 8 to 11, SE 2) use the CPU**, because llama.cpp's fast Metal kernels need an A14.
+- **A GPU that crashes the app twice in a row is no longer used** until the system or the library is updated, or a week has passed.
+- **`loadLlamaModelInfo` reads only the metadata**, so it no longer loads the whole model into memory.
+- **What the library learns about a phone and a model is remembered** in `rnllama-notes`, in the app's cache folder, so later loads skip the lookups and checks. A system or library update clears it. Deleting the file is safe.
+- **Each CPU thread gets a fast core of its own on Android.** Once a phone is warm, Android could put two threads on one core, and replies stalled for seconds. On a warm Pixel 8 Pro this reads prompts at 114 instead of 66 tok/s, with no stalls. Not used when you ask for more threads than there are fast cores, or when a GPU is used.
+- **Follow-up questions on Qwen3.5 no longer read the whole chat again.** With thinking off (the default) every new question did, with `kv_cleared_reason: 'seq_rm'`. Now the library continues from a snapshot: 2.2 s instead of 15 s to the first word on a Pixel 8 Pro, with an 1,840-token prompt. It takes up to two snapshots of 19 MB each for Qwen3.5-0.8B. **To profit from it, the app has to keep the system message and tools unchanged between turns.** Move text that changes (date, memory of recent records) from the system message to the last user message. See [Getting the most from the KV cache](README.md#getting-the-most-from-the-kv-cache).
+- **Sliding-window models (Gemma) read the prompt again when the window before the change is gone.** Before, they continued without it.
+- **`setNThreads` also applies while the prompt is read**, and lowering the count now lowers CPU use.
+- **`tool_choice` can add a hint to the last user message.** llama.cpp now does this for some values, as llama-server does. Changing `tool_choice` between turns can therefore reduce how much of the prompt is reused.
+- **Android libraries are built with NDK r29 (`29.0.14206865`) for API 30 and later** (was r28c and API 31). Your app can stay on React Native's default NDK 27.1.
+- **The Android libraries no longer carry debug info**, about 70 MB instead of 580 MB unpacked. The code and the function names in crash reports are the same.
+
+---
+
 ## 0.11.4: KV reuse by tokens, message `id` removed
 
 - **The KV cache is reused by token prefix**, as llama-server's `cache_prompt`. The native side keeps the tokens it holds (the last prompt and every decoded reply token) and, on the next chat call, keeps the longest common prefix with the new prompt's tokens. Up to 0.11.3, reuse went by message `id` and each message's boundary came from rendering the messages up to it on their own. A template that renders a turn differently once more messages follow (Qwen3 / Qwen3.5 drop an earlier turn's think block) then made the next call reuse KV that did not match the prompt, with no error. Token reuse cannot do that: a position is reused only when its token is the same.
@@ -83,7 +109,7 @@ Partial stop-word characters (e.g. the `<` in `<|im_end|>`) are now correctly he
 
 | Field | Pass as | What it does |
 |-------|---------|--------------|
-| `optimalGpuLayers` | `n_gpu_layers` | GPU layer count from a RAM tier (20% at 8 GB and above, 18% at 6 GB, 15% below that), then 80% of that budget, then a 75% layer cap. A GPU that exists still gets at least one layer. The iOS simulator returns 0. |
+| `optimalGpuLayers` | `n_gpu_layers` | Layers that fit on the GPU in free memory: all, some or 0. See the b13665 entry. |
 | `suggestedChunkSize` | `chunk_size` | Prompt-ingestion chunk size: 32 for CPU-only devices, 128 for GPU devices |
 | `isCpuOnly` | `is_cpu_only` | Enables CPU pacing path during prompt encoding (`true` = 2 ms sleep/chunk) |
 

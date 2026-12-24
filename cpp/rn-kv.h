@@ -112,6 +112,12 @@ inline bool rn_is_token_prefix(const std::vector<llama_token> & head, const std:
     return !head.empty() && head.size() <= tokens.size() && std::equal(head.begin(), head.end(), tokens.begin());
 }
 
+// Whether the token at pos can still see its whole window in a sliding-window memory that holds nothing
+// before pos_min (server: server_prompt::get_reuse). n_swa 0 = no window, everything is kept.
+inline bool rn_window_intact(int32_t pos_min, int32_t pos, int32_t n_swa) {
+    return n_swa <= 0 || pos_min == 0 || pos_min <= pos - n_swa + 1;
+}
+
 struct rn_reasoning_cap {
     bool    active = false;
     int32_t tokens = -1;

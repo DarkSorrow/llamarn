@@ -5,7 +5,7 @@ A thin, reliable React Native Turbo Module wrapping [llama.cpp](https://github.c
 ## Features
 
 - Model loading, text completion, and chat completion
-- Metal GPU on iOS; OpenCL / Vulkan / Hexagon NPU on Android
+- Metal GPU on iPhones with an A14 or newer; OpenCL on Snapdragon 8 Elite and newer; tuned CPU inference on every other phone
 - Automatic CPU/GPU detection and optimal GPU layer estimation
 - Chat completion with Jinja template support
 - Multi-turn KV cache prefix reuse (pass a stable `id` per message)
@@ -383,7 +383,7 @@ console.log(info.availableMemoryMB);   // current free device RAM in MB
 console.log(info.estimatedVramMB);     // estimated VRAM needed for optimalGpuLayers
 console.log(info.architecture);        // e.g. "llama", "qwen2", "mistral"
 console.log(info.gpuSupported);        // true if GPU offload is available
-console.log(info.suggestedChunkSize);  // 32 (CPU-only) or 128 (GPU) — pass as chunk_size
+console.log(info.suggestedChunkSize);  // 64 (CPU-only) or 128 (GPU) — pass as chunk_size
 console.log(info.isCpuOnly);           // true when optimalGpuLayers == 0
 console.log(info.totalMemoryBytes);    // physical RAM. Size the context from this, not from free memory.
 console.log(info.kvBytesPerToken);     // f16 K+V per token for a plain attention cache. Absent for hybrid and MLA models.
@@ -420,7 +420,7 @@ const result = await model.completion({
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `n_gpu_layers` | `0` | Layers to offload to GPU — use `optimalGpuLayers` from `loadLlamaModelInfo` |
+| `n_gpu_layers` | `0` | Layers to run on the GPU: `optimalGpuLayers` from `loadLlamaModelInfo`, or `-1` for as many as fit |
 | `n_ctx` | `2048` | Context window size |
 | `n_batch` | `512` | Prompt processing batch allocation size |
 | `use_mmap` | _(unset)_ | Force memory-mapped loading on/off. Omit it — see note below |
@@ -434,12 +434,12 @@ const result = await model.completion({
 > `MLOCK` (which does **not** mmap), and both `true` gives `MMAP_MLOCK`. Prefer
 > leaving them unset unless you have a measured reason not to.
 
-`loadLlamaModelInfo` applies automatic device-tier VRAM budgeting when computing `optimalGpuLayers`:
-- **≥ 8 GB RAM** (flagship — A17 Pro, M-series, Snapdragon 8 Gen 3): 20% of total RAM
-- **≥ 6 GB RAM** (upper-mid — A15/A16, Snapdragon 8 Gen 2): 18% of total RAM
-- **< 6 GB RAM** (budget / older devices): 15% of total RAM (conservative, avoids GPU fence timeouts)
+`loadLlamaModelInfo` measures what the model needs and returns in `optimalGpuLayers` how many layers fit on the GPU right now:
+- **All of them** when the whole model fits in free memory. This is the fastest and coolest setup.
+- **Some of them** when only part fits. The CPU runs the rest.
+- **0** when there is no usable GPU or memory is short. The model then runs on the fast CPU cores. When memory is short, its weights are only memory-mapped, so the system can reclaim them.
 
-Pass `n_gpu_layers: info.optimalGpuLayers` to `initLlama` and the right budget is applied automatically.
+Pass `n_gpu_layers: info.optimalGpuLayers` to `initLlama`, or `-1` to let it decide with your exact `n_ctx`.
 
 **Android arm64-v8a:** CPU inference uses [KleidiAI](https://github.com/ARM-software/kleidiai) v1.24.0 microkernels (SVE-256, SME/SME2, optimized GEMM for Q4_0/Q8_0/Q4_K/Q5_K). The runtime selects the best available kernel based on CPU features — no configuration needed. Older devices fall back to baseline kernels.
 
@@ -466,7 +466,7 @@ Reuse is by tokens, as llama-server's `cache_prompt`: the cache keeps the longes
 - `reset_kv_cache: true` forces a full clear.
 - A chat result includes `timings`, `context_shifted`, and `kv_cleared_reason`. `timings.prompt_n` is the tokens evaluated into KV this call. A hit is a small `prompt_n` beside a large `usage.prompt_tokens`. `kv_cleared_reason` is `none` on a hit, or `reset`, `media`, `prompt_id`, `render_identity`, `no_prefix`, or `seq_rm`.
 - `n_keep: 0` keeps the system message when it is first and its own render is a token prefix of the prompt, otherwise half the context. `n_keep: -1` stops instead of shifting. The kept head stays reusable by the next call; `context_shifted` is set on the call that slid.
-- Hybrid / recurrent models (Qwen3.5) drop the previous reply but cannot roll back into an earlier prompt: editing an earlier message re-encodes everything (`seq_rm`).
+- Hybrid / recurrent models (Qwen3.5) cannot roll their memory back freely. The library keeps two snapshots, where the first and the last user message start, and continues from there. A new question reads the last turn again, a new conversation with the same system message and tools reads only the new message.
 
 ```ts
 const result = await model.completion({
@@ -477,6 +477,22 @@ const result = await model.completion({
 ```
 
 When tool-call parsing fails, `finish_reason` can be `tool_call_parse_error` and `tool_call_parse_error` contains the parser error message.
+
+### Getting the most from the KV cache
+
+Reading the prompt is the slowest part of a chat on a phone, and it costs battery. The cache only helps while the start of the prompt stays the same, token for token. For an agent with a long system message this decides whether a question starts in 2 seconds or in 15 (measured on a Pixel 8 Pro).
+
+| Do | Why |
+|----|-----|
+| Keep the system message identical from turn to turn | One changed word in it means everything after that word is read again. On Qwen3.5 the whole prompt is, because its memory can only go back to where a user message starts. |
+| Put what changes (date, time, location, a memory of recent records, the open page) in the **last user message** | It is new text there anyway. At the end of the system message it costs the whole chat, on every change. |
+| Send the same `tools`, in the same order, with the same `tool_choice` | They are part of the prompt. A change clears the cache (`render_identity`). |
+| Leave `prompt_id` unset, or keep it the same | A change clears the cache, also when most of the prompt is the same. |
+| Send the full history, with replies exactly as they came back | Shortened or reformatted replies are read again from there on. |
+| When the history gets too long, drop many old messages at once, not one per turn | After every drop, everything behind the system message is read again. |
+| Keep the model loaded between chats | A new chat with the same system message and tools then only reads its first question. |
+
+To check it, log `timings.prompt_n` and `kv_cleared_reason` of each result. From the second question on, `prompt_n` should be about the size of the last turn, and `kv_cleared_reason` should be `none`.
 
 ### Thinking and Reasoning Parameters
 
@@ -525,6 +541,4 @@ Apache 2.0
 
 ## Acknowledgments
 
-- **[mybigday/llama.rn](https://github.com/mybigday/llama.rn)** — foundational React Native binding for llama.cpp
 - **[ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp)** — the core C++ inference library
-- **[react-native-pure-cpp-turbo-module-library](https://github.com/Zach-Dean-Attractions-io/react-native-pure-cpp-turbo-module-library)** — reference for the Android C++ Turbo Module pattern

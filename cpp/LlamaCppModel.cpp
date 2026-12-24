@@ -20,6 +20,7 @@
 // Include rn-completion integration
 #include "rn-utils.h"
 #include "rn-llama.h"
+#include "rn-device.h"
 #include "rn-multimodal.h"
 
 // Include llama.cpp headers
@@ -119,7 +120,7 @@ void LlamaCppModel::release() {
     if (rn_ctx_->ctx) {
       try {
         llama_memory_clear(llama_get_memory(rn_ctx_->ctx), true);
-        rn_ctx_->kv_tokens.clear();
+        rn_ctx_->forget_kv();
       } catch (...) {
         // Ignore errors during cache clearing
       }
@@ -449,7 +450,7 @@ jsi::Value LlamaCppModel::jsonToJsi(jsi::Runtime& rt, const json& j) {
   } else if (j.is_boolean()) {
     return jsi::Value(j.get<bool>());
   } else if (j.is_number_integer()) {
-    return jsi::Value(j.get<int>());
+    return jsi::Value(static_cast<double>(j.get<int64_t>())); // file sizes do not fit an int
   } else if (j.is_number_float()) {
     return jsi::Value(j.get<double>());
   } else if (j.is_string()) {
@@ -971,7 +972,7 @@ jsi::Value LlamaCppModel::embeddingJsi(jsi::Runtime& rt, const jsi::Value* args,
     // Clear the context KV cache to ensure clean embedding. The chat's token list goes too: the
     // cache will hold this text, and the next chat call must not reuse it as its prefix.
     llama_memory_clear(llama_get_memory(rn_ctx_->ctx), true);
-    rn_ctx_->kv_tokens.clear();
+    rn_ctx_->forget_kv();
     rn_ctx_->kv_render_identity.clear();
 
     // Enable embedding mode
@@ -995,6 +996,7 @@ jsi::Value LlamaCppModel::embeddingJsi(jsi::Runtime& rt, const jsi::Value* args,
       rn_batch_add(batch, tokens[i], i, seq_id, needs_logits);
     }
 
+    const rn_core_scope core_scope(rn_ctx_->calling_core);
     if (llama_decode(rn_ctx_->ctx, batch) != 0) {
       llama_batch_free(batch);
       throw std::runtime_error("Failed to decode tokens for embedding");

@@ -1,10 +1,10 @@
 buildscript {
     ext {
         buildToolsVersion = "37.0.0"
-        minSdkVersion = 31
+        minSdkVersion = 30
         compileSdkVersion = 37
         targetSdkVersion = 36
-        ndkVersion = "28.2.13676358"
+        ndkVersion = "29.0.14206865"
         kotlinVersion = "2.2.0"
     }
     repositories {

@@ -145,10 +145,16 @@ jobs:
           java-version: '17'
           cache: 'gradle'
       
+      - name: Read pinned versions
+        id: versions
+        run: |
+          source scripts/used_version.sh
+          echo "ndk=$NDK_VERSION" >> "$GITHUB_OUTPUT"
+
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platforms;android-35 build-tools;35.0.0 ndk;28.2.13676358 cmake;3.22.1'
+          packages: 'platforms;android-35 build-tools;35.0.0 ndk;${{ steps.versions.outputs.ndk }} cmake;3.22.1'
           accept-android-sdk-licenses: true
       
       # Cache NDK and prebuilt GPU libraries
@@ -157,7 +163,7 @@ jobs:
         id: cache-android-libs
         with:
           path: |
-            ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
+            ${{ env.ANDROID_HOME }}/ndk/${{ steps.versions.outputs.ndk }}
             prebuilt/gpu
             prebuilt/libs/external/opencl
             prebuilt/third_party
@@ -176,7 +182,7 @@ jobs:
       - name: Prepare GPU Backend Headers
         run: |
           # Get Android NDK path
-          NDK_PATH=$ANDROID_HOME/ndk/28.2.13676358
+          NDK_PATH=$ANDROID_HOME/ndk/${{ steps.versions.outputs.ndk }}
 
           # Create required directories to avoid cache errors
           mkdir -p prebuilt/gpu
@@ -291,67 +297,13 @@ jobs:
             exit 1
           fi
 
-      - name: Setup Hexagon SDK (for Snapdragon devices)
-        id: setup-hexagon
-        continue-on-error: true
-        run: |
-          # Download Hexagon SDK from GitHub releases (same approach as llama.cpp CI)
-          source scripts/used_version.sh
-          HEXSDK_VER=${HEXAGON_SDK_VERSION}
-          
-          echo "Downloading Hexagon SDK v${HEXSDK_VER}..."
-          curl -L -o hex-sdk.tar.xz https://github.com/snapdragon-toolchain/hexagon-sdk/releases/download/v${HEXSDK_VER}/hexagon-sdk-v${HEXSDK_VER}-amd64-lnx.tar.xz || {
-            echo "⚠️  Hexagon SDK download failed - Hexagon backend will not be built"
-            echo "hexagon_available=false" >> $GITHUB_OUTPUT
-            exit 0
-          }
-          
-          mkdir -p hex-sdk
-          tar -xaf hex-sdk.tar.xz -C hex-sdk || {
-            echo "⚠️  Hexagon SDK extraction failed"
-            echo "hexagon_available=false" >> $GITHUB_OUTPUT
-            exit 0
-          }
-          
-          # Move to /opt/hexagon (requires sudo in CI)
-          sudo mkdir -p /opt/hexagon
-          sudo mv hex-sdk/* /opt/hexagon/${HEXSDK_VER} || {
-            echo "⚠️  Failed to install Hexagon SDK to /opt"
-            echo "hexagon_available=false" >> $GITHUB_OUTPUT
-            exit 0
-          }
-          
-          # The SDK ships exactly one tools version (llama.cpp's sdk.py relies on this too)
-          TOOLS_DIRS=(/opt/hexagon/${HEXSDK_VER}/tools/HEXAGON_Tools/*/)
-          if [ ${#TOOLS_DIRS[@]} -ne 1 ] || [ ! -d "${TOOLS_DIRS[0]}" ]; then
-            echo "⚠️  Expected one tools directory under /opt/hexagon/${HEXSDK_VER}/tools/HEXAGON_Tools"
-            ls -la /opt/hexagon/${HEXSDK_VER}/tools/HEXAGON_Tools || true
-            echo "hexagon_available=false" >> $GITHUB_OUTPUT
-            exit 0
-          fi
-          HEXTLS_ROOT=${TOOLS_DIRS[0]%/}
-          HEXTLS_VER=$(basename "$HEXTLS_ROOT")
-          echo "Hexagon tools ${HEXTLS_VER} (toolv${HEXTLS_VER%%.*})"
-
-          # Set environment variables
-          echo "HEXAGON_SDK_ROOT=/opt/hexagon/${HEXSDK_VER}" >> $GITHUB_ENV
-          echo "HEXAGON_TOOLS_ROOT=${HEXTLS_ROOT}" >> $GITHUB_ENV
-          echo "DEFAULT_HLOS_ARCH=64" >> $GITHUB_ENV
-          echo "DEFAULT_TOOLS_VARIANT=toolv${HEXTLS_VER%%.*}" >> $GITHUB_ENV
-          echo "DEFAULT_NO_QURT_INC=0" >> $GITHUB_ENV
-          echo "DEFAULT_DSP_ARCH=v73" >> $GITHUB_ENV
-          
-          echo "✅ Hexagon SDK installed successfully"
-          echo "hexagon_available=true" >> $GITHUB_OUTPUT
-          ls -la /opt/hexagon/${HEXSDK_VER} | head -10
-
       - name: Build Final Android Libraries
         run: |
           # Get Android NDK path
-          NDK_PATH=$ANDROID_HOME/ndk/28.2.13676358
+          NDK_PATH=$ANDROID_HOME/ndk/${{ steps.versions.outputs.ndk }}
           
           # Get glslc path
-          GLSLC_PATH="$ANDROID_HOME/ndk/28.2.13676358/shader-tools/linux-x86_64/glslc"
+          GLSLC_PATH="$ANDROID_HOME/ndk/${{ steps.versions.outputs.ndk }}/shader-tools/linux-x86_64/glslc"
           
           # Build the final Android libraries (main llama.cpp libraries)
           # The GGML GPU backend libraries (libggml-opencl.so, libggml-vulkan.so) 
@@ -361,19 +313,7 @@ jobs:
           export GGML_VK_DISABLE_COOPMAT=1
           export GGML_VK_DISABLE_COOPMAT2=1
           
-          # Build with Hexagon if SDK is available
-          if [ "${{ steps.setup-hexagon.outputs.hexagon_available }}" = "true" ]; then
-            echo "Building with Hexagon support for arm64-v8a..."
-            scripts/build_android_external.sh --abi=arm64-v8a --hexagon
-            # Build other ABIs without Hexagon
-            for ABI in x86_64 armeabi-v7a x86; do
-              echo "Building for $ABI (without Hexagon)..."
-              scripts/build_android_external.sh --abi=$ABI || true
-            done
-          else
-            echo "Building without Hexagon support..."
-            scripts/build_android_external.sh --abi=all
-          fi
+          scripts/build_android_external.sh --abi=all
           
           # Copy GGML GPU backend libraries from prebuilt/gpu to jniLibs
           echo "Copying GGML GPU backend libraries to jniLibs..."
@@ -388,33 +328,6 @@ jobs:
               done
             fi
           done
-          
-          # Copy Hexagon backend libraries if built (Snapdragon devices - arm64-v8a only)
-          # Hexagon libraries are built by build_android_external.sh and placed in jniLibs
-          # but we also check the build directory as fallback
-          if [ -f "android/src/main/jniLibs/arm64-v8a/libggml-hexagon.so" ]; then
-            echo "✅ Hexagon backend library already in jniLibs/arm64-v8a/"
-          else
-            # Check if Hexagon was built in the external build directory
-            HEXAGON_BUILD_DIR="prebuilt/libs/external/android/arm64-v8a"
-            if [ -f "$HEXAGON_BUILD_DIR/libggml-hexagon.so" ]; then
-              mkdir -p android/src/main/jniLibs/arm64-v8a
-              cp "$HEXAGON_BUILD_DIR/libggml-hexagon.so" "android/src/main/jniLibs/arm64-v8a/"
-              echo "✅ Copied libggml-hexagon.so to jniLibs/arm64-v8a/"
-              
-              # Also copy HTP libraries if they exist
-              for htp_lib in libggml-htp-v68.so libggml-htp-v69.so libggml-htp-v73.so libggml-htp-v75.so libggml-htp-v79.so libggml-htp-v81.so libggml-htp-v85.so; do
-                if [ -f "$HEXAGON_BUILD_DIR/$htp_lib" ]; then
-                  cp "$HEXAGON_BUILD_DIR/$htp_lib" "android/src/main/jniLibs/arm64-v8a/"
-                  echo "✅ Copied $htp_lib to jniLibs/arm64-v8a/"
-                fi
-              done
-            elif [ "${{ steps.setup-hexagon.outputs.hexagon_available }}" = "true" ]; then
-              echo "⚠️  Hexagon SDK was available but libraries not found - build may have failed"
-            else
-              echo "ℹ️  Hexagon backend not built (SDK not available in CI)"
-            fi
-          fi
           
           # Verify final jniLibs contents
           echo "Verifying final jniLibs contents..."
@@ -485,25 +398,10 @@ jobs:
               fi
             fi
             
-            # Verify Hexagon backend (arm64-v8a only)
-            # Required when SDK was available (build was invoked with --hexagon); informational otherwise
-            if [ "$ABI" = "arm64-v8a" ]; then
-              if [ -f "android/src/main/jniLibs/$ABI/libggml-hexagon.so" ]; then
-                echo "✅ libggml-hexagon.so present"
-                HTP_COUNT=$(ls -1 android/src/main/jniLibs/$ABI/libggml-htp-*.so 2>/dev/null | wc -l)
-                if [ "$HTP_COUNT" -gt 0 ]; then
-                  echo "✅ $HTP_COUNT Hexagon HTP libraries present"
-                  ls -1 android/src/main/jniLibs/$ABI/libggml-htp-*.so | sed 's/.*\//  - /'
-                else
-                  echo "❌ ERROR: libggml-hexagon.so present but no HTP libraries found (Hexagon will not work)"
-                  VERIFICATION_FAILED=1
-                fi
-              elif [ "${{ steps.setup-hexagon.outputs.hexagon_available }}" = "true" ]; then
-                echo "❌ ERROR: libggml-hexagon.so missing — Hexagon SDK was available and build was invoked with --hexagon"
-                VERIFICATION_FAILED=1
-              else
-                echo "ℹ️  libggml-hexagon.so not built (Hexagon SDK not available in this CI run)"
-              fi
+            # The Snapdragon NPU is not used, see "Why the Snapdragon NPU is not used" in GPU.md
+            if ls android/src/main/jniLibs/$ABI/ | grep -E "hexagon|htp"; then
+              echo "❌ ERROR: NPU libraries found - no phone uses them, they only make apps bigger"
+              exit 1
             fi
             
             # Verify we're NOT shipping system libraries (should not be in our package)
@@ -537,6 +435,9 @@ jobs:
             echo "✅ All required libraries verified successfully!"
           fi
       
+      - name: Check Android Library Symbols
+        run: scripts/check_android_symbols.sh
+
       - name: Upload Android Native Libs
         uses: actions/upload-artifact@v7
         with:
@@ -570,7 +471,7 @@ jobs:
         with:
           path: |
             ios/libs/llama.xcframework
-          key: ios-framework-${{ runner.os }}-${{ hashFiles('scripts/used_version.sh') }}
+          key: ios-framework-${{ runner.os }}-${{ hashFiles('scripts/used_version.sh', 'scripts/build_apple_external.sh') }}
       
       - name: Setup iOS Framework
         run: |
@@ -584,6 +485,8 @@ jobs:
           if [ "${{ steps.cache-ios-framework.outputs.cache-hit }}" == "true" ] && [ -d "$DEVICE_SLICE" ] && [ -d "$SIM_SLICE" ]; then
             echo "✅ Using cached iOS framework (device + simulator)"
           else
+            # Apple's Metal compiler is a separate download since Xcode 26.
+            xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
             scripts/build_apple_external.sh init --force
           fi
           
@@ -599,6 +502,13 @@ jobs:
             ls -la ios/libs/llama.xcframework/ || true
             exit 1
           fi
+          # Without the compiled kernels an iPhone compiles them on its first start, for up to 35 s.
+          for SLICE in "$DEVICE_SLICE" "$SIM_SLICE"; do
+            if [ ! -f "$SLICE/default.metallib" ]; then
+              echo "❌ $SLICE has no compiled Metal kernels (default.metallib)!"
+              exit 1
+            fi
+          done
           echo "✅ iOS framework ready with device + simulator slices"
           echo "Available iOS framework slices:"
           ls -la ios/libs/llama.xcframework/

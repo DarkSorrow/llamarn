@@ -1,6 +1,6 @@
 # Configuring models: text, thinking, vision, audio, and devices
 
-This guide is for app developers who load GGUF models with `@novastera-oss/llamarn`. It covers what each option actually does in the native bridge (llama.cpp `b12780`), recipes for each model type, and per-device settings.
+This guide is for app developers who load GGUF models with `@novastera-oss/llamarn`. It covers what each option actually does in the native bridge (llama.cpp `b13665`), recipes for each model type, and per-device settings.
 
 Every default below comes from the bridge source (`cpp/PureCppImpl.cpp`, `cpp/rn-completion.cpp`, `cpp/LlamaCppModel.cpp`). Where the TypeScript types allow more than native reads, this guide says so.
 
@@ -17,7 +17,7 @@ Every default below comes from the bridge source (`cpp/PureCppImpl.cpp`, `cpp/rn
 
 ## 1. Load flow
 
-1. Call `loadLlamaModelInfo(modelPath, mmprojPath?)` first. It reads the GGUF on the CPU, frees it, and returns sizing hints.
+1. Call `loadLlamaModelInfo(modelPath, mmprojPath?)` first. It reads the GGUF header, not the weights, and returns sizing hints. For a file it already knows this is instant, so call it before every load: the hints depend on free memory.
 2. Build the `initLlama` options from those hints, the model card, and the device.
 3. Keep the returned context for the session. Call `release()` when you are done. An unreleased model keeps its RAM/VRAM until the process dies.
 
@@ -40,8 +40,8 @@ What `loadLlamaModelInfo` returns that matters for configuration:
 
 | Field | Meaning |
 | --- | --- |
-| `optimalGpuLayers` | Suggested `n_gpu_layers`. 0 when no GPU backend is available (always 0 on the iOS Simulator). Otherwise it fits a share of device RAM (20 % at ≥ 8 GB, 18 % at ≥ 6 GB, 15 % below), uses 80 % of that, subtracts the mmproj size when you pass `mmprojPath`, and is capped at 75 % of the model's layers. |
-| `suggestedChunkSize` | 32 when `optimalGpuLayers` is 0, else 128. Pass it as `chunk_size`. |
+| `optimalGpuLayers` | How many layers fit on the GPU right now: all of them, some, or 0. It measures what the model needs (weights, context cache for `n_ctx` 4096 and work buffers, plus the mmproj file when you pass `mmprojPath`) and compares that with the free memory, minus a margin of 768 MB or 12 % of RAM, whichever is larger. 0 when there is no usable GPU, when memory is short, while an Android phone prepares its GPU after an install or update, and always on the iOS Simulator and Android emulator. Ask before every load, do not store it. |
+| `suggestedChunkSize` | 64 when `optimalGpuLayers` is 0, else 128. Pass it as `chunk_size`. |
 | `isCpuOnly` | `optimalGpuLayers == 0`. Pass it as `is_cpu_only`. |
 | `n_context` | The model's training context. `n_ctx` above this needs RoPE scaling the model was built for. |
 | `kvBytesPerToken` | f16 K+V bytes for one token (absent for hybrid / MLA models). `n_ctx × kvBytesPerToken` is the KV cache size. `initLlama` does not clamp `n_ctx` for you. |
@@ -58,11 +58,11 @@ What `loadLlamaModelInfo` returns that matters for configuration:
 | Key | Default | What it does |
 | --- | --- | --- |
 | `model` | required | Path to the `.gguf`. `file://` prefixes are stripped. |
-| `n_ctx` | `2048` | Context window in tokens (prompt plus reply). llama.cpp rounds it **up** to a multiple of 256 (ask for 3000, get 3072), and the KV cache is allocated for the rounded size. With `fit_params` (on, the upstream default) it may also be lowered to fit memory. A change is logged as `fit changed n_ctx from A to B`. |
+| `n_ctx` | `2048` | Context window in tokens (prompt plus reply). llama.cpp rounds it **up** to a multiple of 256 (ask for 3000, get 3072), and the KV cache is allocated for the rounded size. With `n_ctx: 0`, llama.cpp picks the largest size that fits. A change is logged as `n_ctx changed from A to B`. |
 | `n_batch` | `512` | Logical batch for prompt processing. One prompt chunk never exceeds it. |
 | `n_ubatch` | `512` | Physical micro-batch. Lower it (128–256) on low-memory GPUs. |
-| `n_threads` | cores − 2 (cores − 1 below 4, min 1) | CPU threads. Can be changed at runtime with `setNThreads`. |
-| `n_gpu_layers` | `0` | Layers offloaded to the GPU. Ignored when no GPU backend is present. `> 0`: if GPU init fails, the bridge retries on CPU. `-1`: the llama.cpp default, where device fit picks the count. That path has no CPU retry. |
+| `n_threads` | Fast cores only, 2 to 6 | CPU threads. On an iPhone that is 2. On Android, cores with less than half the speed of the fastest one are left out: one slow core holds up all the others. Can be changed at runtime with `setNThreads`. |
+| `n_gpu_layers` | `0` | Layers to run on the GPU. `0`: CPU only, no GPU memory used. `-1`: as many as fit in free memory with your `n_ctx`. `> 0`: at most this many; lowered when they do not fit, with a log line. If a GPU load still fails, the bridge tries half the layers, then the CPU. One GPU is used per model: Metal on iOS, OpenCL on Android. |
 | `use_mmap` / `use_mlock` | unset | Leave both unset for `LLAMA_LOAD_MODE_AUTO`, which falls back on its own where the backend cannot mmap (Android OpenCL and Hexagon always). Setting either selects an explicit mode. |
 | `n_keep` | `0` | Init-time keep. Prefer the per-completion `n_keep` ([section 6](#6-completion-parameters)). |
 | `embedding` | `false` | Embedding mode ([recipe 3.6](#36-embeddings)). |
@@ -94,7 +94,7 @@ What `loadLlamaModelInfo` returns that matters for configuration:
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `mmproj` | none | Path to the projector `.gguf` that matches the text model. A load failure does not fail `initLlama`: check `isMultimodalEnabled()`. It runs on the GPU when `n_gpu_layers != 0`. |
+| `mmproj` | none | Path to the projector `.gguf` that matches the text model. A load failure does not fail `initLlama`: check `isMultimodalEnabled()`. It runs on the GPU when `n_gpu_layers != 0`. For iPhones take the F16 file, not BF16: BF16 runs on the CPU there. |
 | `image_marker` | `<__media__>` | Media placeholder used inside the rendered prompt. Change it only if your prompts contain that literal. |
 | `capabilities` | `[]` | Gates the dedicated methods: `image-encode` → `embedImage`, `audio-transcribe` → `transcribeAudio`, `vision-reasoning` → `visionReasoning`, and the matching `runOnFrame` capability. `completion` with `image_url` / `audio_url` parts only needs a loaded `mmproj`. `vision-chat` is accepted and gates nothing today. |
 
@@ -246,17 +246,19 @@ These are starting points. Measure on your target devices.
 
 | Device class | Settings |
 | --- | --- |
-| **iOS (Metal), A15 and newer / M-series** | `n_gpu_layers: info.optimalGpuLayers`, `chunk_size: 128`. Up to 4B Q4 at `n_ctx` 8192 is comfortable on 8 GB devices. |
+| **iOS (Metal), A14 and newer / M-series** | `n_gpu_layers: info.optimalGpuLayers`, `chunk_size: 128`. Up to 4B Q4 at `n_ctx` 8192 is comfortable on 8 GB devices. |
+| **iPhone 8 to 11, SE 2 (A11 to A13)** | Runs on the CPU: llama.cpp's fast Metal kernels need an A14. `optimalGpuLayers` is 0. Use `is_cpu_only: true`, `chunk_size: 64` and models up to 1B Q4. Not measured on a device: the oldest one measured is the iPhone 12. |
 | **iOS Simulator** | Always CPU (`optimalGpuLayers` is 0). Use a small model and `n_ctx` ≤ 2048. |
-| **Android Snapdragon (Adreno, OpenCL)** | Needs `libggml-opencl.so` in the package. The system OpenCL driver is found through the manifest's `libOpenCL.so` entry. `n_gpu_layers: info.optimalGpuLayers`, `chunk_size: 128`, leave `use_mmap` unset (OpenCL cannot mmap; AUTO handles it). Q4_0 has the best Adreno kernels. |
-| **Android Snapdragon with Hexagon NPU** | Opt-in build (`--hexagon`). The HTP skel files must be extracted to disk, see below. Llama.cpp treats the NPU as a GPU device (`HTP0`). If both HTP and OpenCL initialize, layers are split across them by free memory. Check the log (`offloaded N/M layers` and device names) before relying on the speed. |
-| **Android Mali / PowerVR / other (no OpenCL ICD)** | Runs on CPU. Vulkan is not packaged (emulator crashes). `n_gpu_layers` has no effect. Use `chunk_size: 32`, `is_cpu_only: true`, and small models (≤ 2B Q4). |
-| **Low RAM (< 6 GB)** | Keep `n_ctx` ≤ 4096, prefer 0.5–2B models, `n_ubatch: 256`. The 15 % VRAM tier in `optimalGpuLayers` already applies. |
+| **Android Snapdragon 8 Elite and newer: Adreno 830, 840, 850 (OpenCL)** | On the first start after an install or update the GPU is prepared in the background for 21 to 26 s. `optimalGpuLayers` is 0 until then, so call `loadLlamaModelInfo` before every load. `n_gpu_layers: info.optimalGpuLayers`, `chunk_size: 128`, leave `use_mmap` unset (OpenCL cannot mmap; AUTO handles it). Q4_0 has the best Adreno kernels. |
+| **Android Mali, PowerVR, Xclipse, Adreno 8xx below 830, 7xx and older** | Runs on the fast CPU cores, the best choice measured or published for them; the table is at the top of [GPU.md](../GPU.md). Use `is_cpu_only: true`, `chunk_size: 64` and small models (≤ 2B Q4). |
+| **Low RAM (< 6 GB)** | Keep `n_ctx` ≤ 4096, prefer 0.5–2B models, `n_ubatch: 256`. `optimalGpuLayers` is often 0 here. When memory is that short, the bridge also skips llama.cpp's second, CPU-optimized copy of the weights. They are then only memory-mapped, so the system can drop and reload them instead of closing the app. Replies are somewhat slower. |
 | **Android emulator** | CPU, baseline `armv8.0` / x86_64 library. Use for functional tests only. |
 
 **CPU variants (Android arm64):** the loader scores `armv9.2_2`, `armv9.2_1`, `armv9.0_1`, `armv8.6_1`, `armv8.2_2`, `armv8.2_1`, and `armv8.0_1`, and keeps the best one the CPU supports. Arm v9 phones (e.g. Snapdragon 8 Elite) now get the v9 builds. Older phones score them 0 and stay on v8.
 
 ### Hexagon packaging
+
+**You do not need this now.** The Snapdragon NPU is not used in this version because it can give wrong answers, see [GPU.md](../GPU.md#why-the-snapdragon-npu-is-not-used). This is for trying it out in your own build.
 
 FastRPC opens `libggml-htp-vNN.so` by file path, in the directory that holds `libggml-hexagon.so`. Modern Android Gradle Plugin keeps native libraries inside the APK, so that path does not exist and the NPU session fails. OpenCL is unaffected because it loads by soname. Turn extraction on in the app:
 
@@ -296,10 +298,12 @@ The prompt is encoded in chunks of `chunk_size` tokens. This pacing was added af
 
 Pacing applies only to prompt encoding, not to token generation. None of these settings lowers sustained heat. To respond to heat, use:
 
-- `setNThreads(n)`: non-blocking, applies before the next decode. Drive it from `ProcessInfo.thermalState` (iOS) or `PowerManager.getThermalStatus()` (Android).
+- `setNThreads(n)`: non-blocking, applies before the next prompt chunk or reply token. Drive it from `ProcessInfo.thermalState` (iOS) or `PowerManager.getThermalStatus()` (Android).
 - Fewer `n_gpu_layers`, a smaller model, or a smaller `n_ctx`.
 
-`optimalGpuLayers` caps offload at 75 % of the layers, to leave CPU yield points. If you pass your own `n_gpu_layers`, test full offload on the target device before shipping it.
+On Android, CPU-only models give each thread a fast core of its own, because on a warm phone two threads on one core stall each other. Asking for more threads than there are fast cores turns this off, so leave `n_threads` unset unless you have measured.
+
+Idle CPU threads sleep almost at once instead of spinning, so a model that runs on the GPU leaves the CPU nearly idle, and lowering the thread count saves power.
 
 ---
 
@@ -323,7 +327,9 @@ Pacing applies only to prompt encoding, not to token generation. None of these s
 
 `timings.prompt_n` is llama.cpp's own counter of tokens evaluated into KV this call. It can read one token high, because upstream counts per sync and the first generated token can land in it. Treat a hit as "small `prompt_n` next to a large `usage.prompt_tokens`", not an exact difference. Outputs can also differ slightly between `chunk_size` values and between a cache hit and a full encode: llama.cpp does not promise identical logits across batch sizes (`tools/server/README.md`, `cache_prompt`).
 
-KV reuse is by tokens, as llama-server's `cache_prompt`: the cache keeps the longest common prefix of what it holds (the previous prompt and its reply) and the new prompt's tokens, and encodes the rest. There is no message key to manage. Hybrid / recurrent models (Qwen3.5) can drop the previous reply but cannot roll back into an earlier prompt: an edited earlier message re-encodes from the start (`seq_rm`).
+KV reuse is by tokens, as llama-server's `cache_prompt`: the cache keeps the longest common prefix of what it holds (the previous prompt and its reply) and the new prompt's tokens, and encodes the rest. There is no message key to manage. Hybrid / recurrent models (Qwen3.5) and sliding-window models (Gemma) cannot roll back to any position. For them the library keeps two snapshots of that part of the memory, as llama-server's context checkpoints: where the first user message starts (after the system message and tools) and where the last one starts. A changed prompt continues from the nearest one before the change; without one, everything is read again (`seq_rm`). For Qwen3.5-0.8B a snapshot takes 19 MB. One above 64 MB is not taken.
+
+This matters most with thinking off, the default: Qwen3.5's template then rewrites the end of the previous turn, so no follow-up question continues the old prompt exactly. On a Pixel 8 Pro the second question of a chat with a 1,840-token prompt starts after 2.2 s; reading everything takes 15 s. What an app has to do for it: [Getting the most from the KV cache](../README.md#getting-the-most-from-the-kv-cache).
 
 The result's `kv_cleared_reason` says why a call re-encoded from the start: `none`, `reset`, `media`, `prompt_id`, `render_identity` (Jinja, reasoning format, template, tools, `tool_choice`, `parallel_tool_calls`, grammar, or `enable_thinking` changed), `no_prefix`, or `seq_rm`.
 
@@ -362,6 +368,5 @@ const r = await ctx.completion({ messages }, (chunk) => {
 | Tool calls come back as text | `use_jinja` is off, or the template has no tool support. Check `finish_reason`: `tool_call_parse_error` carries the parser message. |
 | `Invalid tool_choice: …` | The named function is not in `tools`, or the name is empty. |
 | `initLlama` throws on `reasoning_format` | The value must be `'none'`, `'auto'`, `'deepseek'`, or `'deepseek-legacy'`. |
-| Android: GPU never used | `libggml-opencl.so` is missing from `jniLibs/arm64-v8a` (run the GPU build scripts), or the device has no OpenCL ICD (Mali). The log shows which backends registered. |
-| Android: Hexagon session fails | Native libraries are not extracted ([Hexagon packaging](#hexagon-packaging)), or `libcdsprpc.so` is not available to the app. |
+| Android: GPU never used | Only Adreno 830 and newer use it, see the table in [GPU.md](../GPU.md). On those, the first start prepares the GPU in the background. If it stays on the CPU, `adb logcat -s RNLlamaCpp` says why the library was not loaded. |
 | Long prompts crash or freeze the display on Android GPU | Lower `chunk_size` (64 or 32). Keep `prompt_chunk_gap_ms` at 5 or higher. |

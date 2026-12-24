@@ -63,4 +63,16 @@ set(RN_MTMD_SOURCES
     ${_RN_MTMD_MODEL_SOURCES}
     ${LLAMA_CPP_DIR}/vendor/hash/hash.cpp
     ${LLAMA_CPP_DIR}/vendor/hash/sha256/sha256.c
+    # Image decoding for mtmd-helper.cpp. wuffs-v0.4-impl.c includes wuffs-v0.4.c; do not list both.
+    ${LLAMA_CPP_DIR}/vendor/wuffs/wuffs-image.c
+    ${LLAMA_CPP_DIR}/vendor/wuffs/wuffs-v0.4-impl.c
+)
+
+# Third-party code: silence warnings (upstream does the same). Source file properties only apply in
+# the directory that sets them, which is the includer's here because include() adds no scope.
+set_source_files_properties(
+    ${LLAMA_CPP_DIR}/vendor/hash/sha256/sha256.c
+    ${LLAMA_CPP_DIR}/vendor/wuffs/wuffs-image.c
+    ${LLAMA_CPP_DIR}/vendor/wuffs/wuffs-v0.4-impl.c
+    PROPERTIES COMPILE_OPTIONS "-w"
 )

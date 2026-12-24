@@ -15,11 +15,25 @@ set(LLAMA_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_SERVER   OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_APP      OFF CACHE BOOL "" FORCE)
 set(LLAMA_OPENSSL        OFF CACHE BOOL "" FORCE)
-set(GGML_METAL           OFF CACHE BOOL "" FORCE)
+set(GGML_METAL           OFF CACHE BOOL "Turn on for rn_bench with GPU layers")
 set(GGML_NATIVE          ON  CACHE BOOL "" FORCE)
 set(BUILD_SHARED_LIBS    OFF CACHE BOOL "" FORCE)
 
-add_subdirectory(${RN_LLAMA_DIR} llama.cpp-build EXCLUDE_FROM_ALL)
+if (ANDROID)
+    # On a phone, measure the libraries we ship. The program loads the backends from its own folder.
+    set(RN_JNI_LIBS "${RN_CPP_DIR}/../android/src/main/jniLibs/${ANDROID_ABI}")
+    foreach(lib ggml-base ggml llama)
+        add_library(${lib} SHARED IMPORTED GLOBAL)
+        set_target_properties(${lib} PROPERTIES
+            IMPORTED_LOCATION "${RN_JNI_LIBS}/lib${lib}.so"
+            INTERFACE_INCLUDE_DIRECTORIES "${RN_LLAMA_DIR}/include;${RN_LLAMA_DIR}/ggml/include"
+        )
+    endforeach()
+    target_link_libraries(llama INTERFACE ggml ggml-base)
+    add_compile_definitions(GGML_BACKEND_DL=1)
+else()
+    add_subdirectory(${RN_LLAMA_DIR} llama.cpp-build EXCLUDE_FROM_ALL)
+endif()
 
 # Same common/mtmd source list as the Android build, so a missing source fails here first.
 set(LLAMA_CPP_DIR ${RN_LLAMA_DIR})
@@ -39,7 +53,6 @@ target_include_directories(rn_mtmd PRIVATE
     ${RN_LLAMA_DIR}/src
 )
 target_link_libraries(rn_mtmd PUBLIC rn_common llama)
-set_source_files_properties(${RN_LLAMA_DIR}/vendor/hash/sha256/sha256.c PROPERTIES COMPILE_OPTIONS "-w")
 
 option(RN_TESTS_WITH_BRIDGE "compile rn-completion.cpp into the tests" ON)
 
@@ -55,8 +68,10 @@ if (RN_TESTS_WITH_BRIDGE)
     list(APPEND RN_TEST_SOURCES
         test-chat-session.cpp
         test-completion.cpp
+        test-device.cpp
         test-image.cpp
         ${RN_CPP_DIR}/rn-completion.cpp
+        ${RN_CPP_DIR}/rn-device.cpp
         ${RN_CPP_DIR}/rn-multimodal.cpp
     )
 endif()
@@ -72,9 +87,32 @@ target_compile_definitions(rn_bridge_tests PRIVATE
     RN_TEST_ROOT="${RN_LLAMA_DIR}"
     $<$<BOOL:${RN_TESTS_WITH_BRIDGE}>:RN_TESTS_WITH_BRIDGE=1>
 )
+if (GGML_METAL)
+    # Run the iPhone check of the GPU on this Mac too.
+    target_compile_definitions(rn_bridge_tests PRIVATE RN_HOST_METAL=1)
+endif()
 target_link_libraries(rn_bridge_tests PRIVATE rn_mtmd rn_common llama)
 if (APPLE)
     target_link_libraries(rn_bridge_tests PRIVATE "-framework CoreVideo" "-framework CoreFoundation")
+endif()
+
+# Speed, CPU time and memory of the bridge on a real model. See scripts/bench_native_host.sh.
+if (RN_TESTS_WITH_BRIDGE)
+    add_executable(rn_bench EXCLUDE_FROM_ALL
+        bench.cpp
+        fixtures.cpp
+        ${RN_CPP_DIR}/rn-completion.cpp
+        ${RN_CPP_DIR}/rn-device.cpp
+        ${RN_CPP_DIR}/rn-multimodal.cpp
+    )
+    target_include_directories(rn_bench PRIVATE
+        $<TARGET_PROPERTY:rn_bridge_tests,INCLUDE_DIRECTORIES>)
+    target_compile_definitions(rn_bench PRIVATE
+        $<TARGET_PROPERTY:rn_bridge_tests,COMPILE_DEFINITIONS>)
+    target_link_libraries(rn_bench PRIVATE rn_mtmd rn_common llama)
+    if (APPLE)
+        target_link_libraries(rn_bench PRIVATE "-framework CoreVideo" "-framework CoreFoundation")
+    endif()
 endif()
 
 enable_testing()

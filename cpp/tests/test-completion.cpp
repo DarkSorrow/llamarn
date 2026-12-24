@@ -1,4 +1,5 @@
 #include "fixtures.h"
+#include "rn-device.h"
 #include "rn-kv.h"
 #include "rn-test.h"
 
@@ -151,6 +152,9 @@ RN_TEST(completion_context_full_shift_or_stop) {
 RN_TEST(chat_kv_reuse_matches_full_encode) {
     auto m = load_or_skip();
     auto * rn = m->rn.get();
+    // One-word answers. Cut-off thinking leaves two next words almost equally likely, and then how the
+    // prompt was split into batches decides, without any cache.
+    rn->params.default_template_kwargs["enable_thinking"] = "false";
 
     auto t1 = chat({ { "system", "You are terse." }, { "user", "Name a fruit." } }, 16);
     auto r1 = run_chat_completion(rn, t1, no_stream);
@@ -630,15 +634,100 @@ RN_TEST(chat_multi_turn_reuses_history) {
         RN_CHECK(r.success);
         RN_CHECK(kv_in_sync(rn));
         const std::string why = cleared_reason(r);
-        if (why == "seq_rm" && !llama_memory_can_shift(llama_get_memory(rn->ctx))) {
-            // Hybrid / recurrent memory (Qwen3.5) cannot drop the previous reply: known limit.
-            RN_SKIP("memory cannot drop a suffix: every turn re-encodes");
-        }
         RN_CHECK_EQ(why, std::string("none"));
         // Everything before the previous turn's generation header is reused.
         RN_CHECK(r.timings.prompt_n <= r.n_prompt_tokens - (previous.n_prompt_tokens - 8));
         previous = r;
     }
+}
+
+// An agent's instructions: long, and the same on every turn and in every conversation.
+static std::string agent_system() {
+    std::string s = "You are terse.\n";
+    for (int i = 0; i < 25; i++) {
+        s += "Rule " + std::to_string(i) + ": name your source and stay short.\n";
+    }
+    return s;
+}
+
+// The same request on an empty cache gives the same reply, and read everything.
+static void check_like_cold(rn_llama_context * rn, CompletionOptions o, const CompletionResult & reused, int max_read) {
+    RN_CHECK(reused.success);
+    RN_CHECK(kv_in_sync(rn));
+    RN_CHECK_EQ(cleared_reason(reused), std::string("none"));
+    RN_CHECK(reused.timings.prompt_n <= max_read);
+    o.reset_kv_cache = true;
+    auto cold = run_chat_completion(rn, o, no_stream);
+    RN_CHECK(cold.success);
+    RN_CHECK(cold.timings.prompt_n > 250);
+    RN_CHECK_EQ(chat_content(reused), chat_content(cold));
+}
+
+// With thinking off, Qwen3.5 ends the prompt with an empty think block and leaves it out once the turn is
+// history. So the previous prompt is never a prefix of the next one, and its memory cannot be rolled back.
+RN_TEST(chat_follow_up_reads_only_the_last_turn) {
+    auto m = load_or_skip();
+    auto * rn = m->rn.get();
+    rn->params.default_template_kwargs["enable_thinking"] = "false"; // what initLlama sets by default
+    std::vector<std::pair<std::string, std::string>> history = { { "system", agent_system() }, { "user", "Name a fruit." } };
+    auto r = run_chat_completion(rn, chat(history, 8), no_stream);
+    RN_CHECK(r.success);
+    for (const char * next : { "Name a color.", "Name an animal." }) {
+        history.push_back({ "assistant", chat_content(r) });
+        history.push_back({ "user", next });
+        r = run_chat_completion(rn, chat(history, 8), no_stream);
+        const auto reused = r;
+        check_like_cold(rn, chat(history, 8), reused, 60);
+    }
+}
+
+// Going back to a snapshot loses nothing: the same request gives the same numbers to the last bit. (Two runs
+// that split the prompt into other batches differ a little, with or without a cache.)
+RN_TEST(chat_snapshot_restores_exactly) {
+    auto m = rn_test_load_model(1024, 128, 128, [](rn_common_params & p) {
+        if (rn_find_gpu()) {
+            p.devices      = { rn_find_gpu(), nullptr };
+            p.n_gpu_layers = -1;
+        }
+    });
+    if (!m) {
+        RN_SKIP("RN_TEST_MODEL not set");
+    }
+    auto * rn = m->rn.get();
+    const auto o = chat({ { "system", agent_system() }, { "user", "Name a fruit." } }, 4);
+    const auto logits = [&] {
+        const float * l = llama_get_logits_ith(rn->ctx, -1);
+        return std::vector<float>(l, l + llama_vocab_n_tokens(rn->vocab));
+    };
+    auto cold = run_chat_completion(rn, o, no_stream);
+    RN_CHECK(cold.success);
+    const auto expected = logits();
+    for (int i = 0; i < 2; i++) {
+        auto again = run_chat_completion(rn, o, no_stream);
+        RN_CHECK(again.success);
+        RN_CHECK(again.timings.prompt_n < 30);
+        RN_CHECK(logits() == expected);
+    }
+}
+
+RN_TEST(chat_new_conversation_keeps_the_instructions) {
+    auto m = load_or_skip();
+    auto * rn = m->rn.get();
+    std::vector<std::pair<std::string, std::string>> history = { { "system", agent_system() }, { "user", "Name a fruit." } };
+    auto r = run_chat_completion(rn, chat(history, 8), no_stream);
+    history.push_back({ "assistant", chat_content(r) });
+    history.push_back({ "user", "Name a color." });
+    RN_CHECK(run_chat_completion(rn, chat(history, 8), no_stream).success);
+
+    const auto fresh = chat({ { "system", agent_system() }, { "user", "Name a river in Europe." } }, 8);
+    check_like_cold(rn, fresh, run_chat_completion(rn, fresh, no_stream), 60);
+
+    // Other instructions share nothing worth keeping, and must not meet an old snapshot.
+    const auto other = chat({ { "system", "Always answer in French. " + agent_system() }, { "user", "Name a river in Europe." } }, 8);
+    auto r1 = run_chat_completion(rn, other, no_stream);
+    auto cold = other;
+    cold.reset_kv_cache = true;
+    RN_CHECK_EQ(chat_content(r1), chat_content(run_chat_completion(rn, cold, no_stream)));
 }
 
 RN_TEST(chat_edit_earlier_message_reencodes_from_the_edit) {
@@ -654,11 +743,6 @@ RN_TEST(chat_edit_earlier_message_reencodes_from_the_edit) {
     auto r2 = run_chat_completion(rn, t2, no_stream);
     RN_CHECK(r2.success);
     RN_CHECK(kv_in_sync(rn));
-    if (cleared_reason(r2) == "seq_rm" && !llama_memory_can_shift(llama_get_memory(rn->ctx))) {
-        // Hybrid / recurrent memory (Qwen3.5) drops the last reply but cannot roll back into an
-        // earlier prompt: an edited message re-encodes everything. The cache stays consistent.
-        RN_SKIP("memory cannot roll back into the prompt");
-    }
     RN_CHECK_EQ(cleared_reason(r2), std::string("none"));
     RN_CHECK(r2.timings.prompt_n < r2.n_prompt_tokens);
 

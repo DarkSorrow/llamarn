@@ -165,9 +165,11 @@
     "modulePathIgnorePatterns": [
       "<rootDir>/example/node_modules",
       "<rootDir>/lib/",
+      "<rootDir>/prebuilt/",
       "<rootDir>/cpp/llama.cpp/"
     ],
     "testPathIgnorePatterns": [
+      "<rootDir>/prebuilt/",
       "<rootDir>/cpp/llama.cpp/"
     ]
   },

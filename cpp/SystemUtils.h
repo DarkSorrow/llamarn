@@ -12,11 +12,8 @@ namespace facebook::react {
 class SystemUtils {
 public:
   /**
-    * Calculates the optimal number of threads for llama.cpp based on available CPU cores.
-    * The logic follows these rules:
-    * - If only 1 core, use 1 thread
-    * - If less than 4 cores, use (cores - 1) threads
-    * - If 4+ cores, use (cores - 2) threads
+    * CPU threads for llama.cpp. Android: the fast cores only, 2 to 6 (rn_pick_thread_count).
+    * iOS: all cores but two.
     */
   static int getOptimalThreadCount();
 
@@ -27,23 +24,8 @@ public:
   static void normalizeFilePath(std::string& path);
 
   /**
-    * Calculates the optimal number of GPU layers for model inference.
-    * Should only be called if llama_supports_gpu_offload() returns true.
-    * The calculation takes into account:
-    * - Available GPU memory
-    * - Model size and parameters
-    * - Platform-specific optimizations
-    * - Current quantization method
-    *
-    * @param model Pointer to an already loaded llama model
-    * @return Optimal number of GPU layers (0 if GPU not supported)
-    */
-  static int getOptimalGpuLayers(struct llama_model* model,
-                                  int64_t reserved_vram_bytes = 0);
-
-  /**
    * Returns the number of bytes of memory currently available to the process.
-   * Uses MemAvailable on Android and vm_statistics on iOS for accuracy.
+   * MemAvailable on Android. On iOS the app's own limit, which is well below the free RAM.
    */
   static int64_t getAvailableMemoryBytes();
 

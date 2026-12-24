@@ -87,6 +87,9 @@ struct rn_llama_context {
     // and calls llama_set_n_threads before the next llama_decode. -1 = no change pending.
     std::atomic<int> requested_n_threads{-1};
 
+    // The core kept free for the thread that decodes, see rn_pin_threads(). -1 = any.
+    int calling_core = -1;
+
     // KV cache prefix reuse state (guarded by mutex).
     // The tokens in seq 0, in position order: the prompt and every decoded token. The next chat
     // call keeps the longest common prefix with its own prompt tokens and encodes the rest, as
@@ -96,6 +99,17 @@ struct rn_llama_context {
     // Render settings of the call that filled kv_tokens. A change clears the cache (reported as
     // render_identity), even where the tokens would still match.
     std::string              kv_render_identity;
+
+    // Snapshots of the memory that cannot be rolled back (recurrent state, sliding window), each taken where
+    // a user message starts: the oldest, which ends the instructions, and the newest. When a prompt changes
+    // after one, reading continues there instead of at 0, as with llama-server's context checkpoints.
+    // They belong to the tokens in kv_tokens, so both go together.
+    std::vector<common_prompt_checkpoint> kv_checkpoints;
+
+    void forget_kv() {
+        kv_tokens.clear();
+        kv_checkpoints.clear();
+    }
 
     // prompt_id of the last chat call. A change from a previous non-empty value clears KV.
     // An empty prompt_id does not. Tools are compared in kv_render_identity, not here.
@@ -127,7 +141,7 @@ common_chat_session rn_make_chat_session(const rn_llama_context* rn_ctx, common_
 // Partial chat parse for streaming deltas, as the server does (task_result_state::update_chat_msg
 // in tools/server/server-task.cpp). Each feed() re-parses the whole reply, so parses are spaced
 // by `interval` instead of per token; deltas are exact either way because they are diffs between
-// parsed states. The final call uses finish(), so the summed deltas equal the final message.
+// parsed states. A slow parse stretches the interval. The final call uses finish(), so the summed deltas equal the final message.
 // On a parse or diff error the deltas stop and the final result stays authoritative.
 // `session` must be a copy of the call's chat session: feed() mutates it.
 struct rn_stream_parser {
@@ -136,7 +150,7 @@ struct rn_stream_parser {
     common_chat_msg           prev;
     size_t                    n_fed    = 0;
     bool                      disabled = false;
-    std::chrono::steady_clock::time_point last_parse{};
+    std::chrono::steady_clock::time_point next_parse{};
 
     // Feeds generated[n_fed, upto) and appends the content / reasoning deltas to chunk.
     void update(const common_chat_input & generated, size_t upto, bool final, rn_stream_chunk & chunk);

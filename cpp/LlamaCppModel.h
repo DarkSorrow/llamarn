@@ -67,6 +67,11 @@ public:
   [[nodiscard]] int32_t getEmbeddingSize() const;
 
   /**
+   * Convert JSON to JSI value
+   */
+  static jsi::Value jsonToJsi(jsi::Runtime& rt, const json& j);
+
+  /**
    * Control for active completion state
    */
   [[nodiscard]] bool shouldStopCompletion() const;
@@ -117,11 +122,6 @@ private:
    * Uses common_chat_parse from llama.cpp to parse tool calls and responses
    */
   jsi::Object completionResultToJsi(jsi::Runtime& rt, const CompletionResult& result);
-
-  /**
-   * Convert JSON to JSI value
-   */
-  jsi::Value jsonToJsi(jsi::Runtime& rt, const json& j);
 
   // LLAMA context pointer (owned by the module)
   rn_llama_context* rn_ctx_;

@@ -70,10 +70,6 @@ add_library(
     ${CPP_DIR}/rn-multimodal.cpp
 )
 
-# Third-party code: silence warnings (upstream does the same via NO_WARN_FLAG).
-set_source_files_properties(${LLAMA_CPP_DIR}/vendor/hash/sha256/sha256.c
-    PROPERTIES COMPILE_OPTIONS "-w")
-
 target_include_directories(mtmd PRIVATE
     ${LLAMA_CPP_DIR}/ggml/include
     ${LLAMA_CPP_DIR}/include
@@ -102,6 +98,7 @@ add_library(
     ${CPP_DIR}/LlamaCppModel.cpp
     ${CPP_DIR}/SystemUtils.cpp
     ${CPP_DIR}/rn-completion.cpp
+    ${CPP_DIR}/rn-device.cpp
 )
 
 # Use React Native's compile options function for proper C++ flags and RN_SERIALIZABLE_STATE

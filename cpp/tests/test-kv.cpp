@@ -88,3 +88,15 @@ RN_TEST(kv_bytes_absent_without_a_head_layout) {
     RN_CHECK(bytes.has_value());
     RN_CHECK(*bytes > 0);
 }
+
+// A sliding-window model (Gemma) only keeps the last n_swa tokens in most layers. Going back to an earlier
+// position is only right while the window before that position is still there.
+RN_TEST(kv_window_reaches_back) {
+    RN_CHECK( rn_window_intact(/*pos_min*/ 700, /*pos*/ 100, /*n_swa*/ 0));   // no window
+    RN_CHECK( rn_window_intact(0, 100, 512));                                 // nothing lost yet
+    RN_CHECK( rn_window_intact(300, 900, 512));
+    RN_CHECK(!rn_window_intact(400, 600, 512));
+    RN_CHECK(!rn_window_intact(1, 0, 512));
+    RN_CHECK( rn_window_intact(389, 900, 512));  // the token at 900 looks back to 389
+    RN_CHECK(!rn_window_intact(390, 900, 512));
+}

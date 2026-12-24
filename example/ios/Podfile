@@ -14,7 +14,7 @@ require Pod::Executable.execute_command('node', ['-p',
     {paths: [process.argv[1]]},
   )', __dir__]).strip
 
-platform :ios, min_ios_version_supported
+platform :ios, '16.4' # RNLlamaCpp needs more than React Native's own minimum
 prepare_react_native_project!
 
 linkage = ENV['USE_FRAMEWORKS']

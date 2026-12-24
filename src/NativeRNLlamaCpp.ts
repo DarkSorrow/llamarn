@@ -76,11 +76,11 @@ export interface LlamaModelParams {
   n_ctx?: number;             // context size (default: 2048)
   n_batch?: number;           // batch size (default: 512)
   n_ubatch?: number;          // micro batch size for prompt processing
-  n_threads?: number;         // number of threads (default: number of physical CPU cores)
+  n_threads?: number;         // number of threads (default: the fast cores, 2 to 6)
   n_keep?: number;            // number of tokens to keep from initial promp
 
   // GPU acceleration parameters
-  n_gpu_layers?: number;      // number of layers to store in VRAM (default: 0)
+  n_gpu_layers?: number;      // layers to run on the GPU (default: 0). -1 = as many as fit in memory, > 0 = at most this many
 
   // Memory management parameters
   // Omit BOTH to get llama.cpp's LLAMA_LOAD_MODE_AUTO (recommended): it memory-maps
@@ -349,7 +349,7 @@ export interface LlamaContextMethods {
    * Set the number of CPU threads used for inference (thermal management).
    *
    * Non-blocking: returns immediately. The JS thread is never stalled.
-   * The new count takes effect before the next `llama_decode` call.
+   * The new count takes effect before the next prompt chunk or reply token.
    *
    * Call from platform thermal event handlers:
    * ```ts
@@ -432,7 +432,7 @@ export interface Spec extends TurboModule {
     availableMemoryMB: number;
     estimatedVramMB: number;
     mmprojSizeMB?: number;      // present when mmprojPath was supplied
-    suggestedChunkSize: number; // recommended chunk_size for initLlama (32=CPU, 128=GPU)
+    suggestedChunkSize: number; // recommended chunk_size for initLlama (64=CPU, 128=GPU)
     isCpuOnly: boolean;         // true when optimalGpuLayers == 0
     totalMemoryBytes: number;   // physical device memory. The context ceiling uses this, not free memory.
     kvBytesPerToken?: number;   // f16 K+V bytes for one token. Absent for hybrid and MLA models. initLlama does not clamp n_ctx.

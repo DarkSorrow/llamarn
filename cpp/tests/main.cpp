@@ -1,4 +1,7 @@
 #include "rn-test.h"
+#ifdef __ANDROID__
+#include "rn-device.h"
+#endif
 
 #include "llama.h"
 
@@ -14,6 +17,9 @@ int main(int argc, char ** argv) {
             fputs(text, stderr);
         }
     }, nullptr);
+#ifdef __ANDROID__
+    facebook::react::rn_load_android_backends();
+#endif
     llama_backend_init();
 
     int n_pass = 0, n_fail = 0, n_skip = 0;

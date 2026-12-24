@@ -1,7 +1,7 @@
 {
   "schemaVersion": "report-1",
   "run": {
-    "id": "01a20908-c148-7b73-b121-e8e18469cd47",
+    "id": "01a2a56d-5c25-7308-996b-c4512d8fe32d",
     "specVersion": "0.1",
     "runner": {
       "name": "e2e",
@@ -9,8 +9,8 @@
     },
     "status": "passed",
     "exitCode": 0,
-    "startedAt": "2026-11-23T15:31:53.350Z",
-    "finishedAt": "2026-11-23T15:32:12.234Z",
+    "startedAt": "2026-12-24T00:22:19.047Z",
+    "finishedAt": "2026-12-24T00:23:17.236Z",
     "project": {
       "id": "@novastera-oss/llamarn",
       "configDigest": "901d02e8c600e206873ce7167ec6633a3b1159ce0e06d6abe5f759336f6febf6"
@@ -18,12 +18,12 @@
     "environment": {
       "ci": false,
       "trustNoticeShown": false,
-      "os": "darwin 27.2.0",
+      "os": "darwin 27.3.0",
       "arch": "arm64",
       "runtime": "node v26.13.1"
     },
     "vcs": {
-      "commit": "2ac5ab930eff327f6f8fb9ee796d2cd2aac6ebc7",
+      "commit": "e82b7ad4fc6ed38f4284e3950a10097117b1ba52",
       "branch": "main",
       "dirty": true
     },
@@ -82,7 +82,700 @@
     "serialGroups": [],
     "results": [
       {
-        "id": "439e6484aaa439caea451d7dfa2361fd2f7445e9fce0eafd99c2163afb6dbaf0",
+        "id": "a08ee447f2864c98924ef855da53b276f41fce2823d0a20481d4959f93ef0988",
+        "testId": "e2e/phone-check.e2e.ts::the%20phone%20check%20runs%20to%20the%20end",
+        "kind": "test",
+        "declarationIndex": 0,
+        "titlePath": [
+          "the phone check runs to the end"
+        ],
+        "file": "e2e/phone-check.e2e.ts",
+        "source": {
+          "file": "e2e/phone-check.e2e.ts",
+          "line": 6,
+          "column": 1
+        },
+        "targetId": "android",
+        "platform": "android",
+        "agent": "default",
+        "repeat": 0,
+        "tags": [],
+        "selected": true,
+        "status": "passed",
+        "attempts": [
+          {
+            "id": "01a2a56d-6833-7880-8c12-914eb549f35d",
+            "index": 0,
+            "status": "passed",
+            "startedAt": "2026-12-24T00:22:20.468Z",
+            "durationMs": 26566,
+            "artifacts": [],
+            "secondaryErrors": [],
+            "cleanup": "complete",
+            "environment": {
+              "platform": "android",
+              "device": "Pixel_10_Pro"
+            },
+            "steps": [
+              {
+                "id": "01a2a56d-6833-7880-8c12-914eb549f35d:0",
+                "index": 0,
+                "kind": "resource",
+                "api": "device.installApp",
+                "label": "example/android/app/build/outputs/apk/debug/app-debug.apk",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:22:21.293Z",
+                "durationMs": 4745,
+                "events": [],
+                "artifacts": [],
+                "source": {
+                  "file": "e2e/phone-check.e2e.ts",
+                  "line": 8,
+                  "column": 16
+                }
+              },
+              {
+                "id": "01a2a56d-6833-7880-8c12-914eb549f35d:1",
+                "index": 1,
+                "kind": "app",
+                "api": "app.open",
+                "label": "",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:22:26.038Z",
+                "durationMs": 2833,
+                "events": [],
+                "artifacts": [],
+                "source": {
+                  "file": "e2e/phone-check.e2e.ts",
+                  "line": 9,
+                  "column": 13
+                }
+              },
+              {
+                "id": "01a2a56d-6833-7880-8c12-914eb549f35d:2",
+                "index": 2,
+                "kind": "assertion",
+                "api": "expect.toBeVisible",
+                "label": "getByRole(\"button\", name: \"Allow\")",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:22:28.872Z",
+                "durationMs": 345,
+                "events": [
+                  {
+                    "kind": "poll",
+                    "name": "expect",
+                    "startedAt": "2026-12-24T00:22:28.872Z",
+                    "durationMs": 345,
+                    "status": "passed",
+                    "count": 1
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "com.google.android.permissioncontroller",
+                  "nodes": 12,
+                  "changes": []
+                },
+                "source": {
+                  "file": "e2e/phone-check.e2e.ts",
+                  "line": 13,
+                  "column": 25
+                }
+              },
+              {
+                "id": "01a2a56d-6833-7880-8c12-914eb549f35d:3",
+                "index": 3,
+                "kind": "locator",
+                "api": "locator.tap",
+                "label": "getByRole(\"button\", name: \"Allow\")",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:22:29.536Z",
+                "durationMs": 603,
+                "events": [
+                  {
+                    "kind": "engine",
+                    "name": "tap",
+                    "startedAt": "2026-12-24T00:22:29.536Z",
+                    "durationMs": 603,
+                    "status": "passed",
+                    "detail": "tap button \"Allow\""
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "com.google.android.permissioncontroller",
+                  "nodes": 12,
+                  "since": 2,
+                  "changes": []
+                },
+                "source": {
+                  "file": "e2e/phone-check.e2e.ts",
+                  "line": 15,
+                  "column": 19
+                }
+              },
+              {
+                "id": "01a2a56d-6833-7880-8c12-914eb549f35d:4",
+                "index": 4,
+                "kind": "locator",
+                "api": "locator.tap",
+                "label": "getByRole(\"button\", name: /phone check/i)",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:22:30.139Z",
+                "durationMs": 5559,
+                "events": [
+                  {
+                    "kind": "engine",
+                    "name": "tap",
+                    "startedAt": "2026-12-24T00:22:30.139Z",
+                    "durationMs": 5559,
+                    "status": "passed",
+                    "detail": "tap button \"PHONE CHECK\" (appeared after 5348ms)"
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "rnllamacpp.example",
+                  "nodes": 18,
+                  "since": 3,
+                  "changes": [
+                    "added group testid=\"rnllamacpp.example:id/action_bar_root\"",
+                    "added group",
+                    "added group",
+                    "added text \"Llamarn Test Menu\"",
+                    "added button \"GO TO CONSOLIDATED TEST\"",
+                    "added text \"GO TO CONSOLIDATED TEST\"",
+                    "added button \"GO TO MODEL CHAT TEST\"",
+                    "added text \"GO TO MODEL CHAT TEST\"",
+                    "added button \"VISION CHAT DEMO\"",
+                    "added text \"VISION CHAT DEMO\"",
+                    "added button \"PHONE CHECK\"",
+                    "added text \"PHONE CHECK\""
+                  ],
+                  "more": 6
+                },
+                "source": {
+                  "file": "e2e/phone-check.e2e.ts",
+                  "line": 18,
+                  "column": 52
+                }
+              },
+              {
+                "id": "01a2a56d-6833-7880-8c12-914eb549f35d:5",
+                "index": 5,
+                "kind": "assertion",
+                "api": "expect.toBeVisible",
+                "label": "getByText(/^(DONE|FAILED)/).or(getByLabel(/^(DONE|FAILED)/)).first()",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:22:35.699Z",
+                "durationMs": 11031,
+                "events": [
+                  {
+                    "kind": "poll",
+                    "name": "expect",
+                    "startedAt": "2026-12-24T00:22:35.699Z",
+                    "durationMs": 11031,
+                    "status": "passed",
+                    "count": 23,
+                    "detail": "no node (0 matches) x22 -> at 11031ms default states (1 match)"
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "rnllamacpp.example",
+                  "nodes": 12,
+                  "since": 4,
+                  "changes": [
+                    "added button \"BACK TO MENU\"",
+                    "added text \"BACK TO MENU\"",
+                    "added text \"DONE in 10.7 s\"",
+                    "added text \"Google sdk_gphone64_arm64, Android 17\\nstart 0.0 s\\nbroken file: model initialization failed: invalid magic characters: '<htm', expected 'GGUF'\\nqwen35 0.8B Q4_K - Medium, info 0.4 s\\nGPU…",
+                    "removed group",
+                    "removed text \"Llamarn Test Menu\"",
+                    "removed button \"GO TO CONSOLIDATED TEST\"",
+                    "removed text \"GO TO CONSOLIDATED TEST\"",
+                    "removed button \"GO TO MODEL CHAT TEST\"",
+                    "removed text \"GO TO MODEL CHAT TEST\"",
+                    "removed button \"VISION CHAT DEMO\"",
+                    "removed text \"VISION CHAT DEMO\""
+                  ],
+                  "more": 2
+                },
+                "source": {
+                  "file": "e2e/phone-check.e2e.ts",
+                  "line": 21,
+                  "column": 22
+                }
+              },
+              {
+                "id": "01a2a56d-6833-7880-8c12-914eb549f35d:6",
+                "index": 6,
+                "kind": "assertion",
+                "api": "expect.toHaveText",
+                "label": "getByText(/^(DONE|FAILED)/).or(getByLabel(/^(DONE|FAILED)/)).first()",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:22:46.730Z",
+                "durationMs": 303,
+                "events": [
+                  {
+                    "kind": "poll",
+                    "name": "expect",
+                    "startedAt": "2026-12-24T00:22:46.730Z",
+                    "durationMs": 303,
+                    "status": "passed",
+                    "count": 1
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "rnllamacpp.example",
+                  "nodes": 12,
+                  "since": 5,
+                  "changes": []
+                },
+                "source": {
+                  "file": "e2e/phone-check.e2e.ts",
+                  "line": 22,
+                  "column": 22
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "8c13876e18288025fe80c1d2634e02de038a0f6e050aa40a57a292697d37c23f",
+        "testId": "e2e/tool-call.e2e.ts::the%20model%20loads%20and%20calls%20a%20tool",
+        "kind": "test",
+        "declarationIndex": 0,
+        "titlePath": [
+          "the model loads and calls a tool"
+        ],
+        "file": "e2e/tool-call.e2e.ts",
+        "source": {
+          "file": "e2e/tool-call.e2e.ts",
+          "line": 6,
+          "column": 1
+        },
+        "targetId": "android",
+        "platform": "android",
+        "agent": "default",
+        "repeat": 0,
+        "tags": [],
+        "selected": true,
+        "status": "passed",
+        "attempts": [
+          {
+            "id": "01a2a56d-d000-7b81-a568-070a6995f7a8",
+            "index": 0,
+            "status": "passed",
+            "startedAt": "2026-12-24T00:22:47.040Z",
+            "durationMs": 19825,
+            "artifacts": [],
+            "secondaryErrors": [],
+            "cleanup": "complete",
+            "environment": {
+              "platform": "android",
+              "device": "Pixel_10_Pro"
+            },
+            "steps": [
+              {
+                "id": "01a2a56d-d000-7b81-a568-070a6995f7a8:0",
+                "index": 0,
+                "kind": "resource",
+                "api": "device.installApp",
+                "label": "example/android/app/build/outputs/apk/debug/app-debug.apk",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:22:47.041Z",
+                "durationMs": 3186,
+                "events": [],
+                "artifacts": [],
+                "source": {
+                  "file": "e2e/tool-call.e2e.ts",
+                  "line": 7,
+                  "column": 16
+                }
+              },
+              {
+                "id": "01a2a56d-d000-7b81-a568-070a6995f7a8:1",
+                "index": 1,
+                "kind": "app",
+                "api": "app.open",
+                "label": "",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:22:50.227Z",
+                "durationMs": 1957,
+                "events": [],
+                "artifacts": [],
+                "source": {
+                  "file": "e2e/tool-call.e2e.ts",
+                  "line": 8,
+                  "column": 13
+                }
+              },
+              {
+                "id": "01a2a56d-d000-7b81-a568-070a6995f7a8:2",
+                "index": 2,
+                "kind": "assertion",
+                "api": "expect.toBeVisible",
+                "label": "getByRole(\"button\", name: \"Allow\")",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:22:52.185Z",
+                "durationMs": 329,
+                "events": [
+                  {
+                    "kind": "poll",
+                    "name": "expect",
+                    "startedAt": "2026-12-24T00:22:52.185Z",
+                    "durationMs": 329,
+                    "status": "passed",
+                    "count": 1
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "com.google.android.permissioncontroller",
+                  "nodes": 12,
+                  "changes": []
+                },
+                "source": {
+                  "file": "e2e/tool-call.e2e.ts",
+                  "line": 12,
+                  "column": 25
+                }
+              },
+              {
+                "id": "01a2a56d-d000-7b81-a568-070a6995f7a8:3",
+                "index": 3,
+                "kind": "locator",
+                "api": "locator.tap",
+                "label": "getByRole(\"button\", name: \"Allow\")",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:22:52.832Z",
+                "durationMs": 512,
+                "events": [
+                  {
+                    "kind": "engine",
+                    "name": "tap",
+                    "startedAt": "2026-12-24T00:22:52.832Z",
+                    "durationMs": 512,
+                    "status": "passed",
+                    "detail": "tap button \"Allow\""
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "com.google.android.permissioncontroller",
+                  "nodes": 12,
+                  "since": 2,
+                  "changes": []
+                },
+                "source": {
+                  "file": "e2e/tool-call.e2e.ts",
+                  "line": 14,
+                  "column": 19
+                }
+              },
+              {
+                "id": "01a2a56d-d000-7b81-a568-070a6995f7a8:4",
+                "index": 4,
+                "kind": "locator",
+                "api": "locator.tap",
+                "label": "getByRole(\"button\", name: /go to model chat test/i)",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:22:53.345Z",
+                "durationMs": 2313,
+                "events": [
+                  {
+                    "kind": "engine",
+                    "name": "tap",
+                    "startedAt": "2026-12-24T00:22:53.345Z",
+                    "durationMs": 2313,
+                    "status": "passed",
+                    "detail": "tap button \"GO TO MODEL CHAT TEST\" (appeared after 1380ms)"
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "rnllamacpp.example",
+                  "nodes": 18,
+                  "since": 3,
+                  "changes": [
+                    "added group testid=\"rnllamacpp.example:id/action_bar_root\"",
+                    "added group",
+                    "added group",
+                    "added text \"Llamarn Test Menu\"",
+                    "added button \"GO TO CONSOLIDATED TEST\"",
+                    "added text \"GO TO CONSOLIDATED TEST\"",
+                    "added button \"GO TO MODEL CHAT TEST\"",
+                    "added text \"GO TO MODEL CHAT TEST\"",
+                    "added button \"VISION CHAT DEMO\"",
+                    "added text \"VISION CHAT DEMO\"",
+                    "added button \"PHONE CHECK\"",
+                    "added text \"PHONE CHECK\""
+                  ],
+                  "more": 6
+                },
+                "source": {
+                  "file": "e2e/tool-call.e2e.ts",
+                  "line": 17,
+                  "column": 62
+                }
+              },
+              {
+                "id": "01a2a56d-d000-7b81-a568-070a6995f7a8:5",
+                "index": 5,
+                "kind": "locator",
+                "api": "locator.tap",
+                "label": "getByText(\"Tools\")",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:22:55.659Z",
+                "durationMs": 1683,
+                "events": [
+                  {
+                    "kind": "engine",
+                    "name": "tap",
+                    "startedAt": "2026-12-24T00:22:55.659Z",
+                    "durationMs": 1683,
+                    "status": "passed",
+                    "detail": "tap text \"Tools\""
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "rnllamacpp.example",
+                  "nodes": 16,
+                  "since": 4,
+                  "changes": [
+                    "added button \"BACK TO MENU\"",
+                    "added text \"BACK TO MENU\"",
+                    "added text \"Load Model for\"",
+                    "added group \"Conversation\"",
+                    "added text \"Conversation\"",
+                    "added group \"Tools\"",
+                    "added text \"Tools\"",
+                    "added group \"Embeddings\"",
+                    "added text \"Embeddings\"",
+                    "removed group",
+                    "removed group",
+                    "removed text \"Llamarn Test Menu\""
+                  ],
+                  "more": 8
+                },
+                "source": {
+                  "file": "e2e/tool-call.e2e.ts",
+                  "line": 18,
+                  "column": 35
+                }
+              },
+              {
+                "id": "01a2a56d-d000-7b81-a568-070a6995f7a8:6",
+                "index": 6,
+                "kind": "assertion",
+                "api": "expect.toBeVisible",
+                "label": "getByText(\"Weather Example\").or(getByLabel(\"Weather Example\")).first()",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:22:57.342Z",
+                "durationMs": 2956,
+                "events": [
+                  {
+                    "kind": "poll",
+                    "name": "expect",
+                    "startedAt": "2026-12-24T00:22:57.342Z",
+                    "durationMs": 2956,
+                    "status": "passed",
+                    "count": 7,
+                    "detail": "no node (0 matches) x6 -> at 2956ms default states (1 match)"
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "rnllamacpp.example",
+                  "nodes": 23,
+                  "since": 5,
+                  "changes": [
+                    "added text \"qwen35 0.8B Q4_K - Medium (tools)\"",
+                    "added group \"Unload Model\"",
+                    "added text \"Unload Model\"",
+                    "added text \"Tool Mode Active: Ask about weather or location\"",
+                    "added group \"Weather Example\"",
+                    "added text \"Weather Example\"",
+                    "added group \"Location Example\"",
+                    "added text \"Location Example\"",
+                    "added group \"Run Native Safety Checks\"",
+                    "added text \"Run Native Safety Checks\"",
+                    "added group",
+                    "added textbox \"Type a message...\""
+                  ],
+                  "more": 9
+                },
+                "source": {
+                  "file": "e2e/tool-call.e2e.ts",
+                  "line": 22,
+                  "column": 25
+                }
+              },
+              {
+                "id": "01a2a56d-d000-7b81-a568-070a6995f7a8:7",
+                "index": 7,
+                "kind": "locator",
+                "api": "locator.tap",
+                "label": "getByText(\"Weather Example\").or(getByLabel(\"Weather Example\")).first()",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:23:00.299Z",
+                "durationMs": 514,
+                "events": [
+                  {
+                    "kind": "engine",
+                    "name": "tap",
+                    "startedAt": "2026-12-24T00:23:00.299Z",
+                    "durationMs": 514,
+                    "status": "passed",
+                    "detail": "tap text \"Weather Example\""
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "rnllamacpp.example",
+                  "nodes": 23,
+                  "since": 6,
+                  "changes": []
+                },
+                "source": {
+                  "file": "e2e/tool-call.e2e.ts",
+                  "line": 23,
+                  "column": 17
+                }
+              },
+              {
+                "id": "01a2a56d-d000-7b81-a568-070a6995f7a8:8",
+                "index": 8,
+                "kind": "locator",
+                "api": "locator.tap",
+                "label": "getByLabel(\"Send\")",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:23:01.234Z",
+                "durationMs": 560,
+                "events": [
+                  {
+                    "kind": "engine",
+                    "name": "tap",
+                    "startedAt": "2026-12-24T00:23:01.234Z",
+                    "durationMs": 560,
+                    "status": "passed",
+                    "detail": "tap text \"Send\""
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "rnllamacpp.example",
+                  "nodes": 23,
+                  "since": 7,
+                  "changes": [
+                    "added textbox \"What's the weather in Paris?\" value=\"What's the weather in Paris?\"",
+                    "added group \"Send\"",
+                    "removed textbox \"Type a message...\"",
+                    "removed group \"Send\" [disabled]"
+                  ]
+                },
+                "source": {
+                  "file": "e2e/tool-call.e2e.ts",
+                  "line": 27,
+                  "column": 37
+                }
+              },
+              {
+                "id": "01a2a56d-d000-7b81-a568-070a6995f7a8:9",
+                "index": 9,
+                "kind": "assertion",
+                "api": "expect.toBeVisible",
+                "label": "getByText(/^You$/).or(getByLabel(/^You\\b/)).first()",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:23:01.795Z",
+                "durationMs": 455,
+                "events": [
+                  {
+                    "kind": "poll",
+                    "name": "expect",
+                    "startedAt": "2026-12-24T00:23:01.795Z",
+                    "durationMs": 455,
+                    "status": "passed",
+                    "count": 1
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "rnllamacpp.example",
+                  "nodes": 26,
+                  "since": 8,
+                  "changes": [
+                    "added group \"Run Native Safety Checks\" [disabled]",
+                    "added text \"You\"",
+                    "added text \"What's the weather in Paris?\"",
+                    "added progressbar",
+                    "added textbox \"Type a message...\" [disabled]",
+                    "added group \"Send\" [disabled]",
+                    "removed group \"Run Native Safety Checks\"",
+                    "removed textbox \"What's the weather in Paris?\" value=\"What's the weather in Paris?\"",
+                    "removed group \"Send\""
+                  ]
+                },
+                "source": {
+                  "file": "e2e/tool-call.e2e.ts",
+                  "line": 28,
+                  "column": 24
+                }
+              },
+              {
+                "id": "01a2a56d-d000-7b81-a568-070a6995f7a8:10",
+                "index": 10,
+                "kind": "assertion",
+                "api": "expect.toBeVisible",
+                "label": "getByText(/Tool Response \\(get_weather\\)/).or(getByLabel(/Tool Response \\(get_weather\\)/)).first()",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:23:03.193Z",
+                "durationMs": 3672,
+                "events": [
+                  {
+                    "kind": "poll",
+                    "name": "expect",
+                    "startedAt": "2026-12-24T00:23:03.193Z",
+                    "durationMs": 3672,
+                    "status": "passed",
+                    "count": 7,
+                    "detail": "no node (0 matches) x6 -> at 3672ms default states (1 match)"
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "rnllamacpp.example",
+                  "nodes": 32,
+                  "since": 9,
+                  "changes": [
+                    "added text \"Assistant\"",
+                    "added text",
+                    "added text \"Tool Call\"",
+                    "added text \"🔧 Tool call: get_weather\\n{\\\"location\\\":\\\"Paris\\\",\\\"unit\\\":\\\"celsius\\\"}\" text=\"🔧 Tool call: get_weather {\\\"location\\\":\\\"Paris\\\",\\\"unit\\\":\\\"celsius\\\"}\"",
+                    "added text \"Tool Response (get_weather)\"",
+                    "added text \"Location: Paris\\nTemperature: 25°C\\nCondition: Sunny\\nHumidity: 42%\" text=\"Location: Paris Temperature: 25°C Condition: Sunny Humidity: 42%\"",
+                    "added text \"Assistant\"",
+                    "added text \"<tool_call>\\n<function=get_weather>\\n<parameter=location>\\nParis\\n</parameter>\\n<parameter=unit>\\ncelsius\\n</parameter>\\n</function>\\n</tool_call>\" text=\"<tool_call> <function=get_weather…",
+                    "removed text \"You\"",
+                    "removed progressbar"
+                  ]
+                },
+                "source": {
+                  "file": "e2e/tool-call.e2e.ts",
+                  "line": 31,
+                  "column": 80
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "e52bf80ede03919577068b7ccbd527447f3d5af862d5a2eb139a6d2ca3dfa1e6",
         "testId": "e2e/vision-number.e2e.ts::vision%20screen%20loads%20the%20number%20image",
         "kind": "test",
         "declarationIndex": 0,
@@ -95,8 +788,8 @@
           "line": 4,
           "column": 1
         },
-        "targetId": "ios",
-        "platform": "ios",
+        "targetId": "android",
+        "platform": "android",
         "agent": "default",
         "repeat": 0,
         "tags": [],
@@ -104,28 +797,28 @@
         "status": "passed",
         "attempts": [
           {
-            "id": "01a20908-fff9-762f-ab6e-2cfa32f0967b",
+            "id": "01a2a56e-1d74-7af7-93e7-85a2091f49e6",
             "index": 0,
             "status": "passed",
-            "startedAt": "2026-11-23T15:31:54.490Z",
-            "durationMs": 17690,
+            "startedAt": "2026-12-24T00:23:06.868Z",
+            "durationMs": 10052,
             "artifacts": [],
             "secondaryErrors": [],
             "cleanup": "complete",
             "environment": {
-              "platform": "ios",
-              "device": "iPhone 17"
+              "platform": "android",
+              "device": "Pixel_10_Pro"
             },
             "steps": [
               {
-                "id": "01a20908-fff9-762f-ab6e-2cfa32f0967b:0",
+                "id": "01a2a56e-1d74-7af7-93e7-85a2091f49e6:0",
                 "index": 0,
                 "kind": "resource",
                 "api": "device.installApp",
-                "label": "example/ios/build/Build/Products/Debug-iphonesimulator/llamarnexample.app",
+                "label": "example/android/app/build/outputs/apk/debug/app-debug.apk",
                 "status": "passed",
-                "startedAt": "2026-11-23T15:31:58.339Z",
-                "durationMs": 2679,
+                "startedAt": "2026-12-24T00:23:06.869Z",
+                "durationMs": 3043,
                 "events": [],
                 "artifacts": [],
                 "source": {
@@ -135,14 +828,14 @@
                 }
               },
               {
-                "id": "01a20908-fff9-762f-ab6e-2cfa32f0967b:1",
+                "id": "01a2a56e-1d74-7af7-93e7-85a2091f49e6:1",
                 "index": 1,
                 "kind": "app",
                 "api": "app.open",
                 "label": "",
                 "status": "passed",
-                "startedAt": "2026-11-23T15:32:01.024Z",
-                "durationMs": 4961,
+                "startedAt": "2026-12-24T00:23:09.912Z",
+                "durationMs": 1603,
                 "events": [],
                 "artifacts": [],
                 "source": {
@@ -152,29 +845,75 @@
                 }
               },
               {
-                "id": "01a20908-fff9-762f-ab6e-2cfa32f0967b:2",
+                "id": "01a2a56e-1d74-7af7-93e7-85a2091f49e6:2",
                 "index": 2,
                 "kind": "locator",
                 "api": "locator.tap",
-                "label": "getByRole(\"button\", name: /vision chat demo/i)",
+                "label": "getByRole(\"button\", name: \"Allow\")",
                 "status": "passed",
-                "startedAt": "2026-11-23T15:32:10.457Z",
-                "durationMs": 621,
+                "startedAt": "2026-12-24T00:23:11.830Z",
+                "durationMs": 556,
                 "events": [
                   {
                     "kind": "engine",
                     "name": "tap",
-                    "startedAt": "2026-11-23T15:32:10.457Z",
-                    "durationMs": 621,
+                    "startedAt": "2026-12-24T00:23:11.830Z",
+                    "durationMs": 556,
                     "status": "passed",
-                    "detail": "tap button \"Vision Chat Demo\""
+                    "detail": "tap button \"Allow\""
                   }
                 ],
                 "artifacts": [],
                 "screen": {
-                  "location": "org.reactjs.native.example.llamarnexample",
-                  "nodes": 13,
+                  "location": "com.google.android.permissioncontroller",
+                  "nodes": 12,
                   "changes": []
+                },
+                "source": {
+                  "file": "e2e/vision-number.e2e.ts",
+                  "line": 9,
+                  "column": 17
+                }
+              },
+              {
+                "id": "01a2a56e-1d74-7af7-93e7-85a2091f49e6:3",
+                "index": 3,
+                "kind": "locator",
+                "api": "locator.tap",
+                "label": "getByRole(\"button\", name: /vision chat demo/i)",
+                "status": "passed",
+                "startedAt": "2026-12-24T00:23:12.386Z",
+                "durationMs": 2177,
+                "events": [
+                  {
+                    "kind": "engine",
+                    "name": "tap",
+                    "startedAt": "2026-12-24T00:23:12.386Z",
+                    "durationMs": 2177,
+                    "status": "passed",
+                    "detail": "tap button \"VISION CHAT DEMO\" (appeared after 1311ms)"
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "rnllamacpp.example",
+                  "nodes": 18,
+                  "since": 2,
+                  "changes": [
+                    "added group testid=\"rnllamacpp.example:id/action_bar_root\"",
+                    "added group",
+                    "added group",
+                    "added text \"Llamarn Test Menu\"",
+                    "added button \"GO TO CONSOLIDATED TEST\"",
+                    "added text \"GO TO CONSOLIDATED TEST\"",
+                    "added button \"GO TO MODEL CHAT TEST\"",
+                    "added text \"GO TO MODEL CHAT TEST\"",
+                    "added button \"VISION CHAT DEMO\"",
+                    "added text \"VISION CHAT DEMO\"",
+                    "added button \"PHONE CHECK\"",
+                    "added text \"PHONE CHECK\""
+                  ],
+                  "more": 6
                 },
                 "source": {
                   "file": "e2e/vision-number.e2e.ts",
@@ -183,44 +922,44 @@
                 }
               },
               {
-                "id": "01a20908-fff9-762f-ab6e-2cfa32f0967b:3",
-                "index": 3,
+                "id": "01a2a56e-1d74-7af7-93e7-85a2091f49e6:4",
+                "index": 4,
                 "kind": "locator",
                 "api": "locator.tap",
                 "label": "getByTestId(\"vision-use-image\")",
                 "status": "passed",
-                "startedAt": "2026-11-23T15:32:11.079Z",
-                "durationMs": 950,
+                "startedAt": "2026-12-24T00:23:14.563Z",
+                "durationMs": 1661,
                 "events": [
                   {
                     "kind": "engine",
                     "name": "tap",
-                    "startedAt": "2026-11-23T15:32:11.079Z",
-                    "durationMs": 950,
+                    "startedAt": "2026-12-24T00:23:14.563Z",
+                    "durationMs": 1661,
                     "status": "passed",
-                    "detail": "tap other \"Use Test Image\""
+                    "detail": "tap group \"Use Test Image\""
                   }
                 ],
                 "artifacts": [],
                 "screen": {
-                  "location": "org.reactjs.native.example.llamarnexample",
-                  "nodes": 25,
-                  "since": 2,
+                  "location": "rnllamacpp.example",
+                  "nodes": 28,
+                  "since": 3,
                   "changes": [
-                    "added button \"Back to Menu\"",
-                    "added text \"Vision Chat Demo\"",
+                    "added button \"BACK TO MENU\"",
+                    "added text \"BACK TO MENU\"",
                     "added text \"Vision Chat Demo\"",
                     "added text \"Model path\"",
-                    "added text \"Model path\"",
-                    "added textbox value=\"/Users/hassan/Library/Developer/CoreSimulator/Devices/8737954C-FA72-4F0D-B852-5AA2A921C951/data/Containers/Bundle/Application/FDBB7914-2E2A-4D88-8E63-C7305977B594/llamarnexample.…",
+                    "added textbox \"/storage/emulated/0/Android/data/rnllamacpp.example/files/Qwen3.5-2B-Q4_K_M.gguf\" value=\"/storage/emulated/0/Android/data/rnllamacpp.example/files/Qwen3.5-2B-Q4_K_M.gguf\"",
                     "added text \"Mmproj path (optional — vision models only)\"",
-                    "added text \"Mmproj path (optional — vision models only)\"",
-                    "added textbox placeholder=\"leave blank for text-only test\" value=\"/Users/hassan/Library/Developer/CoreSimulator/Devices/8737954C-FA72-4F0D-B852-5AA2A921C951/data/Containers/Bundle/Application/FDBB791…",
+                    "added textbox \"/storage/emulated/0/Android/data/rnllamacpp.example/files/mmproj-F16.gguf\" value=\"/storage/emulated/0/Android/data/rnllamacpp.example/files/mmproj-F16.gguf\"",
                     "added text \"○ Model not loaded — loads automatically on first use\"",
-                    "added text \"○ Model not loaded — loads automatically on first use\"",
-                    "added button \"Pre-load Model\""
+                    "added button \"PRE-LOAD MODEL\"",
+                    "added text \"PRE-LOAD MODEL\"",
+                    "added button \"RELEASE\" [disabled]",
+                    "added text \"RELEASE\" [disabled]"
                   ],
-                  "more": 10
+                  "more": 16
                 },
                 "source": {
                   "file": "e2e/vision-number.e2e.ts",
@@ -229,39 +968,38 @@
                 }
               },
               {
-                "id": "01a20908-fff9-762f-ab6e-2cfa32f0967b:4",
-                "index": 4,
+                "id": "01a2a56e-1d74-7af7-93e7-85a2091f49e6:5",
+                "index": 5,
                 "kind": "assertion",
                 "api": "expect.toContainText",
                 "label": "getByTestId(\"vision-status\")",
                 "status": "passed",
-                "startedAt": "2026-11-23T15:32:12.031Z",
-                "durationMs": 80,
+                "startedAt": "2026-12-24T00:23:16.224Z",
+                "durationMs": 375,
                 "events": [
                   {
                     "kind": "poll",
                     "name": "expect",
-                    "startedAt": "2026-11-23T15:32:12.031Z",
-                    "durationMs": 80,
+                    "startedAt": "2026-12-24T00:23:16.224Z",
+                    "durationMs": 375,
                     "status": "passed",
                     "count": 1
                   }
                 ],
                 "artifacts": [],
                 "screen": {
-                  "location": "org.reactjs.native.example.llamarnexample",
-                  "nodes": 28,
-                  "since": 3,
+                  "location": "rnllamacpp.example",
+                  "nodes": 30,
+                  "since": 4,
                   "changes": [
                     "added text \"Test image ready: 7\" testid=\"vision-status\"",
-                    "added text \"Test image ready: 7\"",
-                    "added textbox placeholder=\"or paste file:///path/to/image.jpg\" value=\"file:///Users/hassan/Library/Developer/CoreSimulator/Devices/8737954C-FA72-4F0D-B852-5AA2A921C951/data/Containers/Data/Applicatio…",
+                    "added textbox \"file:///data/user/0/rnllamacpp.example/cache/number-7.png\" value=\"file:///data/user/0/rnllamacpp.example/cache/number-7.png\"",
                     "added image testid=\"vision-preview\"",
-                    "added button \"Describe\"",
-                    "added button \"Embed\"",
-                    "removed textbox placeholder=\"or paste file:///path/to/image.jpg\"",
-                    "removed button \"Describe\" [disabled]",
-                    "removed button \"Embed\" [disabled]"
+                    "added button \"DESCRIBE\"",
+                    "added button \"EMBED\"",
+                    "removed textbox \"or paste file:///path/to/image.jpg\"",
+                    "removed button \"DESCRIBE\" [disabled]",
+                    "removed button \"EMBED\" [disabled]"
                   ]
                 },
                 "source": {
@@ -271,29 +1009,29 @@
                 }
               },
               {
-                "id": "01a20908-fff9-762f-ab6e-2cfa32f0967b:5",
-                "index": 5,
+                "id": "01a2a56e-1d74-7af7-93e7-85a2091f49e6:6",
+                "index": 6,
                 "kind": "assertion",
                 "api": "expect.toBeVisible",
                 "label": "getByTestId(\"vision-preview\")",
                 "status": "passed",
-                "startedAt": "2026-11-23T15:32:12.112Z",
-                "durationMs": 68,
+                "startedAt": "2026-12-24T00:23:16.600Z",
+                "durationMs": 319,
                 "events": [
                   {
                     "kind": "poll",
                     "name": "expect",
-                    "startedAt": "2026-11-23T15:32:12.112Z",
-                    "durationMs": 68,
+                    "startedAt": "2026-12-24T00:23:16.600Z",
+                    "durationMs": 319,
                     "status": "passed",
                     "count": 1
                   }
                 ],
                 "artifacts": [],
                 "screen": {
-                  "location": "org.reactjs.native.example.llamarnexample",
-                  "nodes": 28,
-                  "since": 4,
+                  "location": "rnllamacpp.example",
+                  "nodes": 30,
+                  "since": 5,
                   "changes": []
                 },
                 "source": {
@@ -309,10 +1047,10 @@
     ],
     "errors": [],
     "summary": {
-      "discovered": 1,
-      "selected": 1,
-      "executed": 1,
-      "passed": 1,
+      "discovered": 3,
+      "selected": 3,
+      "executed": 3,
+      "passed": 3,
       "failed": 0,
       "interrupted": 0,
       "flaky": 0,
@@ -326,13 +1064,13 @@
       "maxModelTokensPerCall": 64000
     },
     "usage": {
-      "discoveredResults": 1,
+      "discoveredResults": 3,
       "maxAgentContextBytes": 0,
       "maxLedgerBytes": 0,
       "maxObservationBytes": 0,
       "artifactBytes": 0,
       "downloads": 0,
-      "events": 4,
+      "events": 19,
       "modelTokens": 0,
       "maxModelCallsInStep": 0,
       "maxActionStepsInStep": 0

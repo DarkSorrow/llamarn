@@ -4,11 +4,11 @@
 
 # The specific llama.cpp commit hash we want to use
 # Using a specific commit hash ensures a consistent build
-LLAMA_CPP_COMMIT="09c1410642fa0395ca234571980093bc5c7f2ef5"  # Commit as specified by user
+LLAMA_CPP_COMMIT="868803eb50d0c014f8c68a6ab94a877e90920416"  # Commit as specified by user
 
 # The tag to use for prebuilt binaries
 # This might differ from the commit hash format
-LLAMA_CPP_TAG="b12780"  # Tag format for binary downloads
+LLAMA_CPP_TAG="b13665"  # Tag format for binary downloads
 
 # Vulkan and OpenCL versions
 # Note: Vulkan loader ships with the NDK, but ggml-vulkan needs the C++ headers (vulkan.hpp)
@@ -28,16 +28,20 @@ OPENCL_HEADERS_TAG="v2025.07.22"  # Matches llama.cpp CI, supports OpenCL 3.0.19
 OPENCL_ICD_LOADER_TAG="v2025.07.22"
 
 # Android SDK/NDK configuration
-# Using NDK r28c (stable) to match llama.cpp Hexagon backend requirements
-# r28c is the stable release of r28, ensuring compatibility with Hexagon SDK
-NDK_VERSION="28.2.13676358"  # NDK r28c (stable release, compatible with Hexagon)
+# r29 is the version llama.cpp releases its Android builds with, and ggml-hexagon refuses to configure
+# with any other major version (ggml/src/ggml-hexagon/toolchain.json, ndk_major).
+# Do not move to r30 without checking the apps: its libc++ adds std::__hash_memory, so libs built with
+# it can fail to load in an app that packages an older libc++_shared.so (React Native defaults to
+# NDK 27.1). scripts/check_android_symbols.sh catches that.
+# Keep android/gradle.properties and example/android/build.gradle on the same version.
+NDK_VERSION="29.0.14206865"  # NDK r29 (stable)
 # API level every native .so is built for. Must equal RNLlamaCpp_minSdkVersion in
 # android/gradle.properties so the libs load on every device the library installs on.
-ANDROID_MIN_SDK="31"
+ANDROID_MIN_SDK="30"
 ANDROID_TARGET_SDK="36"
 ANDROID_PLATFORM="android-$ANDROID_MIN_SDK"
 
-# Hexagon SDK (optional Snapdragon backend). Must match the SDK llama.cpp targets:
+# Hexagon SDK (Snapdragon NPU). The CI does not build it, see GPU.md; for trying --hexagon again. Must match the SDK llama.cpp targets:
 # ggml-hexagon's CMake expects the toolv21 prebuilts and the v85 HVX intrinsics,
 # which older SDKs (6.4.x, tools 19) do not provide.
 HEXAGON_SDK_VERSION="6.7.0.0"
