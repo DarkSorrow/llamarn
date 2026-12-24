@@ -529,6 +529,12 @@ To check it, log `timings.prompt_n` and `kv_cleared_reason` of each result. From
 
 ---
 
+## Testing
+
+This project is tested with BrowserStack
+
+---
+
 ## About Novastera
 
 **LlamaRN** is part of the **Novastera** open-source ecosystem. This library powers on-device LLM inference in [Novastera's](https://novastera.com) mobile applications — no data leaves the user's device.
