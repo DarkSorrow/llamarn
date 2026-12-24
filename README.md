@@ -5,18 +5,33 @@ Run language models on the phone itself, in React Native. A thin Turbo Module ar
 - **Chat and text**, streamed, with tool calling and thinking models
 - **Speech to text**, also for long recordings
 - **Images** in a chat, and image and text embeddings
-- **Picks the fastest safe setup for each phone:** GPU or CPU, how much of the model fits in memory, how many cores
+- **Fast and easy on the battery, on each kind of phone:** it picks the NPU, the GPU or the right CPU cores, and how much of the model fits in memory
 - **Reuses what it already read**, so the next question in a chat starts quickly
 
-What to expect from a small model (Qwen3.5-0.8B Q4_K_M), in tokens per second:
+## Speed and battery on different phones
 
-| Phone | Runs on | Reads | Writes |
-| --- | --- | --- | --- |
-| Galaxy S25 | GPU | 961 | 64 |
-| iPhone 16 | GPU | 401 | 65 |
-| iPhone 12 | GPU | 240 | 39 |
-| Pixel 8 Pro | CPU | 206 | 39 |
-| Galaxy A36 | CPU | 162 | 19 |
+The library looks at the phone and takes the best processor that gives correct answers there. Your app has nothing to choose.
+
+| Phone | Runs on |
+| --- | --- |
+| Snapdragon 8 Gen 3, 8 Elite and newer | NPU, the phone's AI chip |
+| iPhone 12, SE 3 and newer | GPU |
+| All others | The fast CPU cores, with code made for that processor |
+
+What to expect from a small model (Qwen3.5-0.8B Q4_0). Reading and writing are in tokens per second, the picture is the time to the first word of the answer:
+
+| Phone | Runs on | Reads | Writes | Picture | Speech to text |
+| --- | --- | --- | --- | --- | --- |
+| Galaxy S26 Ultra | NPU | 4700 | 100 | 0.3 s | 61 times real time |
+| Galaxy S24 Ultra | NPU | 2800 | 89 | 0.4 s | 44 times |
+| OnePlus 13R | NPU | 2800 | 84 | 0.6 s | 41 times |
+| iPhone 18 Pro | GPU | 696 | 134 | under 0.5 s | 62 times |
+| iPhone 15 | GPU | 360 | 57 | 1.1 s | 12 times |
+| iPhone 12 | GPU | 245 | 38 | 1.9 s | 8 times |
+| Pixel 9 | CPU | 210 | 37 | 7.5 s | 6 times |
+| Galaxy S24 (Exynos) | CPU | 189 | 26 | 6.7 s | 6 times |
+
+For the battery, what counts is how long how much of the phone works. The NPU keeps one CPU core busy instead of five, and is done sooner. On the CPU the library leaves slow cores alone, writes with fewer threads than it reads, and lets idle threads sleep. More in [Heat and battery](#heat-and-battery) and the [GPU guide](GPU.md).
 
 ## Install
 
@@ -92,7 +107,7 @@ Reading is the slowest part of a chat on a phone, and it costs battery. What was
 | Send the same `tools` in the same order, with the same `tool_choice` | A change there clears the cache |
 | Send replies back exactly as they came | A shortened reply is read again, and everything after it |
 | When the history gets too long, drop many old messages at once | After every drop, everything behind the system message is read again |
-| Keep the model loaded between chats | A new chat with the same system message and tools only reads its first question |
+| Keep the model loaded between chats while the app is in use | A new chat with the same system message and tools only reads its first question |
 
 To check it, log `timings.prompt_n` and `kv_cleared_reason` of each result. From the second question on, `prompt_n` should be about as long as the last turn, and `kv_cleared_reason` should be `none`. All reasons: [Completion parameters](docs/CONFIGURATION.md#6-completion-parameters).
 
@@ -150,7 +165,7 @@ const speech = await initLlama({
 const { text } = await speech.transcribeAudio('/path/to/recording.wav', { language: 'en' });
 ```
 
-It reads a finished recording: WAV, MP3 or FLAC. On the CPU, a minute of speech takes a Galaxy S25 about 5 seconds and a Pixel 8 Pro about 9. The speech model fits next to a small chat model. Which model to take, long recordings and battery: [Speech to text](docs/CONFIGURATION.md#34-speech-to-text).
+It reads a finished recording: WAV, MP3 or FLAC. A minute of speech takes a Galaxy S26 Ultra about 1 second, an iPhone 15 about 5 and a Pixel 8 Pro about 9. The speech model fits next to a small chat model. Which model to take, long recordings and battery: [Speech to text](docs/CONFIGURATION.md#34-speech-to-text).
 
 ## Images
 
@@ -192,6 +207,7 @@ const vector = data[0].embedding;
 ## Heat and battery
 
 - **The defaults are chosen for both.** They use the fast cores only and leave two free for the rest of the phone.
+- **Release the model when your app goes to the background** or has been idle for some minutes. A loaded model keeps the NPU awake, which costs about 0.6 W on a Snapdragon 8 Elite, around 3 % of the battery per hour. Loading it again takes 1 to 2 s.
 - **When the phone gets hot**, call `model.setNThreads(2)`. It works during a reply. The phone stays cooler, and the reply takes longer.
 - **Do not lower it to save battery.** On a Pixel 8 Pro, 2 threads used more energy than the default, because the work took twice as long.
 
@@ -209,7 +225,7 @@ const vector = data[0].embedding;
 
 - [Configuration](docs/CONFIGURATION.md): every option, recipes for each kind of model, settings by device, troubleshooting
 - [Interface](INTERFACE.md): all types
-- [GPU guide](GPU.md): which phone uses its GPU, and why
+- [GPU guide](GPU.md): which phone uses its NPU, GPU or CPU, and why
 - [Breaking changes](BREAKING.md)
 - [Performance checks](perf/README.md): how we measure phones before a release
 

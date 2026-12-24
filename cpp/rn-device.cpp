@@ -216,14 +216,17 @@ std::vector<std::string> rn_pick_gpu_backends(const std::string & gpu_name) {
     //                            ends the app in kernel_gemv_noshuffle_q4_k_f32 otherwise
     //   750 (Galaxy S24 Ultra)   its older compiler (E031.42) fails on kernel_conv_3d, which ends the app
     //   740 (OnePlus 12R)        151 and 24 to 219 and 37
-    // Hexagon, the Snapdragon NPU, is not used although it is in the package and much faster (2988 and 69 on the
-    // OnePlus 13R): it can give wrong answers without an error. It did on the OnePlus 12R (740), and Qwen3.5 can hit
-    // a bug in ggml's scheduler on every Snapdragon, https://github.com/ggml-org/llama.cpp/issues/32994. It can
-    // also hang (#30309) and keeps the NPU awake while a model is loaded (#35320).
-    // Check all of it again after a llama.cpp update: perf/run.py.
+    // Hexagon, the Snapdragon NPU, Qwen3.5-0.8B Q4_0:
+    //   v81, 840 (Galaxy S26 Ultra)  4703 and 100 to 469 and 71
+    //   v75, 750 (Galaxy S24 Ultra)  2802 and 89 to 448 and 59; OnePlus 13R 2807 and 84 to 314 and 60
+    //   v73, 740: right on a Galaxy S23, but a OnePlus 12R got slower with every load and once wrote nonsense
+    // Check the answers again after a llama.cpp update, not only the speed: GPU.md, perf/run.py.
     const int adreno = gpu_model(gpu_name, "Adreno (TM) ");
     if (adreno >= 830) {
-        return { "opencl" };
+        return { "hexagon", "opencl" };
+    }
+    if (adreno == 750) {
+        return { "hexagon" };
     }
     // Mali: the CPU. Pixel 8 Pro (G715), Qwen3.5-0.8B Q4, Vulkan with GGML_VK_DISABLE_COOPMAT=1 (the
     // default is 4 times slower) against 5 CPU threads: prompt 89-100 to 108 tok/s, reply 14 to 27, next turn
@@ -270,6 +273,100 @@ void rn_crash_guard::begin() const {
 void rn_crash_guard::done() const {
     std::error_code error;
     std::filesystem::remove(file_, error);
+}
+
+std::shared_ptr<void> rn_shared_use::hold() {
+    const std::lock_guard<std::mutex> lock(mutex_);
+    users_++;
+    return { this, [](void * self) {
+        auto * use = static_cast<rn_shared_use *>(self);
+        const std::lock_guard<std::mutex> done(use->mutex_);
+        if (--use->users_ == 0) {
+            use->on_unused_();
+        }
+    } };
+}
+
+// A zip file's numbers are little-endian, as every phone is.
+template <typename T> static T zip_number(const std::string & bytes, size_t at) {
+    T value = 0;
+    if (at + sizeof(T) <= bytes.size()) {
+        memcpy(&value, bytes.data() + at, sizeof(T));
+    }
+    return value;
+}
+
+static std::string read_at(std::ifstream & in, uint64_t at, size_t size) {
+    std::string bytes(size, '\0');
+    in.clear();
+    in.seekg(static_cast<std::streamoff>(at));
+    in.read(bytes.data(), static_cast<std::streamsize>(size));
+    bytes.resize(in.gcount() > 0 ? static_cast<size_t>(in.gcount()) : 0);
+    return bytes;
+}
+
+bool rn_unpack_libraries(const std::string & inside, const std::string & name, const std::string & folder) {
+    namespace fs = std::filesystem;
+    const size_t split = inside.find("!/");
+    if (split == std::string::npos) {
+        return false;
+    }
+    const fs::path apk = inside.substr(0, split);
+    const std::string start = inside.substr(split + 2) + "/" + name;
+    std::error_code error;
+    const uint64_t apk_size = fs::file_size(apk, error);
+    const auto apk_time = error ? fs::file_time_type() : fs::last_write_time(apk, error);
+    std::ifstream in(apk, std::ios::binary);
+    if (error || !in) {
+        return false;
+    }
+
+    // The list of files is at the end, behind it 22 bytes that say where it starts, and a comment.
+    const uint64_t tail_at = apk_size - std::min<uint64_t>(apk_size, 22 + 65535);
+    const std::string tail = read_at(in, tail_at, static_cast<size_t>(apk_size - tail_at));
+    const size_t end = tail.rfind(std::string("PK\x05\x06"));
+    if (end == std::string::npos || end + 22 > tail.size()) {
+        return false;
+    }
+    const uint64_t list_size = zip_number<uint32_t>(tail, end + 12), list_at = zip_number<uint32_t>(tail, end + 16);
+    if (list_at + list_size > apk_size) {
+        return false;
+    }
+    const std::string list = read_at(in, list_at, static_cast<size_t>(list_size));
+
+    fs::create_directories(folder, error);
+    int found = 0;
+    for (size_t at = 0; at + 46 <= list.size() && list.compare(at, 4, "PK\x01\x02") == 0;) {
+        const size_t name_size = zip_number<uint16_t>(list, at + 28);
+        const std::string path = list.substr(at + 46, name_size);
+        const bool stored = zip_number<uint16_t>(list, at + 10) == 0;
+        const uint64_t size = zip_number<uint32_t>(list, at + 24), header_at = zip_number<uint32_t>(list, at + 42);
+        at += 46 + name_size + zip_number<uint16_t>(list, at + 30) + zip_number<uint16_t>(list, at + 32);
+        // Compressed libraries are only in packages that Android unpacks itself.
+        if (!stored || path.compare(0, start.size(), start) != 0 || path.find('/', start.size()) != std::string::npos ||
+            header_at + 30 + size > apk_size) {
+            continue;
+        }
+        const fs::path file = fs::path(folder) / fs::path(path).filename();
+        const bool same_size = fs::file_size(file, error) == size && !error;
+        if (same_size && fs::last_write_time(file, error) >= apk_time && !error) {
+            found++;
+            continue;
+        }
+        const std::string header = read_at(in, header_at, 30);
+        const std::string bytes = read_at(in, header_at + 30 + zip_number<uint16_t>(header, 26) + zip_number<uint16_t>(header, 28),
+                                          static_cast<size_t>(size));
+        // Replaced in one step, so a crash cannot leave half a file.
+        const fs::path next = file.string() + ".new";
+        std::ofstream out(next, std::ios::binary);
+        out << bytes;
+        out.close();
+        if (bytes.size() == size && out) {
+            fs::rename(next, file, error);
+            found += error ? 0 : 1;
+        }
+    }
+    return found > 0;
 }
 
 rn_phone_notes::rn_phone_notes(std::string file, std::string key) : file_(std::move(file)), key_(std::move(key)) {
@@ -661,15 +758,65 @@ static bool opencl_prepared(ggml_backend_dev_t dev) {
     return ready;
 }
 
+// The NPU stays awake at full clock from its first model until the app ends, also with no model loaded
+// (https://github.com/ggml-org/llama.cpp/issues/35320), and ggml has no call to close it. Its session belongs to
+// the object behind the registry entry, so that object is ended and made again in the same place: the device
+// pointers stay valid, and the next model opens a new session. rn_shared_use calls this with no model left.
+struct npu_library {
+    ggml_backend_reg_t reg = nullptr;
+    void * registry = nullptr; // ggml_hexagon_registry. Its list of devices comes first, so device 0 has its address
+    void (*end)(void * registry) = nullptr;
+    void (*make)(void * registry, ggml_backend_reg_t reg) = nullptr;
+};
+static npu_library & npu() {
+    static npu_library library;
+    return library;
+}
+
+static rn_shared_use & npu_use() {
+    static auto * use = new rn_shared_use([] { // never deleted: a model can outlive the static objects
+        npu().end(npu().registry);
+        npu().make(npu().registry, npu().reg);
+    });
+    return *use;
+}
+
+// Whether the NPU accepts our library at all. If not, OpenCL or the CPU has to be chosen now, not at the first model.
+static bool npu_opens() {
+    if (rn_notes().get("npu opens")) {
+        return true;
+    }
+    const auto use = npu_use().hold();
+    try {
+        ggml_backend_t backend = ggml_backend_dev_init(ggml_backend_reg_dev_get(npu().reg, 0), nullptr);
+        if (!backend) {
+            return false;
+        }
+        ggml_backend_free(backend);
+    } catch (const std::exception & e) {
+        __android_log_print(ANDROID_LOG_WARN, kLogTag, "hexagon: not used: %s", e.what());
+        return false;
+    }
+    rn_notes().set("npu opens", "yes");
+    return true;
+}
+
 // Libraries are opened by name: the linker finds them inside the APK, where upstream's folder search
 // cannot look. True when the backend found a device it can use.
 static bool load_gpu_backend(const std::string & name) {
     if (name == "hexagon") {
-        // FastRPC looks for the DSP libraries here; they are packaged next to this one.
+        // The NPU's own libraries are packaged next to this one.
         Dl_info info;
         if (dladdr(reinterpret_cast<void *>(&load_gpu_backend), &info) && info.dli_fname) {
-            setenv("ADSP_LIBRARY_PATH", std::filesystem::path(info.dli_fname).parent_path().c_str(), 0);
+            std::string folder = std::filesystem::path(info.dli_fname).parent_path();
+            if (const std::string cache = cache_file("ggml-npu"); !cache.empty() && rn_unpack_libraries(folder, "libggml-htp-", cache)) {
+                folder = cache;
+            }
+            setenv("GGML_HEXAGON_LIBHTP_DIR", folder.c_str(), 0);
         }
+        // With it ggml's scheduler can overwrite numbers the NPU still reads, and Qwen3.5 writes nonsense
+        // (https://github.com/ggml-org/llama.cpp/issues/32994). Costs about 5% of the speed.
+        setenv("GGML_HEXAGON_HOSTBUF", "0", 0);
     }
     void * handle = dlopen(("libggml-" + name + ".so").c_str(), RTLD_NOW | RTLD_LOCAL);
     if (!handle) {
@@ -680,6 +827,17 @@ static bool load_gpu_backend(const std::string & name) {
     ggml_backend_reg_t reg = init ? init() : nullptr;
     if (!reg || ggml_backend_reg_dev_count(reg) == 0) {
         return false; // the library stays open: a driver it has started may still have threads
+    }
+    if (name == "hexagon") {
+        npu() = { reg, ggml_backend_reg_dev_get(reg, 0), reinterpret_cast<void (*)(void *)>(dlsym(handle, "_ZN21ggml_hexagon_registryD1Ev")),
+                  reinterpret_cast<void (*)(void *, ggml_backend_reg_t)>(dlsym(handle, "_ZN21ggml_hexagon_registryC1EP16ggml_backend_reg")) };
+        if (!npu().end || !npu().make) {
+            __android_log_write(ANDROID_LOG_WARN, kLogTag, "hexagon: not used, this version cannot be closed");
+            return false;
+        }
+        if (!npu_opens()) {
+            return false;
+        }
     }
     ggml_backend_register(reg);
     return true;
@@ -919,6 +1077,9 @@ rn_gpu_plan rn_plan_gpu(const common_params & params, int64_t reserved_bytes,
 #if defined(__ANDROID__)
     if (strcmp(ggml_backend_reg_name(ggml_backend_dev_backend_reg(dev)), "OpenCL") == 0 && !opencl_prepared(dev)) {
         return plan;
+    }
+    if (npu().reg && ggml_backend_dev_backend_reg(dev) == npu().reg) {
+        plan.use = npu_use().hold(); // measuring opens it too
     }
 #endif
 

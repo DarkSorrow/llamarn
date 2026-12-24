@@ -42,19 +42,19 @@ Get information about a model without loading it fully. The returned values (`op
   gpuSupported: boolean;       // true if GPU offload is available on this device
   availableMemoryMB: number;   // current free device RAM in MB
 
-  // Recommended initLlama values — pass these directly
+  // Recommended initLlama values, pass these directly
   optimalGpuLayers: number;    // layers that fit on the GPU in free memory: all, some or 0. Ask before every load: it is
                               // also 0 while an Android phone prepares its GPU after an install or update
   totalMemoryBytes: number;   // physical device memory
   kvBytesPerToken?: number;   // f16 K+V per token. Absent for hybrid and MLA models. n_ctx is not clamped.
   estimatedVramMB: number;     // GPU memory for optimalGpuLayers, context and work buffers included
-  suggestedChunkSize: number;  // 64 (CPU-only) or 128 (GPU) — pass as chunk_size to initLlama
-  isCpuOnly: boolean;          // true when optimalGpuLayers == 0 — pass as is_cpu_only to initLlama
+  suggestedChunkSize: number;  // 64 (CPU-only) or 128 (GPU), pass as chunk_size to initLlama
+  isCpuOnly: boolean;          // true when optimalGpuLayers == 0, pass as is_cpu_only to initLlama
 
   // Present only when mmprojPath was supplied
   mmprojSizeMB?: number;       // file size of the projection model in MB
 
-  // GGUF-embedded sampling recommendations — only fields the model author set are present
+  // GGUF-embedded sampling recommendations, only fields the model author set are present
   samplingDefaults?: {
     temperature?: number;      // e.g. 0.6 for Qwen3 thinking models
     top_p?: number;
@@ -333,7 +333,7 @@ const context = await initLlama({
 });
 ```
 
-Use `samplingDefaults` as the baseline for completion calls — the model author's recommended values, with your overrides on top:
+Use `samplingDefaults` as the baseline for completion calls: the model author's recommended values, with your overrides on top:
 
 ```typescript
 const sd = info.samplingDefaults ?? {};
@@ -348,7 +348,7 @@ const result = await context.completion({
 });
 ```
 
-Omitting a sampling param from `completion()` falls back to the GGUF-embedded defaults loaded at `initLlama` time — you only need to pass a value when overriding.
+Omitting a sampling param from `completion()` falls back to the GGUF-embedded defaults loaded at `initLlama` time, so you only need to pass a value when overriding.
 
 For vision models, pass `mmprojPath` so the VRAM budget is split correctly:
 

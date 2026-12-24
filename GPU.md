@@ -10,8 +10,9 @@ All numbers are for llama.cpp b13665 and Qwen3.5-0.8B Q4_K_M, in tokens per seco
 
 | GPU | Runs on | Why |
 | --- | --- | --- |
-| Adreno 830, 840, 850 (Snapdragon 8 Elite and newer) | OpenCL | Reads prompts more than twice as fast as the CPU and writes as fast |
-| Adreno 740, 750 | CPU | OpenCL writes slower than the CPU here, and on some of these phones it closes the app |
+| Adreno 830, 840, 850 (Snapdragon 8 Elite and newer) | NPU, else OpenCL | The NPU is the fastest at everything. OpenCL is used when the NPU does not open: it reads prompts more than twice as fast as the CPU and writes as fast |
+| Adreno 750 (Snapdragon 8 Gen 3) | NPU, else CPU | OpenCL writes slower than the CPU here, and on some of these phones it closes the app |
+| Adreno 740 (Snapdragon 8 Gen 2) | CPU | OpenCL writes slower than the CPU, and [the NPU](#the-snapdragon-npu) was not reliable on every phone |
 | Adreno 730 | CPU | [OpenCL is slower](https://github.com/donfuldauer/kggml/issues/245) |
 | Adreno 6xx and older | CPU | On some of them the driver cannot compile the kernels, and that closes the app |
 | Adreno 710, 720, 722, 732, 735, 810, … | CPU | No published numbers yet |
@@ -41,7 +42,9 @@ Measured on real iPhones, prompt / reply: iPhone 12 240 / 39, iPhone 13 363 / 41
 
 ## What happens at the first start
 
-**Android with OpenCL.** The phone compiles the GPU kernels once, which takes 21 to 26 s. The library does that in the background. Until it is done, `loadLlamaModelInfo` returns `gpuSupported: true` with `optimalGpuLayers: 0`, and a model loaded meanwhile runs on the CPU. After that a load takes about 2 s, and 4 to 5 s the first time a model runs on the GPU. So call `loadLlamaModelInfo` before every load and do not store its GPU values.
+**Android with the NPU.** Nothing to wait for.
+
+**Android with OpenCL** (Snapdragon 8 Elite and newer when the NPU does not open). The phone compiles the GPU kernels once, which takes 21 to 26 s. The library does that in the background. Until it is done, `loadLlamaModelInfo` returns `gpuSupported: true` with `optimalGpuLayers: 0`, and a model loaded meanwhile runs on the CPU. After that a load takes about 2 s, and 4 to 5 s the first time a model runs on the GPU. So call `loadLlamaModelInfo` before every load and do not store its GPU values.
 
 **iPhone.** Nothing to wait for. The Metal kernels are compiled when the framework is built. They are built for iOS 16.4, which has no BF16: BF16 tensors run on the CPU, so use Q8_0 or F16 image parts.
 
@@ -59,6 +62,7 @@ Most of the 1.9 s is llama.cpp rearranging the weights for the CPU. Without it t
 | What | What the app gets |
 | --- | --- |
 | The model does not fit in GPU memory | Fewer layers on the GPU, or 0. It runs on the CPU for the rest |
+| The NPU does not open | OpenCL on Adreno 830 and newer, otherwise the CPU |
 | The GPU library or driver is missing | The CPU, `gpuSupported: false` |
 | Loading on the GPU fails | Another try with half the layers, then the CPU |
 | The GPU gives unusable numbers (Android) | The CPU. The first time a model runs on a GPU, it has to decode one full prompt chunk correctly |
@@ -71,25 +75,36 @@ To see which GPU was refused and why on Android: `adb logcat -s RNLlamaCpp`.
 
 To rule the GPU out, load with `n_gpu_layers: 0`. It then uses no GPU memory at all.
 
-## Why the Snapdragon NPU is not used
+## The Snapdragon NPU
 
-llama.cpp can use the NPU through its Hexagon library. We neither use nor ship it yet. It is by far the fastest, and four of five phones worked reliably, with slightly more wrong answers than the CPU (16 against 10 of 192). Each phone got 48 short questions, ten times over five loads:
+The NPU is a separate chip for AI work. llama.cpp uses it through its Hexagon library. Phone check with Qwen3.5-0.8B Q4_0, CPU against NPU:
 
-| Phone | NPU | CPU: prompt / reply | NPU: prompt / reply | Wrong of 48: CPU, NPU |
-| --- | --- | --- | --- | --- |
-| Galaxy S26 Ultra | v81 | 323 / 60 | 3360 / 87 | 3, 3 |
-| Galaxy S25 Ultra | v79 | 337 / 65 | 3000 / 90 | 2, 4 |
-| Galaxy S24 Ultra | v75 | 281 / 48 | 2310 / 70 | 2, 5 |
-| Galaxy S23 | v73 | 199 / 39 | 1880 / 66 | 3, 4 |
-| OnePlus 12R | v73 | 217 / 47 | 570 / 48, then 123 | 3, 4. Did not finish: the second load took 17 s |
+| Phone | NPU | Reads | Writes | First word about a picture | Speech, times real time | CPU cores busy |
+| --- | --- | --- | --- | --- | --- | --- |
+| Galaxy S26 Ultra | v81 | 469 → 4703 | 71 → 100 | 4.2 → 0.3 s | 13 → 61 | 4.9 → 1.0 |
+| Galaxy S24 Ultra | v75 | 448 → 2802 | 59 → 89 | 2.1 → 0.4 s | 12 → 44 | 4.8 → 1.1 |
+| OnePlus 13R | v75 | 314 → 2807 | 60 → 84 | 2.3 → 0.6 s | 11 → 41 | 4.9 → 1.1 |
 
-The four Galaxy phones gave the same answers every time, without a hang. The wrong ones were ordinary mistakes of a small model, such as "2 + 3 = 1", not nonsense. What is still missing:
+**Are the answers right?** Checked in two ways, on real phones:
 
-- **The OnePlus 12R.** It got slower and slower here, and in an earlier test it gave a nonsense answer. v73 chips have [several](https://github.com/ggml-org/llama.cpp/issues/31645) [open](https://github.com/ggml-org/llama.cpp/issues/33009) [reports](https://github.com/ggml-org/llama.cpp/issues/29473) of wrong answers.
-- **Battery.** It [keeps the NPU awake](https://github.com/ggml-org/llama.cpp/issues/35320) for as long as a model is loaded. Not measured yet.
-- **Pictures, speech, long prompts and larger models** were not tested on it. Qwen3.5 can hit [a bug in ggml's scheduler](https://github.com/ggml-org/llama.cpp/issues/32994) on newer chips; the fix, [PR #33496](https://github.com/ggml-org/llama.cpp/pull/33496), is still open.
+- Qwen3.5-2B Q4_0 on a Galaxy S26 Ultra, a Galaxy S25 Ultra and a OnePlus 13R: 24 short questions, asked over two loads. The CPU got 2 wrong on each phone, the NPU 1, 1 and 2. A sentence hidden in a prompt of 2,700 tokens was found every time.
+- Qwen3.5-0.8B Q4_K_M: 48 questions, ten times over five loads. The CPU got 3, 2 and 2 wrong on the Galaxy S26, S25 and S24 Ultra, the NPU 3, 4 and 5, the same ones every time. These were ordinary mistakes of a small model, not nonsense.
 
-To try it: add `"hexagon"` in `rn_pick_gpu_backends()`, build the libraries on Intel Linux with `scripts/build_android_external.sh --abi=arm64-v8a --hexagon`, and compare the answers with the CPU's over many runs, not only the speed. To ship it, put the SDK download back in `ci.yml` (it was there until b13665) and remove the check that refuses the NPU libraries. It also needs [extracted libraries](docs/CONFIGURATION.md#hexagon-packaging).
+The Adreno 850 (NPU v85) is included but has not been measured: no phone with it was available.
+
+**Snapdragon 8 Gen 2 (v73) stays on the CPU.** A Galaxy S23 worked, but a OnePlus 12R got slower and slower, needed 17 s for the second load and in an earlier test wrote nonsense. There are [several](https://github.com/ggml-org/llama.cpp/issues/31645) [open](https://github.com/ggml-org/llama.cpp/issues/33009) [reports](https://github.com/ggml-org/llama.cpp/issues/29473) for this generation.
+
+What the library takes care of:
+
+- **Wrong answers.** With llama.cpp's default setting Qwen3.5 writes nonsense on the NPU, because of [a bug in ggml's scheduler](https://github.com/ggml-org/llama.cpp/issues/32994). `GGML_HEXAGON_HOSTBUF=0` avoids it and costs about 5 % of the speed. It can go when [PR #33496](https://github.com/ggml-org/llama.cpp/pull/33496) is in.
+- **Battery without a model.** llama.cpp [keeps the NPU awake](https://github.com/ggml-org/llama.cpp/issues/35320) until the app ends. The library closes it with the last model.
+- **Packaging.** The NPU's driver only opens files, and Android keeps libraries inside the APK. The library copies its four NPU files (8 MB) to the app's cache folder once.
+
+What it cannot take care of: **a loaded model keeps the NPU awake, also when nothing runs.** A llama.cpp developer [measured about 0.6 W](https://github.com/ggml-org/llama.cpp/pull/35557) on a Snapdragon 8 Elite, around 3 % of the battery per hour. So call `release()` when your app goes to the background. The linked pull request lets the NPU sleep between answers; we take it with a later llama.cpp.
+
+The NPU runs in llama.cpp's fastest power mode, `burst`. The four modes below it read 11 to 31 % slower and write up to 22 % slower. What each of them uses could not be measured: a hosted phone is always on a charger.
+
+Check the answers again after every llama.cpp update, not only the speed.
 
 ## OpenCL kernels that close the app
 
@@ -121,16 +136,17 @@ Prebuilt libraries in `android/src/main/jniLibs/<abi>/`, loaded when the app run
 | --- | --- |
 | `libllama.so`, `libggml.so`, `libggml-base.so` | Every phone |
 | `libggml-cpu-android_armv8.0_1.so` to `armv9.2_2.so` (arm64), `libggml-cpu.so` (others) | The CPU. The best one for the processor is picked |
+| `libggml-hexagon.so`, `libggml-htp-v75.so`, `-v79`, `-v81`, `-v85` | The Snapdragon NPU, arm64 only: 10.5 MB, about 5 MB of a download |
 | `libggml-opencl.so` | Adreno GPUs, 64-bit only |
 | `libggml-vulkan.so` | Never loaded by the library. Kept for measuring phones |
 
-`libOpenCL.so`, `libvulkan.so` and `libcdsprpc.so` belong to the phone. We never ship them, and the CI fails if one gets in. The same goes for the NPU libraries (`libggml-hexagon.so`, `libggml-htp-v*.so`).
+`libOpenCL.so`, `libvulkan.so` and `libcdsprpc.so` belong to the phone. We never ship them, and the CI fails if one gets in.
 
 How they are built, in this order (the CI does the same, see [ci.yml](.github/workflows/ci.yml)):
 
 1. `scripts/build_android_gpu_backend.sh` fetches the OpenCL and Vulkan headers and builds an OpenCL loader that is used for linking only.
 2. `scripts/build_android_ggml_gpu_backends.sh` builds the OpenCL and Vulkan libraries.
-3. `scripts/build_android_external.sh` builds everything else and copies all of it to `jniLibs`. `--hexagon` adds the NPU libraries, which the CI does not do. Qualcomm's SDK is for Intel Linux only, so a Mac cannot build them.
+3. `scripts/build_android_external.sh` builds everything else and copies all of it to `jniLibs`. `--hexagon` adds the NPU libraries, as the CI does. Qualcomm's SDK is for Intel Linux only, so a Mac cannot build them: a local build runs these phones on OpenCL or the CPU.
 4. `scripts/check_android_symbols.sh` fails when a library needs a processor, a C++ runtime or an Android version that some phones do not have. It also fails when a library carries debug info.
 
 For iOS, `scripts/build_apple_external.sh` builds `llama.xcframework` with the compiled Metal kernels. It needs Apple's Metal compiler: `xcodebuild -downloadComponent MetalToolchain`.

@@ -236,7 +236,7 @@ const { text, segments, stopped } = await speech.transcribeAudio(
 - **Long recordings** are read in parts. Each part is reported with its place in the recording, and `stopCompletion()` ends after the current word: you get what is done so far, with `stopped: true`.
 - **Heat:** the audio part of the model always uses all its threads. When the phone gets hot, call `setNThreads` with a lower number: the library then rests between the parts.
 - **Battery:** keep the default number of threads. On a Pixel 8 Pro 71 s of speech take about 75 J, a thousandth of a full battery. Two threads keep the phone cooler, but take twice as long and a quarter more energy.
-- **CPU or GPU:** start with the CPU. On a Galaxy S25 the GPU needed 2.7 s instead of 4.6 s, but its first recording took 4.1 s and loading 3.4 s. iPhones are not measured yet.
+- **CPU or GPU:** pass `n_gpu_layers: -1`. It is 2 times faster on iPhones (iPhone 12: 8 against 4 times real time) and 4 times faster on the Snapdragon NPU (Galaxy S26 Ultra: 61 against 13), with one CPU core busy instead of five. Other Android phones use the CPU anyway.
 - **A voice assistant** loads two models, this one and the chat model, and sends `text` to the chat model as the user's message. Release the speech model when the user stops talking to the app, or keep both when `availableMemoryMB` of `loadLlamaModelInfo` allows it.
 - For chat *about* a sound, send an `{ type: 'audio_url', audio_url: { url } }` part to `completion` instead, with a model made for it.
 
@@ -276,40 +276,17 @@ These are starting points. Measure on your target devices.
 | **iOS (Metal), A14 and newer / M-series** | `n_gpu_layers: info.optimalGpuLayers`, `chunk_size: 128`. Up to 4B Q4 at `n_ctx` 8192 is comfortable on 8 GB devices. |
 | **iPhone 8 to 11, SE 2 (A11 to A13)** | Runs on the CPU: llama.cpp's fast Metal kernels need an A14. `optimalGpuLayers` is 0. Use `is_cpu_only: true`, `chunk_size: 64` and models up to 1B Q4. Not measured on a device: the oldest one measured is the iPhone 12. |
 | **iOS Simulator** | Always CPU (`optimalGpuLayers` is 0). Use a small model and `n_ctx` ≤ 2048. |
-| **Android Snapdragon 8 Elite and newer: Adreno 830, 840, 850 (OpenCL)** | On the first start after an install or update the GPU is prepared in the background for 21 to 26 s. `optimalGpuLayers` is 0 until then, so call `loadLlamaModelInfo` before every load. `n_gpu_layers: info.optimalGpuLayers`, `chunk_size: 128`, leave `use_mmap` unset (OpenCL cannot mmap; AUTO handles it). Q4_0 has the best Adreno kernels. |
-| **Android Mali, PowerVR, Xclipse, Adreno 8xx below 830, 7xx and older** | Runs on the fast CPU cores, the best choice measured or published for them; the table is at the top of [GPU.md](../GPU.md). Use `is_cpu_only: true`, `chunk_size: 64` and small models (≤ 2B Q4). |
+| **Android Snapdragon 8 Gen 3, 8 Elite and newer (NPU)** | `n_gpu_layers: info.optimalGpuLayers`, `chunk_size: 128`, leave `use_mmap` unset. The NPU counts as the GPU in every option and result. Take Q4_0 models. Release the model when the app goes to the background: a loaded one keeps the NPU awake. |
+| **The same from Adreno 830, when the NPU does not open (OpenCL)** | Same settings. On the first start after an install or update the GPU is prepared in the background for 21 to 26 s. `optimalGpuLayers` is 0 until then, so call `loadLlamaModelInfo` before every load. |
+| **Android Mali, PowerVR, Xclipse, Adreno 8xx below 830, 740 and older** | Runs on the fast CPU cores, the best choice measured or published for them; the table is at the top of [GPU.md](../GPU.md). Use `is_cpu_only: true`, `chunk_size: 64` and small models (≤ 2B Q4). |
 | **Low RAM (< 6 GB)** | Keep `n_ctx` ≤ 4096, prefer 0.5–2B models, `n_ubatch: 256`. `optimalGpuLayers` is often 0 here. When memory is that short, the bridge also skips llama.cpp's second, CPU-optimized copy of the weights. They are then only memory-mapped, so the system can drop and reload them instead of closing the app. Replies are somewhat slower. |
 | **Android emulator** | CPU, baseline `armv8.0` / x86_64 library. Use for functional tests only. |
 
 **CPU variants (Android arm64):** the loader scores `armv9.2_2`, `armv9.2_1`, `armv9.0_1`, `armv8.6_1`, `armv8.2_2`, `armv8.2_1`, and `armv8.0_1`, and keeps the best one the CPU supports. Arm v9 phones (e.g. Snapdragon 8 Elite) now get the v9 builds. Older phones score them 0 and stay on v8.
 
-### Hexagon packaging
+### Snapdragon NPU
 
-**You do not need this now.** The Snapdragon NPU is not used in this version because it can give wrong answers, see [GPU.md](../GPU.md#why-the-snapdragon-npu-is-not-used). This is for trying it out in your own build.
-
-FastRPC opens `libggml-htp-vNN.so` by file path, in the directory that holds `libggml-hexagon.so`. Modern Android Gradle Plugin keeps native libraries inside the APK, so that path does not exist and the NPU session fails. OpenCL is unaffected because it loads by soname. Turn extraction on in the app:
-
-Bare React Native (`android/app/build.gradle` and the app manifest):
-
-```groovy
-android {
-  packagingOptions { jniLibs { useLegacyPackaging true } }
-}
-```
-
-```xml
-<application android:extractNativeLibs="true" …>
-```
-
-Expo (`app.json` / `app.config.js`):
-
-```js
-plugins: [
-  ['expo-build-properties', { android: { useLegacyPackaging: true } }],
-]
-```
-
-The library manifest declares `libOpenCL.so`, `libvulkan.so`, and `libcdsprpc.so` as optional system libraries. The library never ships those files. Hexagon accuracy and speed knobs are environment variables read by the backend before init: `GGML_HEXAGON_MM_SELECT`, `GGML_HEXAGON_OPLOWER`, and `GGML_HEXAGON_POWER_MODE` (default `burst`). Set them in a debug build only if output looks wrong. See `cpp/llama.cpp/docs/backend/snapdragon/README.md`.
+Nothing to set up, `useLegacyPackaging` included. Which phones use it and how it was checked: [GPU.md](../GPU.md#the-snapdragon-npu). For looking into a problem, llama.cpp reads switches from the environment before the NPU opens, among them `GGML_HEXAGON_POWER_MODE` (default `burst`), see `cpp/llama.cpp/docs/backend/snapdragon/README.md`.
 
 ---
 
@@ -338,7 +315,7 @@ Idle CPU threads sleep almost at once instead of spinning, so a model that runs 
 
 | Key | Default | Notes |
 | --- | --- | --- |
-| `messages` | — | OpenAI format. Content can be a string or parts (`text`, `image_url`, `audio_url`). `prompt` is the raw-text alternative (no template). |
+| `messages` | none | OpenAI format. Content can be a string or parts (`text`, `image_url`, `audio_url`). `prompt` is the raw-text alternative (no template). |
 | `temperature`, `top_p`, `top_k`, `min_p`, `repeat_penalty`, `repeat_last_n`, `presence_penalty`, `frequency_penalty` | the model's | Omitted = the GGUF's `samplingDefaults` if present, else llama.cpp's (`0.8 / 0.95 / 40 / 0.05`, repeat 1.0 over 64, presence 0, frequency 0). Sampling is not part of the cache key. |
 | `n_predict` / `max_tokens` | `-1` | `-1` = until EOS or a stop string. Capped to the free context. |
 | `stop` | template stops | Added to the template's own stop strings. |
@@ -396,5 +373,5 @@ const r = await ctx.completion({ messages }, (chunk) => {
 | Tool calls come back as text | `use_jinja` is off, or the template has no tool support. Check `finish_reason`: `tool_call_parse_error` carries the parser message. |
 | `Invalid tool_choice: …` | The named function is not in `tools`, or the name is empty. |
 | `initLlama` throws on `reasoning_format` | The value must be `'none'`, `'auto'`, `'deepseek'`, or `'deepseek-legacy'`. |
-| Android: GPU never used | Only Adreno 830 and newer use it, see the table in [GPU.md](../GPU.md). On those, the first start prepares the GPU in the background. If it stays on the CPU, `adb logcat -s RNLlamaCpp` says why the library was not loaded. |
+| Android: GPU or NPU never used | Only Snapdragon 8 Gen 3 and newer use them, see the table in [GPU.md](../GPU.md). If it stays on the CPU, `adb logcat -s RNLlamaCpp` says why the library was not loaded. |
 | Long prompts crash or freeze the display on Android GPU | Lower `chunk_size` (64 or 32). Keep `prompt_chunk_gap_ms` at 5 or higher. |

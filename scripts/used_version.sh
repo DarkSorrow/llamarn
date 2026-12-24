@@ -41,10 +41,11 @@ ANDROID_MIN_SDK="30"
 ANDROID_TARGET_SDK="36"
 ANDROID_PLATFORM="android-$ANDROID_MIN_SDK"
 
-# Hexagon SDK (Snapdragon NPU). The CI does not build it, see GPU.md; for trying --hexagon again. Must match the SDK llama.cpp targets:
+# Hexagon SDK (Snapdragon NPU), Intel Linux only, so only the CI builds it. Must match the SDK llama.cpp targets:
 # ggml-hexagon's CMake expects the toolv21 prebuilts and the v85 HVX intrinsics,
 # which older SDKs (6.4.x, tools 19) do not provide.
 HEXAGON_SDK_VERSION="6.7.0.0"
+HEXAGON_SDK_SHA256="00725fc449916d7b9af2c2a3c6b54d61f3c872d5dbc1d3ca3fd2f839b1d5dc70"
 
 # Export all variables
 export VULKAN_SDK_VERSION
@@ -57,5 +58,6 @@ export ANDROID_MIN_SDK
 export ANDROID_TARGET_SDK
 export ANDROID_PLATFORM
 export HEXAGON_SDK_VERSION
+export HEXAGON_SDK_SHA256
 export LLAMA_CPP_COMMIT
 export LLAMA_CPP_TAG

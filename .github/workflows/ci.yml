@@ -297,6 +297,35 @@ jobs:
             exit 1
           fi
 
+      - name: Setup Hexagon SDK (Snapdragon NPU)
+        run: |
+          source scripts/used_version.sh
+          SDK=/opt/hexagon/$HEXAGON_SDK_VERSION
+          curl -fL --retry 3 -o hex-sdk.tar.xz "https://github.com/snapdragon-toolchain/hexagon-sdk/releases/download/v${HEXAGON_SDK_VERSION}/hexagon-sdk-v${HEXAGON_SDK_VERSION}-amd64-lnx.tar.xz"
+          echo "$HEXAGON_SDK_SHA256  hex-sdk.tar.xz" | sha256sum -c -
+          mkdir -p hex-sdk
+          tar -xaf hex-sdk.tar.xz -C hex-sdk
+          rm hex-sdk.tar.xz
+          sudo mkdir -p /opt/hexagon
+          sudo mv hex-sdk/* "$SDK"
+
+          # The SDK ships exactly one tools version (llama.cpp's sdk.py relies on this too)
+          TOOLS_DIRS=("$SDK"/tools/HEXAGON_Tools/*/)
+          if [ ${#TOOLS_DIRS[@]} -ne 1 ] || [ ! -d "${TOOLS_DIRS[0]}" ]; then
+            echo "❌ Expected one tools directory in $SDK/tools/HEXAGON_Tools"
+            exit 1
+          fi
+          TOOLS=${TOOLS_DIRS[0]%/}
+          VERSION=$(basename "$TOOLS")
+          {
+            echo "HEXAGON_SDK_ROOT=$SDK"
+            echo "HEXAGON_TOOLS_ROOT=$TOOLS"
+            echo "DEFAULT_HLOS_ARCH=64"
+            echo "DEFAULT_TOOLS_VARIANT=toolv${VERSION%%.*}"
+            echo "DEFAULT_NO_QURT_INC=0"
+            echo "DEFAULT_DSP_ARCH=v73"
+          } >> "$GITHUB_ENV"
+
       - name: Build Final Android Libraries
         run: |
           # Get Android NDK path
@@ -313,7 +342,8 @@ jobs:
           export GGML_VK_DISABLE_COOPMAT=1
           export GGML_VK_DISABLE_COOPMAT2=1
           
-          scripts/build_android_external.sh --abi=all
+          # The NPU part is only built for arm64-v8a
+          scripts/build_android_external.sh --abi=all --hexagon
           
           # Copy GGML GPU backend libraries from prebuilt/gpu to jniLibs
           echo "Copying GGML GPU backend libraries to jniLibs..."
@@ -398,10 +428,15 @@ jobs:
               fi
             fi
             
-            # The Snapdragon NPU is not used, see "Why the Snapdragon NPU is not used" in GPU.md
-            if ls android/src/main/jniLibs/$ABI/ | grep -E "hexagon|htp"; then
-              echo "❌ ERROR: NPU libraries found - no phone uses them, they only make apps bigger"
-              exit 1
+            # Snapdragon NPU: ours, one for Android and one per NPU generation we use (see GPU.md)
+            NPU_LIBS=$(cd android/src/main/jniLibs/$ABI && ls | grep -E "hexagon|htp" | tr '\n' ' ' || true)
+            NPU_WANTED=""
+            if [ "$ABI" = "arm64-v8a" ]; then
+              NPU_WANTED="libggml-hexagon.so libggml-htp-v75.so libggml-htp-v79.so libggml-htp-v81.so libggml-htp-v85.so "
+            fi
+            if [ "$NPU_LIBS" != "$NPU_WANTED" ]; then
+              echo "❌ ERROR: NPU libraries for $ABI are '$NPU_LIBS', expected '$NPU_WANTED'"
+              VERIFICATION_FAILED=1
             fi
             
             # Verify we're NOT shipping system libraries (should not be in our package)

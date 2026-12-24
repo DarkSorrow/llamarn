@@ -7,10 +7,12 @@ The last three versions. Coming from 0.11.3 or older, also read the [notes of 0.
 **What to change in your app**
 
 - **`await model.release()` before you load the next model.** It now resolves when the memory is really free. A call that is still running is stopped first.
+- **Release the model when your app goes to the background.** On those phones a loaded model keeps the NPU awake, about 3 % of the battery per hour.
 - **Release a model you replace.** A second `initLlama` no longer ends the first model, so both stay in memory. That also means you can now keep a speech and a chat model loaded together.
 
 **What is different**
 
+- **Snapdragon 8 Gen 3 and newer use the NPU.** Reading is 6 to 10 times faster than on the CPU, writing 1.4 to 1.5 times, pictures 4 to 14 times and speech 4 times, with one CPU core busy instead of five. `gpuSupported` and `optimalGpuLayers` count it as the GPU. The Android package grows by about 5 MB to download, arm64 only. See [The Snapdragon NPU](GPU.md#the-snapdragon-npu).
 - **`transcribeAudio` works with speech models** such as Cohere Transcribe 2.0. It reads `language`, keeps every part of a long recording and reports each part. The result has `text`, `segments` and `stopped`. See [Speech to text](docs/CONFIGURATION.md#34-speech-to-text).
 - **The default `n_threads` leaves two CPU cores free**, or one on a phone with 2 or 3 cores.
 - **Replies are written with 4 threads at most**, also when you set `n_threads` higher. A chat on a Pixel 8 Pro takes 14 % less energy at the same speed. A Galaxy S25 writes 72 instead of 76 tokens per second on the CPU.
@@ -33,7 +35,7 @@ The last three versions. Coming from 0.11.3 or older, also read the [notes of 0.
 **What is different**
 
 - **`n_gpu_layers` above 0 is an upper limit.** It is lowered when the layers do not fit. `-1` means as many as fit, and `0` uses no GPU memory at all.
-- **Android phones with an Adreno 830 or newer use the GPU, all others the CPU.** Vulkan and the Snapdragon NPU are no longer used. Why: [GPU.md](GPU.md).
+- **Android phones with an Adreno 830 or newer use the GPU, all others the CPU.** Vulkan and the Snapdragon NPU are no longer used (the NPU is back in 0.12.1). Why: [GPU.md](GPU.md).
 - **The first start on such an Android phone uses the CPU** for 21 to 26 s, while the GPU is prepared in the background.
 - **iPhones 8 to 11 and SE 2 use the CPU.** The GPU code needs an A14.
 - **`n_threads` defaults to the fast cores**, 2 to 6, instead of all cores but two.

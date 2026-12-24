@@ -405,6 +405,9 @@ static std::shared_ptr<rn_llama_context> do_init_llama(
 
     // ── 3. Build rn_llama_context ──────────────────────────────────────────
     auto rn_ctx = std::make_shared<rn_llama_context>();
+    if (params.n_gpu_layers > 0) {
+        rn_ctx->gpu_use = gpu_plan.use;
+    }
     rn_ctx->model        = init_result->model();
     rn_ctx->ctx          = init_result->context();
     rn_ctx->init_result  = std::move(init_result);

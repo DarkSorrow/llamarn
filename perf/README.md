@@ -12,14 +12,14 @@ Apps that install the library do not download this folder.
 ## Before a release
 
 1. Build the example app the way apps get it. Take the Android libraries from the CI run of the commit, not from a local build, and put them in `android/src/main/jniLibs`. Then, in `example/android`: `./gradlew app:assembleRelease -PreactNativeArchitectures=arm64-v8a`.
-2. Run it on at least these: a Galaxy S25 (GPU), a Pixel 8 Pro (CPU, warms up quickly), a Galaxy A36 (6 GB of memory) and an iPhone.
+2. Run it on at least these: a Galaxy S26 Ultra and S24 Ultra (NPU, two generations), a Pixel 8 Pro (CPU, warms up quickly), a Galaxy A36 (6 GB of memory) and an iPhone.
 3. `perf/compare.py <last version> next`. It fails when something got more than 15 % slower or a text changed.
 4. Rename `results/next.json` to the version, and commit it with the release.
 
 ```sh
 perf/run.py usb                                                # a phone on this computer
 perf/run.py firebase <project> husky:35 a36xq:35               # Firebase Test Lab
-perf/run.py browserstack <app id> "Samsung Galaxy S25:15.0"    # BrowserStack App Automate, also iPhones
+perf/run.py browserstack <app id> "Samsung Galaxy S26 Ultra:16.0"    # BrowserStack App Automate, also iPhones
 perf/run.py mac --as try                                       # only to check that the cases run, needs RN_TEST_MODEL, RN_TEST_ASR_MODEL and RN_TEST_ASR_MMPROJ
 ```
 
@@ -35,7 +35,7 @@ perf/run.py mac --as try                                       # only to check t
 | `first_word_s` | From sending the question to the first word of the answer. What a person notices most |
 | `read_per_s`, `write_per_s` | Tokens read and written per second |
 | `times_real_time` | Seconds of speech written down per second, second round. `first_round` is the first one: a GPU is slower there, and a phone that gets warm is slower later |
-| `cpu_load` | Cores kept busy, 1 = one core all the time. It stands in for the battery on the CPU. It does not count what a GPU uses. Empty on iPhones |
+| `cpu_load` | Cores kept busy, 1 = one core all the time. It stands in for the battery on the CPU. It does not count what a GPU or NPU uses. Empty on iPhones |
 | `joules` | Energy the processor, GPU and memory used for the case: the whole chat, or all recordings once. Only on a Pixel by USB, because other phones do not tell. A full Pixel 8 Pro battery holds about 70,000 |
 | `free_mb` | Memory left while the model is loaded |
 | `chat-warm` | The chat again at the end, when the phone has worked for some minutes |

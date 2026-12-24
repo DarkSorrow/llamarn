@@ -55,6 +55,9 @@ struct rn_common_params : common_params {
 // One loaded model and everything that belongs to it. Destroying it frees all of it, in the reverse
 // order of the members: batches, audio/image part and templates before the context and the model.
 struct rn_llama_context {
+    // First, so it goes last: see rn_gpu_plan::use.
+    std::shared_ptr<void> gpu_use;
+
     // Owns model, ctx and the LoRA adapters. Null in tests that only borrow a vocabulary.
     common_init_result_ptr init_result;
 

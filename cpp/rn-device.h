@@ -8,7 +8,9 @@
 #pragma GCC diagnostic pop
 
 #include <cstdint>
+#include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -133,6 +135,24 @@ private:
     bool active_;
 };
 
+// Counts who uses something and calls on_unused when the last one is gone. That call finishes before the next
+// hold() returns. Has to outlive every hold.
+class rn_shared_use {
+public:
+    explicit rn_shared_use(std::function<void()> on_unused) : on_unused_(std::move(on_unused)) {}
+    std::shared_ptr<void> hold();
+private:
+    std::function<void()> on_unused_;
+    std::mutex            mutex_;
+    int                   users_ = 0;
+};
+
+// Copies libraries out of the app's package into `folder`. Android runs its own libraries from inside the APK, but
+// the Snapdragon NPU's driver only opens files. `inside` is "<path>/base.apk!/lib/arm64-v8a", as the linker names
+// it. Takes the libraries whose name begins with `name`, and skips those copied since the app was installed.
+// False when there is nothing to copy or it does not work.
+bool rn_unpack_libraries(const std::string & inside, const std::string & name, const std::string & folder);
+
 // The guard for loading a model on the GPU. Its file is in the app's cache folder.
 const rn_crash_guard & rn_gpu_model_guard();
 
@@ -188,6 +208,7 @@ struct rn_gpu_plan {
     int64_t app_budget     = 0;       // what the model may take in total, CPU and GPU share the RAM
     int64_t model_bytes    = 0;       // size of the model file(s)
     int64_t device_free    = -1;      // as reported by the driver, -1 = not reported
+    std::shared_ptr<void> use;        // keep as long as anything runs on dev: the Snapdragon NPU sleeps without it
 };
 
 // Measures the model with upstream's no-alloc load (nothing is read or allocated) and picks the

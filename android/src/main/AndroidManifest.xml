@@ -5,7 +5,7 @@
          device and are never shipped. required="false" keeps the app installable without them.
          Our own backends (libggml-opencl.so) come from jniLibs and need no entry. -->
     <application>
-        <!-- The Snapdragon NPU. Not used now (see GPU.md); the entry does nothing without our NPU libraries. -->
+        <!-- The driver of the Snapdragon NPU, used by libggml-hexagon.so. -->
         <uses-native-library
             android:name="libcdsprpc.so"
             android:required="false" />

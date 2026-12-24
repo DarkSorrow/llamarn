@@ -242,15 +242,17 @@ RN_TEST(device_repacks_only_with_room) {
 using backends = std::vector<std::string>;
 
 RN_TEST(device_adreno_backends) {
-    // Reads prompts more than twice as fast as the CPU and writes as fast (measured on an 830 and an 840).
-    const backends opencl = { "opencl" };
-    RN_CHECK(rn_pick_gpu_backends("Adreno (TM) 830") == opencl); // Snapdragon 8 Elite
-    RN_CHECK(rn_pick_gpu_backends("Adreno (TM) 840") == opencl); // 8 Elite Gen 5
-    RN_CHECK(rn_pick_gpu_backends("Adreno (TM) 850") == opencl);
-    // OpenCL writes slower than the CPU here, or ends the app. Hexagon can give wrong answers.
-    RN_CHECK(rn_pick_gpu_backends("Adreno (TM) 722").empty());   // 7 Gen 4
+    // The NPU reads prompts 7 to 10 times faster than the CPU. OpenCL is second, where it beats the CPU.
+    const backends npu_first = { "hexagon", "opencl" };
+    RN_CHECK(rn_pick_gpu_backends("Adreno (TM) 830") == npu_first); // Snapdragon 8 Elite, NPU v79
+    RN_CHECK(rn_pick_gpu_backends("Adreno (TM) 840") == npu_first); // 8 Elite Gen 5, v81
+    RN_CHECK(rn_pick_gpu_backends("Adreno (TM) 850") == npu_first);
+    // OpenCL ends the app here.
+    RN_CHECK(rn_pick_gpu_backends("Adreno (TM) 750") == backends{ "hexagon" }); // 8 Gen 3, v75
+    // NPU v73: a OnePlus 12R got slower and slower and once wrote nonsense. OpenCL writes slower than the CPU.
     RN_CHECK(rn_pick_gpu_backends("Adreno (TM) 740").empty());   // 8 Gen 2
-    RN_CHECK(rn_pick_gpu_backends("Adreno (TM) 750").empty());   // 8 Gen 3
+    RN_CHECK(rn_pick_gpu_backends("Adreno (TM) 735").empty());   // 8s Gen 3
+    RN_CHECK(rn_pick_gpu_backends("Adreno (TM) 722").empty());   // 7 Gen 4
     // Slower than the CPU, or the driver cannot compile the kernels.
     RN_CHECK(rn_pick_gpu_backends("Adreno (TM) 730").empty());   // 8 Gen 1
     RN_CHECK(rn_pick_gpu_backends("Adreno (TM) 642L").empty());  // 778G
@@ -259,6 +261,30 @@ RN_TEST(device_adreno_backends) {
     // Nobody has published numbers.
     RN_CHECK(rn_pick_gpu_backends("Adreno (TM) 710").empty());
     RN_CHECK(rn_pick_gpu_backends("Adreno (TM) 810").empty());
+}
+
+RN_TEST(device_npu_closes_with_its_last_user) {
+    int closed = 0;
+    rn_shared_use npu([&] { closed++; });
+    auto chat   = npu.hold();
+    auto speech = npu.hold();
+    chat.reset();
+    RN_CHECK_EQ(closed, 0); // speech still runs on it
+    const auto copy = speech;
+    speech.reset();
+    RN_CHECK_EQ(closed, 0); // work in the background holds a copy
+    auto next = npu.hold();
+    next.reset();
+    RN_CHECK_EQ(closed, 0);
+}
+
+RN_TEST(device_npu_opens_again) {
+    int closed = 0;
+    rn_shared_use npu([&] { closed++; });
+    npu.hold().reset();
+    RN_CHECK_EQ(closed, 1);
+    npu.hold().reset();
+    RN_CHECK_EQ(closed, 2);
 }
 
 RN_TEST(device_opencl_switches) {
@@ -289,6 +315,51 @@ struct temp_dir {
     }
     ~temp_dir() { std::filesystem::remove_all(dir); }
 };
+
+static std::string file_text(const std::filesystem::path & path) {
+    std::ifstream in(path, std::ios::binary);
+    return { std::istreambuf_iterator<char>(in), {} };
+}
+
+RN_TEST(device_unpacks_npu_libraries) {
+    temp_dir tmp;
+    const auto lib = tmp.dir / "lib" / "arm64-v8a";
+    std::filesystem::create_directories(lib);
+    const std::string v79(200000, 'a'), v81(300, 'b');
+    std::ofstream(lib / "libggml-htp-v79.so") << v79;
+    std::ofstream(lib / "libggml-htp-v81.so") << v81;
+    std::ofstream(lib / "libllama.so") << "not this one";
+    // A real package: libraries stored as they are, other files compressed, a comment at the end.
+    const std::string cd = "cd " + tmp.dir.string() + " && ";
+    std::ofstream(tmp.dir / "code.dex") << std::string(5000, 'x');
+    RN_CHECK_EQ(std::system((cd + "zip -q app.apk code.dex && zip -q -0 app.apk lib/arm64-v8a/* && echo hello | zip -q -z app.apk").c_str()), 0);
+    const std::string inside = (tmp.dir / "app.apk").string() + "!/lib/arm64-v8a";
+    const auto out = tmp.dir / "npu";
+    RN_CHECK(rn_unpack_libraries(inside, "libggml-htp-", out.string()));
+    RN_CHECK(file_text(out / "libggml-htp-v79.so") == v79);
+    RN_CHECK(file_text(out / "libggml-htp-v81.so") == v81);
+    RN_CHECK(!std::filesystem::exists(out / "libllama.so"));
+    RN_CHECK(!std::filesystem::exists(out / "code.dex"));
+
+    // Kept for the next start, replaced after an update of the app.
+    std::ofstream(out / "libggml-htp-v81.so") << std::string(300, 'c');
+    RN_CHECK(rn_unpack_libraries(inside, "libggml-htp-", out.string()));
+    RN_CHECK(file_text(out / "libggml-htp-v81.so") == std::string(300, 'c'));
+    std::filesystem::last_write_time(tmp.dir / "app.apk", std::filesystem::file_time_type::clock::now() + std::chrono::hours(1));
+    RN_CHECK(rn_unpack_libraries(inside, "libggml-htp-", out.string()));
+    RN_CHECK(file_text(out / "libggml-htp-v81.so") == v81);
+}
+
+RN_TEST(device_unpack_refuses_what_is_no_package) {
+    temp_dir tmp;
+    const std::string out = (tmp.dir / "npu").string();
+    RN_CHECK(!rn_unpack_libraries((tmp.dir / "none.apk").string() + "!/lib/arm64-v8a", "lib", out));
+    RN_CHECK(!rn_unpack_libraries("/data/app/x/lib/arm64", "lib", out)); // not inside a package
+    std::ofstream(tmp.dir / "bad.apk") << "PK\x05\x06 cut off";
+    RN_CHECK(!rn_unpack_libraries((tmp.dir / "bad.apk").string() + "!/lib/arm64-v8a", "lib", out));
+    std::ofstream(tmp.dir / "wrong.apk", std::ios::binary) << "PK\x05\x06" << std::string(18, '\xff');
+    RN_CHECK(!rn_unpack_libraries((tmp.dir / "wrong.apk").string() + "!/lib/arm64-v8a", "lib", out));
+}
 
 RN_TEST(device_guard_stops_after_two_crashes) {
     temp_dir tmp;

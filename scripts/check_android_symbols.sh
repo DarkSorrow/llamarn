@@ -89,6 +89,15 @@ for abi_dir in "$LIBS_DIR"/*/; do
             echo "$abi/$(basename "$lib") needs functions that some phones or apps do not have:"
             echo "$missing" | "$TOOLCHAIN/bin/llvm-cxxfilt" | sed 's/^/    /'
         fi
+        # cpp/rn-device.cpp closes the NPU with these two. Without them no phone would use it.
+        if [ "$(basename "$lib")" = libggml-hexagon.so ]; then
+            for symbol in _ZN21ggml_hexagon_registryD1Ev _ZN21ggml_hexagon_registryC1EP16ggml_backend_reg; do
+                if [ -z "$(exports "$lib" | awk -v s="$symbol" '$0 == s')" ]; then
+                    failed=1
+                    echo "$abi/libggml-hexagon.so has no $symbol: see npu_library in cpp/rn-device.cpp"
+                fi
+            done
+        fi
         # The CPU variants above armv8.0 are only used after asking the processor.
         case "$abi/$(basename "$lib")" in
             arm64-v8a/libggml-cpu-android_armv8.0*) ;;

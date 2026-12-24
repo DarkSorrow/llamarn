@@ -1,7 +1,7 @@
 {
   "schemaVersion": "report-1",
   "run": {
-    "id": "01a2a8d6-f9de-70d1-93e5-604904405a94",
+    "id": "01a2a925-9f64-7237-8953-3c05a7086bad",
     "specVersion": "0.1",
     "runner": {
       "name": "e2e",
@@ -9,8 +9,8 @@
     },
     "status": "passed",
     "exitCode": 0,
-    "startedAt": "2026-12-24T16:16:36.161Z",
-    "finishedAt": "2026-12-24T16:17:53.600Z",
+    "startedAt": "2026-12-24T17:42:45.734Z",
+    "finishedAt": "2026-12-24T17:52:27.389Z",
     "project": {
       "id": "@novastera-oss/llamarn",
       "configDigest": "901d02e8c600e206873ce7167ec6633a3b1159ce0e06d6abe5f759336f6febf6"
@@ -23,7 +23,7 @@
       "runtime": "node v26.13.1"
     },
     "vcs": {
-      "commit": "d6b0a59255f1bf82f36e71ce2da5d860419931a0",
+      "commit": "65868763ebe960764528518073bc2ce62e0a1ece",
       "branch": "main",
       "dirty": true
     },
@@ -100,13 +100,170 @@
         "agent": "default",
         "repeat": 0,
         "tags": [],
-        "selected": false,
-        "status": "skipped",
-        "skip": {
-          "cause": "filtered",
-          "reason": "file not selected by a positional argument"
-        },
-        "attempts": []
+        "selected": true,
+        "status": "passed",
+        "attempts": [
+          {
+            "id": "01a2a925-f8be-72b6-86ee-84567c57f3a1",
+            "index": 0,
+            "status": "passed",
+            "startedAt": "2026-12-24T17:42:47.742Z",
+            "durationMs": 450004,
+            "artifacts": [],
+            "secondaryErrors": [],
+            "cleanup": "complete",
+            "environment": {
+              "platform": "ios",
+              "device": "iPhone 18 Pro"
+            },
+            "steps": [
+              {
+                "id": "01a2a925-f8be-72b6-86ee-84567c57f3a1:0",
+                "index": 0,
+                "kind": "resource",
+                "api": "device.installApp",
+                "label": "example/ios/build/Build/Products/Debug-iphonesimulator/llamarnexample.app",
+                "status": "passed",
+                "startedAt": "2026-12-24T17:42:53.193Z",
+                "durationMs": 3751,
+                "events": [],
+                "artifacts": [],
+                "source": {
+                  "file": "e2e/phone-check.e2e.ts",
+                  "line": 8,
+                  "column": 16
+                }
+              },
+              {
+                "id": "01a2a925-f8be-72b6-86ee-84567c57f3a1:1",
+                "index": 1,
+                "kind": "app",
+                "api": "app.open",
+                "label": "",
+                "status": "passed",
+                "startedAt": "2026-12-24T17:42:56.944Z",
+                "durationMs": 5999,
+                "events": [],
+                "artifacts": [],
+                "source": {
+                  "file": "e2e/phone-check.e2e.ts",
+                  "line": 9,
+                  "column": 13
+                }
+              },
+              {
+                "id": "01a2a925-f8be-72b6-86ee-84567c57f3a1:2",
+                "index": 2,
+                "kind": "locator",
+                "api": "locator.tap",
+                "label": "getByRole(\"button\", name: /phone check/i)",
+                "status": "passed",
+                "startedAt": "2026-12-24T17:43:02.943Z",
+                "durationMs": 6366,
+                "events": [
+                  {
+                    "kind": "engine",
+                    "name": "tap",
+                    "startedAt": "2026-12-24T17:43:02.944Z",
+                    "durationMs": 6365,
+                    "status": "passed",
+                    "detail": "tap button \"Phone Check\""
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "org.reactjs.native.example.llamarnexample",
+                  "nodes": 13,
+                  "changes": []
+                },
+                "source": {
+                  "file": "e2e/phone-check.e2e.ts",
+                  "line": 18,
+                  "column": 52
+                }
+              },
+              {
+                "id": "01a2a925-f8be-72b6-86ee-84567c57f3a1:3",
+                "index": 3,
+                "kind": "assertion",
+                "api": "expect.toBeVisible",
+                "label": "getByText(/^(DONE|FAILED)/).or(getByLabel(/^(DONE|FAILED)/)).first()",
+                "status": "passed",
+                "startedAt": "2026-12-24T17:43:09.311Z",
+                "durationMs": 428361,
+                "events": [
+                  {
+                    "kind": "poll",
+                    "name": "expect",
+                    "startedAt": "2026-12-24T17:43:09.311Z",
+                    "durationMs": 428358,
+                    "status": "passed",
+                    "count": 2936,
+                    "detail": "no node (0 matches) x2935 -> at 428358ms default states (1 match)"
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "org.reactjs.native.example.llamarnexample",
+                  "nodes": 12,
+                  "since": 2,
+                  "changes": [
+                    "added button \"Back to Menu\"",
+                    "added text \"DONE in 428.4 s\"",
+                    "added text \"DONE in 428.4 s\"",
+                    "added text \"iPhone/iPad, iOS 27.2\\nstart 0.0 s\\nbroken file: model initialization failed: invalid magic characters: '<htm', expected 'GGUF'\\nqwen35 2B Q4_K - Medium, info 0.3 s\\nGPU no, layers 0 of 2…",
+                    "added text \"iPhone/iPad, iOS 27.2\\nstart 0.0 s\\nbroken file: model initialization failed: invalid magic characters: '<htm', expected 'GGUF'\\nqwen35 2B Q4_K - Medium, info 0.3 s\\nGPU no, layers 0 of 2…",
+                    "added other \"Vertical scroll bar, 4 pages\" value=\"0 %\"",
+                    "added other \"Vertical scroll bar, 4 pages\" value=\"0 %\"",
+                    "removed text \"Llamarn Test Menu\"",
+                    "removed text \"Llamarn Test Menu\"",
+                    "removed button \"Go to Consolidated Test\"",
+                    "removed button \"Go to Model Chat Test\"",
+                    "removed button \"Vision Chat Demo\""
+                  ],
+                  "more": 3
+                },
+                "source": {
+                  "file": "e2e/phone-check.e2e.ts",
+                  "line": 21,
+                  "column": 22
+                }
+              },
+              {
+                "id": "01a2a925-f8be-72b6-86ee-84567c57f3a1:4",
+                "index": 4,
+                "kind": "assertion",
+                "api": "expect.toHaveText",
+                "label": "getByText(/^(DONE|FAILED)/).or(getByLabel(/^(DONE|FAILED)/)).first()",
+                "status": "passed",
+                "startedAt": "2026-12-24T17:50:17.674Z",
+                "durationMs": 69,
+                "events": [
+                  {
+                    "kind": "poll",
+                    "name": "expect",
+                    "startedAt": "2026-12-24T17:50:17.674Z",
+                    "durationMs": 69,
+                    "status": "passed",
+                    "count": 1
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "org.reactjs.native.example.llamarnexample",
+                  "nodes": 12,
+                  "since": 3,
+                  "changes": []
+                },
+                "source": {
+                  "file": "e2e/phone-check.e2e.ts",
+                  "line": 22,
+                  "column": 22
+                }
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "473468b5f05adf867f10f0207f1e81bbc42ff758686d9355dbe61c52d62c2b16",
@@ -131,11 +288,11 @@
         "status": "passed",
         "attempts": [
           {
-            "id": "01a2a8d7-12a4-75f0-b0a5-6ea679bf2da4",
+            "id": "01a2a92c-d69f-7137-8f37-b80970e51568",
             "index": 0,
             "status": "passed",
-            "startedAt": "2026-12-24T16:16:37.028Z",
-            "durationMs": 76488,
+            "startedAt": "2026-12-24T17:50:17.759Z",
+            "durationMs": 118382,
             "artifacts": [],
             "secondaryErrors": [],
             "cleanup": "complete",
@@ -145,14 +302,14 @@
             },
             "steps": [
               {
-                "id": "01a2a8d7-12a4-75f0-b0a5-6ea679bf2da4:0",
+                "id": "01a2a92c-d69f-7137-8f37-b80970e51568:0",
                 "index": 0,
                 "kind": "resource",
                 "api": "device.installApp",
                 "label": "example/ios/build/Build/Products/Debug-iphonesimulator/llamarnexample.app",
                 "status": "passed",
-                "startedAt": "2026-12-24T16:16:40.621Z",
-                "durationMs": 2580,
+                "startedAt": "2026-12-24T17:50:17.764Z",
+                "durationMs": 5429,
                 "events": [],
                 "artifacts": [],
                 "source": {
@@ -162,14 +319,14 @@
                 }
               },
               {
-                "id": "01a2a8d7-12a4-75f0-b0a5-6ea679bf2da4:1",
+                "id": "01a2a92c-d69f-7137-8f37-b80970e51568:1",
                 "index": 1,
                 "kind": "app",
                 "api": "app.open",
                 "label": "",
                 "status": "passed",
-                "startedAt": "2026-12-24T16:16:43.201Z",
-                "durationMs": 3756,
+                "startedAt": "2026-12-24T17:50:23.193Z",
+                "durationMs": 2468,
                 "events": [],
                 "artifacts": [],
                 "source": {
@@ -179,28 +336,28 @@
                 }
               },
               {
-                "id": "01a2a8d7-12a4-75f0-b0a5-6ea679bf2da4:2",
+                "id": "01a2a92c-d69f-7137-8f37-b80970e51568:2",
                 "index": 2,
                 "kind": "locator",
                 "api": "locator.tap",
                 "label": "getByRole(\"button\", name: /go to model chat test/i)",
                 "status": "passed",
-                "startedAt": "2026-12-24T16:16:46.957Z",
-                "durationMs": 5549,
+                "startedAt": "2026-12-24T17:50:25.662Z",
+                "durationMs": 3547,
                 "events": [
                   {
                     "kind": "engine",
                     "name": "tap",
-                    "startedAt": "2026-12-24T16:16:46.958Z",
-                    "durationMs": 5549,
+                    "startedAt": "2026-12-24T17:50:25.662Z",
+                    "durationMs": 3547,
                     "status": "passed",
-                    "detail": "tap button \"Go to Model Chat Test\" (appeared after 5120ms)"
+                    "detail": "tap button \"Go to Model Chat Test\""
                   }
                 ],
                 "artifacts": [],
                 "screen": {
                   "location": "org.reactjs.native.example.llamarnexample",
-                  "nodes": 13,
+                  "nodes": 12,
                   "changes": []
                 },
                 "source": {
@@ -210,20 +367,20 @@
                 }
               },
               {
-                "id": "01a2a8d7-12a4-75f0-b0a5-6ea679bf2da4:3",
+                "id": "01a2a92c-d69f-7137-8f37-b80970e51568:3",
                 "index": 3,
                 "kind": "locator",
                 "api": "locator.tap",
                 "label": "getByText(\"Tools\")",
                 "status": "passed",
-                "startedAt": "2026-12-24T16:16:52.508Z",
-                "durationMs": 1008,
+                "startedAt": "2026-12-24T17:50:29.209Z",
+                "durationMs": 1106,
                 "events": [
                   {
                     "kind": "engine",
                     "name": "tap",
-                    "startedAt": "2026-12-24T16:16:52.508Z",
-                    "durationMs": 1008,
+                    "startedAt": "2026-12-24T17:50:29.209Z",
+                    "durationMs": 1106,
                     "status": "passed",
                     "detail": "tap other \"Tools\""
                   }
@@ -240,14 +397,14 @@
                     "added other \"Conversation\"",
                     "added other \"Tools\"",
                     "added other \"Embeddings\"",
-                    "removed scroll-view",
-                    "removed text \"Llamarn Test Menu\"",
+                    "removed other \"Vertical scroll bar, 1 page\"",
+                    "removed other \"Llamarn Test Menu\"",
+                    "removed scroll-view \"Llamarn Test Menu\"",
                     "removed text \"Llamarn Test Menu\"",
                     "removed button \"Go to Consolidated Test\"",
-                    "removed button \"Go to Model Chat Test\"",
-                    "removed button \"Vision Chat Demo\""
+                    "removed button \"Go to Model Chat Test\""
                   ],
-                  "more": 5
+                  "more": 4
                 },
                 "source": {
                   "file": "e2e/tool-call.e2e.ts",
@@ -256,23 +413,23 @@
                 }
               },
               {
-                "id": "01a2a8d7-12a4-75f0-b0a5-6ea679bf2da4:4",
+                "id": "01a2a92c-d69f-7137-8f37-b80970e51568:4",
                 "index": 4,
                 "kind": "assertion",
                 "api": "expect.toBeVisible",
                 "label": "getByText(\"Weather Example\").or(getByLabel(\"Weather Example\")).first()",
                 "status": "passed",
-                "startedAt": "2026-12-24T16:16:53.517Z",
-                "durationMs": 3152,
+                "startedAt": "2026-12-24T17:50:30.315Z",
+                "durationMs": 5944,
                 "events": [
                   {
                     "kind": "poll",
                     "name": "expect",
-                    "startedAt": "2026-12-24T16:16:53.517Z",
-                    "durationMs": 3152,
+                    "startedAt": "2026-12-24T17:50:30.315Z",
+                    "durationMs": 5944,
                     "status": "passed",
-                    "count": 16,
-                    "detail": "no node (0 matches) x15 -> at 3152ms default states (1 match)"
+                    "count": 22,
+                    "detail": "no node (0 matches) x21 -> at 5944ms default states (1 match)"
                   }
                 ],
                 "artifacts": [],
@@ -303,20 +460,20 @@
                 }
               },
               {
-                "id": "01a2a8d7-12a4-75f0-b0a5-6ea679bf2da4:5",
+                "id": "01a2a92c-d69f-7137-8f37-b80970e51568:5",
                 "index": 5,
                 "kind": "locator",
                 "api": "locator.tap",
                 "label": "getByText(\"Weather Example\").or(getByLabel(\"Weather Example\")).first()",
                 "status": "passed",
-                "startedAt": "2026-12-24T16:16:56.670Z",
-                "durationMs": 607,
+                "startedAt": "2026-12-24T17:50:36.259Z",
+                "durationMs": 668,
                 "events": [
                   {
                     "kind": "engine",
                     "name": "tap",
-                    "startedAt": "2026-12-24T16:16:56.670Z",
-                    "durationMs": 607,
+                    "startedAt": "2026-12-24T17:50:36.260Z",
+                    "durationMs": 668,
                     "status": "passed",
                     "detail": "tap other \"Weather Example\""
                   }
@@ -335,20 +492,20 @@
                 }
               },
               {
-                "id": "01a2a8d7-12a4-75f0-b0a5-6ea679bf2da4:6",
+                "id": "01a2a92c-d69f-7137-8f37-b80970e51568:6",
                 "index": 6,
                 "kind": "locator",
                 "api": "locator.tap",
                 "label": "getByLabel(\"Send\")",
                 "status": "passed",
-                "startedAt": "2026-12-24T16:16:57.407Z",
-                "durationMs": 605,
+                "startedAt": "2026-12-24T17:50:37.130Z",
+                "durationMs": 758,
                 "events": [
                   {
                     "kind": "engine",
                     "name": "tap",
-                    "startedAt": "2026-12-24T16:16:57.407Z",
-                    "durationMs": 605,
+                    "startedAt": "2026-12-24T17:50:37.130Z",
+                    "durationMs": 758,
                     "status": "passed",
                     "detail": "tap other \"Send\""
                   }
@@ -374,20 +531,20 @@
                 }
               },
               {
-                "id": "01a2a8d7-12a4-75f0-b0a5-6ea679bf2da4:7",
+                "id": "01a2a92c-d69f-7137-8f37-b80970e51568:7",
                 "index": 7,
                 "kind": "assertion",
                 "api": "expect.toBeVisible",
                 "label": "getByText(/^You$/).or(getByLabel(/^You\\b/)).first()",
                 "status": "passed",
-                "startedAt": "2026-12-24T16:16:58.014Z",
-                "durationMs": 220,
+                "startedAt": "2026-12-24T17:50:37.888Z",
+                "durationMs": 329,
                 "events": [
                   {
                     "kind": "poll",
                     "name": "expect",
-                    "startedAt": "2026-12-24T16:16:58.014Z",
-                    "durationMs": 220,
+                    "startedAt": "2026-12-24T17:50:37.888Z",
+                    "durationMs": 329,
                     "status": "passed",
                     "count": 1
                   }
@@ -420,23 +577,23 @@
                 }
               },
               {
-                "id": "01a2a8d7-12a4-75f0-b0a5-6ea679bf2da4:8",
+                "id": "01a2a92c-d69f-7137-8f37-b80970e51568:8",
                 "index": 8,
                 "kind": "assertion",
                 "api": "expect.toBeVisible",
                 "label": "getByText(/Tool Response \\(get_weather\\)/).or(getByLabel(/Tool Response \\(get_weather\\)/)).first()",
                 "status": "passed",
-                "startedAt": "2026-12-24T16:16:58.434Z",
-                "durationMs": 55079,
+                "startedAt": "2026-12-24T17:50:38.440Z",
+                "durationMs": 97700,
                 "events": [
                   {
                     "kind": "poll",
                     "name": "expect",
-                    "startedAt": "2026-12-24T16:16:58.434Z",
-                    "durationMs": 55079,
+                    "startedAt": "2026-12-24T17:50:38.440Z",
+                    "durationMs": 97700,
                     "status": "passed",
-                    "count": 232,
-                    "detail": "no node (0 matches) x231 -> at 55079ms default states (1 match)"
+                    "count": 298,
+                    "detail": "no node (0 matches) x297 -> at 97700ms default states (1 match)"
                   }
                 ],
                 "artifacts": [],
@@ -447,10 +604,10 @@
                   "changes": [
                     "added text \"Assistant\"",
                     "added text \"Tool Call\"",
-                    "added text \"🔧 Tool call: get_weather\\n{\\\"location\\\":\\\"Paris\\\"}\" text=\"🔧 Tool call: get_weather {\\\"location\\\":\\\"Paris\\\"}\"",
+                    "added text \"🔧 Tool call: get_weather\\n{\\\"location\\\":\\\"Paris\\\",\\\"unit\\\":\\\"celsius\\\"}\" text=\"🔧 Tool call: get_weather {\\\"location\\\":\\\"Paris\\\",\\\"unit\\\":\\\"celsius\\\"}\"",
                     "added text \"Tool Response (get_weather)\"",
-                    "added text \"Location: Paris\\nTemperature: 22°C\\nCondition: Partly cloudy\\nHumidity: 75%\" text=\"Location: Paris Temperature: 22°C Condition: Partly cloudy Humidity: 75%\"",
-                    "added other \"Vertical scroll bar, 2 pages\" value=\"1 %\"",
+                    "added text \"Location: Paris\\nTemperature: 12°C\\nCondition: Partly cloudy\\nHumidity: 51%\" text=\"Location: Paris Temperature: 12°C Condition: Partly cloudy Humidity: 51%\"",
+                    "added other \"Vertical scroll bar, 2 pages\" value=\"6 %\"",
                     "removed other \"In progress\"",
                     "removed status \"In progress\" value=\"1\"",
                     "removed other \"Vertical scroll bar, 1 page\" value=\"0 %\""
@@ -485,21 +642,219 @@
         "agent": "default",
         "repeat": 0,
         "tags": [],
-        "selected": false,
-        "status": "skipped",
-        "skip": {
-          "cause": "filtered",
-          "reason": "file not selected by a positional argument"
-        },
-        "attempts": []
+        "selected": true,
+        "status": "passed",
+        "attempts": [
+          {
+            "id": "01a2a92e-a513-7d3d-97e7-9ce828fc6c6f",
+            "index": 0,
+            "status": "passed",
+            "startedAt": "2026-12-24T17:52:16.147Z",
+            "durationMs": 11160,
+            "artifacts": [],
+            "secondaryErrors": [],
+            "cleanup": "complete",
+            "environment": {
+              "platform": "ios",
+              "device": "iPhone 18 Pro"
+            },
+            "steps": [
+              {
+                "id": "01a2a92e-a513-7d3d-97e7-9ce828fc6c6f:0",
+                "index": 0,
+                "kind": "resource",
+                "api": "device.installApp",
+                "label": "example/ios/build/Build/Products/Debug-iphonesimulator/llamarnexample.app",
+                "status": "passed",
+                "startedAt": "2026-12-24T17:52:16.149Z",
+                "durationMs": 5360,
+                "events": [],
+                "artifacts": [],
+                "source": {
+                  "file": "e2e/vision-number.e2e.ts",
+                  "line": 5,
+                  "column": 16
+                }
+              },
+              {
+                "id": "01a2a92e-a513-7d3d-97e7-9ce828fc6c6f:1",
+                "index": 1,
+                "kind": "app",
+                "api": "app.open",
+                "label": "",
+                "status": "passed",
+                "startedAt": "2026-12-24T17:52:21.509Z",
+                "durationMs": 3083,
+                "events": [],
+                "artifacts": [],
+                "source": {
+                  "file": "e2e/vision-number.e2e.ts",
+                  "line": 6,
+                  "column": 13
+                }
+              },
+              {
+                "id": "01a2a92e-a513-7d3d-97e7-9ce828fc6c6f:2",
+                "index": 2,
+                "kind": "locator",
+                "api": "locator.tap",
+                "label": "getByRole(\"button\", name: /vision chat demo/i)",
+                "status": "passed",
+                "startedAt": "2026-12-24T17:52:25.253Z",
+                "durationMs": 862,
+                "events": [
+                  {
+                    "kind": "engine",
+                    "name": "tap",
+                    "startedAt": "2026-12-24T17:52:25.253Z",
+                    "durationMs": 862,
+                    "status": "passed",
+                    "detail": "tap button \"Vision Chat Demo\""
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "org.reactjs.native.example.llamarnexample",
+                  "nodes": 13,
+                  "changes": []
+                },
+                "source": {
+                  "file": "e2e/vision-number.e2e.ts",
+                  "line": 11,
+                  "column": 57
+                }
+              },
+              {
+                "id": "01a2a92e-a513-7d3d-97e7-9ce828fc6c6f:3",
+                "index": 3,
+                "kind": "locator",
+                "api": "locator.tap",
+                "label": "getByTestId(\"vision-use-image\")",
+                "status": "passed",
+                "startedAt": "2026-12-24T17:52:26.116Z",
+                "durationMs": 1009,
+                "events": [
+                  {
+                    "kind": "engine",
+                    "name": "tap",
+                    "startedAt": "2026-12-24T17:52:26.116Z",
+                    "durationMs": 1009,
+                    "status": "passed",
+                    "detail": "tap other \"Use Test Image\""
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "org.reactjs.native.example.llamarnexample",
+                  "nodes": 24,
+                  "since": 2,
+                  "changes": [
+                    "added button \"Back to Menu\"",
+                    "added text \"Vision Chat Demo\"",
+                    "added text \"Vision Chat Demo\"",
+                    "added text \"Model path\"",
+                    "added text \"Model path\"",
+                    "added textbox value=\"/Users/hassan/Library/Developer/CoreSimulator/Devices/97974CA9-189C-4429-93B6-9D6BFC7BD765/data/Containers/Bundle/Application/D6D53483-479B-4E60-ABB4-0F883707B931/llamarnexample.…",
+                    "added text \"Mmproj path (optional — vision models only)\"",
+                    "added text \"Mmproj path (optional — vision models only)\"",
+                    "added textbox placeholder=\"leave blank for text-only test\" value=\"/Users/hassan/Library/Developer/CoreSimulator/Devices/97974CA9-189C-4429-93B6-9D6BFC7BD765/data/Containers/Bundle/Application/D6D5348…",
+                    "added text \"○ Model not loaded — loads automatically on first use\"",
+                    "added text \"○ Model not loaded — loads automatically on first use\"",
+                    "added button \"Pre-load Model\""
+                  ],
+                  "more": 11
+                },
+                "source": {
+                  "file": "e2e/vision-number.e2e.ts",
+                  "line": 12,
+                  "column": 48
+                }
+              },
+              {
+                "id": "01a2a92e-a513-7d3d-97e7-9ce828fc6c6f:4",
+                "index": 4,
+                "kind": "assertion",
+                "api": "expect.toContainText",
+                "label": "getByTestId(\"vision-status\")",
+                "status": "passed",
+                "startedAt": "2026-12-24T17:52:27.125Z",
+                "durationMs": 94,
+                "events": [
+                  {
+                    "kind": "poll",
+                    "name": "expect",
+                    "startedAt": "2026-12-24T17:52:27.125Z",
+                    "durationMs": 94,
+                    "status": "passed",
+                    "count": 1
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "org.reactjs.native.example.llamarnexample",
+                  "nodes": 27,
+                  "since": 3,
+                  "changes": [
+                    "added text \"Test image ready: 7\" testid=\"vision-status\"",
+                    "added text \"Test image ready: 7\"",
+                    "added textbox placeholder=\"or paste file:///path/to/image.jpg\" value=\"file:///Users/hassan/Library/Developer/CoreSimulator/Devices/97974CA9-189C-4429-93B6-9D6BFC7BD765/data/Containers/Data/Applicatio…",
+                    "added image testid=\"vision-preview\"",
+                    "added button \"Describe\"",
+                    "added button \"Embed\"",
+                    "removed textbox placeholder=\"or paste file:///path/to/image.jpg\"",
+                    "removed button \"Describe\" [disabled]",
+                    "removed button \"Embed\" [disabled]"
+                  ]
+                },
+                "source": {
+                  "file": "e2e/vision-number.e2e.ts",
+                  "line": 13,
+                  "column": 53
+                }
+              },
+              {
+                "id": "01a2a92e-a513-7d3d-97e7-9ce828fc6c6f:5",
+                "index": 5,
+                "kind": "assertion",
+                "api": "expect.toBeVisible",
+                "label": "getByTestId(\"vision-preview\")",
+                "status": "passed",
+                "startedAt": "2026-12-24T17:52:27.220Z",
+                "durationMs": 85,
+                "events": [
+                  {
+                    "kind": "poll",
+                    "name": "expect",
+                    "startedAt": "2026-12-24T17:52:27.220Z",
+                    "durationMs": 85,
+                    "status": "passed",
+                    "count": 1
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "org.reactjs.native.example.llamarnexample",
+                  "nodes": 27,
+                  "since": 4,
+                  "changes": []
+                },
+                "source": {
+                  "file": "e2e/vision-number.e2e.ts",
+                  "line": 14,
+                  "column": 54
+                }
+              }
+            ]
+          }
+        ]
       }
     ],
     "errors": [],
     "summary": {
       "discovered": 3,
-      "selected": 1,
-      "executed": 1,
-      "passed": 1,
+      "selected": 3,
+      "executed": 3,
+      "passed": 3,
       "failed": 0,
       "interrupted": 0,
       "flaky": 0,
@@ -519,7 +874,7 @@
       "maxObservationBytes": 0,
       "artifactBytes": 0,
       "downloads": 0,
-      "events": 7,
+      "events": 14,
       "modelTokens": 0,
       "maxModelCallsInStep": 0,
       "maxActionStepsInStep": 0
