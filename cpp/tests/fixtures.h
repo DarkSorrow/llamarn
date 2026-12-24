@@ -16,9 +16,7 @@ std::string rn_test_template(const char * file);
 std::unique_ptr<facebook::react::rn_llama_context> rn_test_vocab_ctx(const char * vocab, const char * template_file);
 
 struct rn_test_model {
-    common_init_result_ptr                             init;
     std::unique_ptr<facebook::react::rn_llama_context> rn;
-    ~rn_test_model();
 };
 
 // full model from env RN_TEST_MODEL, nullptr when unset. `tweak` changes the parameters before the load.
@@ -28,3 +26,6 @@ std::unique_ptr<rn_test_model> rn_test_load_model(
 
 // RN_TEST_MODEL plus RN_TEST_MMPROJ. nullptr when either is unset.
 std::unique_ptr<rn_test_model> rn_test_load_vision();
+
+// Everything `run` writes to stderr, where the logs go on every system but Android.
+std::string rn_test_stderr(const std::function<void()> & run);

@@ -61,8 +61,8 @@ RN_TEST(image_number_png_tokenizes) {
         RN_SKIP("RN_TEST_MODEL and RN_TEST_MMPROJ unset");
     }
     const std::string path = number_image();
-    RN_CHECK_EQ(count_image_chunks(m->rn->mtmd_ctx, path, 1), 1);
-    RN_CHECK_EQ(count_image_chunks(m->rn->mtmd_ctx, path, 2), 2);
+    RN_CHECK_EQ(count_image_chunks(m->rn->mtmd_ctx.get(), path, 1), 1);
+    RN_CHECK_EQ(count_image_chunks(m->rn->mtmd_ctx.get(), path, 2), 2);
 }
 
 static CompletionResult ask_about_images(rn_llama_context * rn, int copies) {

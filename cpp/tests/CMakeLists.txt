@@ -73,6 +73,7 @@ if (RN_TESTS_WITH_BRIDGE)
         ${RN_CPP_DIR}/rn-completion.cpp
         ${RN_CPP_DIR}/rn-device.cpp
         ${RN_CPP_DIR}/rn-multimodal.cpp
+        ${RN_CPP_DIR}/rn-transcribe.cpp
     )
 endif()
 
@@ -96,6 +97,48 @@ if (APPLE)
     target_link_libraries(rn_bridge_tests PRIVATE "-framework CoreVideo" "-framework CoreFoundation")
 endif()
 
+# The Turbo Module itself, called from JavaScript. React Native's sources come from node_modules, the JS
+# engine and folly's headers from the example app's pods; without them these tests are left out.
+set(RN_REACT_COMMON "${RN_CPP_DIR}/../node_modules/react-native/ReactCommon")
+set(RN_PODS         "${RN_CPP_DIR}/../example/ios/Pods")
+set(RN_CODEGEN      "${RN_CPP_DIR}/../ios/generated/ReactCodegen")
+set(RN_HERMES       "${RN_PODS}/hermes-engine/destroot")
+set(RN_HERMES_LIB   "${RN_HERMES}/Library/Frameworks/macosx")
+if (APPLE AND RN_TESTS_WITH_BRIDGE AND EXISTS "${RN_HERMES_LIB}/hermesvm.framework"
+        AND EXISTS "${RN_CODEGEN}/RNLlamaCppSpecJSI.h" AND EXISTS "${RN_REACT_COMMON}/react/bridging")
+    set(RN_TESTS_WITH_JS ON)
+else()
+    set(RN_TESTS_WITH_JS OFF)
+endif()
+message(STATUS "Turbo Module tests: ${RN_TESTS_WITH_JS} (need `pod install` in example/ios)")
+
+if (RN_TESTS_WITH_JS)
+    target_sources(rn_bridge_tests PRIVATE
+        js-host.cpp
+        test-js-model.cpp
+        test-js-perf.cpp
+        test-js-transcribe.cpp
+        ${RN_CPP_DIR}/PureCppImpl.cpp
+        ${RN_CPP_DIR}/LlamaCppModel.cpp
+        ${RN_CPP_DIR}/SystemUtils.cpp
+        ${RN_REACT_COMMON}/react/nativemodule/core/ReactCommon/TurboModule.cpp
+        ${RN_REACT_COMMON}/react/bridging/LongLivedObject.cpp
+    )
+    target_include_directories(rn_bridge_tests SYSTEM PRIVATE
+        ${RN_HERMES}/include
+        ${RN_REACT_COMMON}
+        ${RN_REACT_COMMON}/callinvoker
+        ${RN_REACT_COMMON}/react/nativemodule/core
+        ${RN_PODS}/ReactNativeDependencies/Headers
+        ${RN_CODEGEN}
+    )
+    target_compile_definitions(rn_bridge_tests PRIVATE FOLLY_NO_CONFIG=1 FOLLY_MOBILE=1 FOLLY_USE_LIBCPP=1
+        FOLLY_CFG_NO_COROUTINES=1 FOLLY_HAVE_CLOCK_GETTIME=1)
+    target_link_libraries(rn_bridge_tests PRIVATE "${RN_HERMES_LIB}/hermesvm.framework")
+    target_link_options(rn_bridge_tests PRIVATE -Wl,-dead_strip)
+    set_target_properties(rn_bridge_tests PROPERTIES BUILD_RPATH "${RN_HERMES_LIB}")
+endif()
+
 # Speed, CPU time and memory of the bridge on a real model. See scripts/bench_native_host.sh.
 if (RN_TESTS_WITH_BRIDGE)
     add_executable(rn_bench EXCLUDE_FROM_ALL
@@ -104,6 +147,7 @@ if (RN_TESTS_WITH_BRIDGE)
         ${RN_CPP_DIR}/rn-completion.cpp
         ${RN_CPP_DIR}/rn-device.cpp
         ${RN_CPP_DIR}/rn-multimodal.cpp
+        ${RN_CPP_DIR}/rn-transcribe.cpp
     )
     target_include_directories(rn_bench PRIVATE
         $<TARGET_PROPERTY:rn_bridge_tests,INCLUDE_DIRECTORIES>)

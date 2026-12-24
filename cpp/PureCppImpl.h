@@ -6,7 +6,7 @@
 #include <ReactCommon/TurboModule.h>
 #include <memory>
 #include <string>
-#include <mutex>
+#include <vector>
 
 // Include the header with the full definition of rn_llama_context
 #include "rn-llama.h"
@@ -46,6 +46,7 @@ class PureCppImpl : public NativeRNLlamaCppCxxSpec<PureCppImpl>, public std::ena
 public:
     // Constructor
     PureCppImpl(std::shared_ptr<CallInvoker> jsInvoker);
+    ~PureCppImpl() override;
 
     // Factory method to match LlamaCppRnModule.h
     static std::shared_ptr<TurboModule> create(std::shared_ptr<CallInvoker> jsInvoker);
@@ -56,19 +57,12 @@ public:
     jsi::Value loadLlamaModelInfo(jsi::Runtime &rt, jsi::String modelPath, std::optional<jsi::String> mmprojPath);
 
 private:
-    // Helper method to create the HostObject that wraps the llama context and its methods
-    jsi::Object createModelObject(jsi::Runtime& runtime, struct rn_llama_context* rn_ctx);
+    // The object JS gets for a loaded model. It owns the model.
+    jsi::Object createModelObject(jsi::Runtime& runtime, std::shared_ptr<rn_llama_context> model);
 
-    // Context for the currently loaded model, if any.
-    // The actual definition of rn_llama_context should be in "rn-llama.h"
-    std::unique_ptr<struct rn_llama_context> rn_ctx_;
+    // The models handed out, to stop their work when the app reloads. JS thread only.
+    std::vector<std::weak_ptr<LlamaCppModel>> models_;
 
-    // Keep the common_init_result alive to maintain ownership of model and context
-    common_init_result_ptr init_result_;
-
-    // Mutex for thread safety when accessing rn_ctx_ or other shared resources
-    std::mutex mutex_;
-    
     // CallInvoker for async operations
     std::shared_ptr<CallInvoker> jsInvoker_;
 };

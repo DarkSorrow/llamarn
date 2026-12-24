@@ -43,7 +43,7 @@ Measured on real iPhones, prompt / reply: iPhone 12 240 / 39, iPhone 13 363 / 41
 
 **Android with OpenCL.** The phone compiles the GPU kernels once, which takes 21 to 26 s. The library does that in the background. Until it is done, `loadLlamaModelInfo` returns `gpuSupported: true` with `optimalGpuLayers: 0`, and a model loaded meanwhile runs on the CPU. After that a load takes about 2 s, and 4 to 5 s the first time a model runs on the GPU. So call `loadLlamaModelInfo` before every load and do not store its GPU values.
 
-**iPhone.** Nothing to wait for. The Metal kernels are compiled when the framework is built. They are built for iOS 16.4, which has no BF16: BF16 tensors run on the CPU, so use F16 image projectors.
+**iPhone.** Nothing to wait for. The Metal kernels are compiled when the framework is built. They are built for iOS 16.4, which has no BF16: BF16 tensors run on the CPU, so use Q8_0 or F16 image parts.
 
 **Each phone is examined once, not on every load.** The GPU's name, what a model file contains and how much GPU memory it needs are kept in `rnllama-notes`, a small text file in the app's cache folder. A system update or a new library version clears it, and a changed model file is measured again. Free memory is never remembered. `loadLlamaModelInfo` and `initLlama` together:
 
@@ -73,22 +73,23 @@ To rule the GPU out, load with `n_gpu_layers: 0`. It then uses no GPU memory at 
 
 ## Why the Snapdragon NPU is not used
 
-llama.cpp can use the NPU through its Hexagon library. We neither use nor ship it. It is by far the fastest on paper:
+llama.cpp can use the NPU through its Hexagon library. We neither use nor ship it yet. It is by far the fastest, and four of five phones worked reliably, with slightly more wrong answers than the CPU (16 against 10 of 192). Each phone got 48 short questions, ten times over five loads:
 
-| Phone | NPU | CPU: prompt / reply | NPU: prompt / reply |
-| --- | --- | --- | --- |
-| Galaxy S24 Ultra | v75 | 343 / 47 | 3093 / 75 |
-| OnePlus 13R | v75 | 319 / 48 | 2988 / 69 |
-| OnePlus 12R, second start | v73 | 236 / 35 | 2358 / 61 |
-| OnePlus 12R, first start | v73 | 242 / 48 | 106 / 17, and a nonsense answer |
+| Phone | NPU | CPU: prompt / reply | NPU: prompt / reply | Wrong of 48: CPU, NPU |
+| --- | --- | --- | --- | --- |
+| Galaxy S26 Ultra | v81 | 323 / 60 | 3360 / 87 | 3, 3 |
+| Galaxy S25 Ultra | v79 | 337 / 65 | 3000 / 90 | 2, 4 |
+| Galaxy S24 Ultra | v75 | 281 / 48 | 2310 / 70 | 2, 5 |
+| Galaxy S23 | v73 | 199 / 39 | 1880 / 66 | 3, 4 |
+| OnePlus 12R | v73 | 217 / 47 | 570 / 48, then 123 | 3, 4. Did not finish: the second load took 17 s |
 
-But in b13665 it is not reliable, and none of this gives an error the library could act on:
+The four Galaxy phones gave the same answers every time, without a hang. The wrong ones were ordinary mistakes of a small model, such as "2 + 3 = 1", not nonsense. What is still missing:
 
-- **Wrong answers.** We saw one on the OnePlus 12R, and v73 chips have [several](https://github.com/ggml-org/llama.cpp/issues/31645) [open](https://github.com/ggml-org/llama.cpp/issues/33009) [reports](https://github.com/ggml-org/llama.cpp/issues/29473). Qwen3.5 can hit [a bug in ggml's scheduler](https://github.com/ggml-org/llama.cpp/issues/32994) on newer chips too. The fix, [PR #33496](https://github.com/ggml-org/llama.cpp/pull/33496), is still open.
-- **Hangs.** [One report](https://github.com/ggml-org/llama.cpp/issues/30309) counts 14 in 898 requests.
-- **Battery.** It [keeps the NPU awake](https://github.com/ggml-org/llama.cpp/issues/35320) for as long as a model is loaded.
+- **The OnePlus 12R.** It got slower and slower here, and in an earlier test it gave a nonsense answer. v73 chips have [several](https://github.com/ggml-org/llama.cpp/issues/31645) [open](https://github.com/ggml-org/llama.cpp/issues/33009) [reports](https://github.com/ggml-org/llama.cpp/issues/29473) of wrong answers.
+- **Battery.** It [keeps the NPU awake](https://github.com/ggml-org/llama.cpp/issues/35320) for as long as a model is loaded. Not measured yet.
+- **Pictures, speech, long prompts and larger models** were not tested on it. Qwen3.5 can hit [a bug in ggml's scheduler](https://github.com/ggml-org/llama.cpp/issues/32994) on newer chips; the fix, [PR #33496](https://github.com/ggml-org/llama.cpp/pull/33496), is still open.
 
-Try again when these are fixed: add `"hexagon"` in `rn_pick_gpu_backends()`, build the libraries on Intel Linux with `scripts/build_android_external.sh --abi=arm64-v8a --hexagon`, and compare the answers with the CPU's over many runs, not only the speed. To ship it, put the SDK download back in `ci.yml` (it was there until b13665) and remove the check that refuses the NPU libraries. It also needs [extracted libraries](docs/CONFIGURATION.md#hexagon-packaging).
+To try it: add `"hexagon"` in `rn_pick_gpu_backends()`, build the libraries on Intel Linux with `scripts/build_android_external.sh --abi=arm64-v8a --hexagon`, and compare the answers with the CPU's over many runs, not only the speed. To ship it, put the SDK download back in `ci.yml` (it was there until b13665) and remove the check that refuses the NPU libraries. It also needs [extracted libraries](docs/CONFIGURATION.md#hexagon-packaging).
 
 ## OpenCL kernels that close the app
 
@@ -146,7 +147,9 @@ Emulators and simulators only show that the CPU path works. To add a phone to th
 
 1. Put `bs_username=` and `bs_key=` in `.env`, and a model in `example/android/app/src/main/assets`.
 2. In `example/android`, build with `./gradlew app:assembleRelease -PreactNativeArchitectures=arm64-v8a`.
-3. Upload the APK to App Automate and run `scripts/phone_check_browserstack.py --relaunch <app id> "Samsung Galaxy S25:15.0"`.
+3. Upload the APK to App Automate and run `perf/run.py browserstack <app id> "Samsung Galaxy S25:15.0"`.
+
+What is measured before every release, and the other ways to run it: [perf/README.md](perf/README.md).
 
 ## References
 

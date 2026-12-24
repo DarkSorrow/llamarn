@@ -18,6 +18,6 @@ test('the phone check runs to the end', async ({ app, device, platform, screen }
   await screen.getByRole('button', /phone check/i).tap();
   const done = /^(DONE|FAILED)/;
   const last = screen.getByText(done).or(screen.getByLabel(done)).first();
-  await expect(last).toBeVisible({ timeout: 240_000 });
+  await expect(last).toBeVisible({ timeout: 600_000 });
   await expect(last).toHaveText(/^DONE/);
 });

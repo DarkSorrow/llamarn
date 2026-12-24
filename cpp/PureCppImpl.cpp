@@ -2,20 +2,15 @@
 
 #include <jsi/jsi.h>
 #include <algorithm>
-#include <array>
 #include <functional>
-#include <future>
 #include <memory>
 #include <optional>
 #include <string>
-#include <unordered_map>
 #include <utility>
-#include <thread>
 #include <mutex>
 #include <cstdio>
 #include <cinttypes>
 #include <cstring>
-#include <cerrno>
 #include <cstdlib>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -24,6 +19,7 @@
 #include "rn-llama.h"
 #include "rn-device.h"
 #include "LlamaCppModel.h"
+#include "rn-async.h"
 // Include the llama.cpp common headers
 #include "chat.h"
 
@@ -59,6 +55,7 @@ namespace facebook::react {
 static void ensure_backends_loaded() {
   static std::once_flag flag;
   std::call_once(flag, []() {
+    rn_set_log_verbosity(0); // before the backends: they log too
 #ifdef __ANDROID__
     rn_load_android_backends();
 #elif defined(__APPLE__) && TARGET_OS_IPHONE
@@ -74,14 +71,6 @@ static void ensure_backends_loaded() {
   });
 }
 
-// Dispatches fn to the JS thread via invoker; silently drops if the runtime is already gone.
-template<typename Fn>
-static void safe_invoke(const std::shared_ptr<CallInvoker>& invoker, Fn&& fn) {
-    try {
-        invoker->invokeAsync(std::forward<Fn>(fn));
-    } catch (...) {}
-}
-
 // Factory method implementation
 std::shared_ptr<TurboModule> PureCppImpl::create(std::shared_ptr<CallInvoker> jsInvoker) {
   return std::make_shared<PureCppImpl>(std::move(jsInvoker));
@@ -91,130 +80,65 @@ PureCppImpl::PureCppImpl(std::shared_ptr<CallInvoker> jsInvoker)
     : NativeRNLlamaCppCxxSpec(jsInvoker), jsInvoker_(jsInvoker) {
 }
 
+PureCppImpl::~PureCppImpl() {
+  for (const auto& weak : models_) {
+    if (const auto model = weak.lock()) {
+      model->cancel();
+    }
+  }
+}
+
 jsi::Value PureCppImpl::loadLlamaModelInfo(jsi::Runtime &runtime, jsi::String modelPath,
                                             std::optional<jsi::String> mmprojPath) {
-  // Parse JSI arguments to native types on JSI thread
   std::string path = modelPath.utf8(runtime);
   SystemUtils::normalizeFilePath(path);
-
-  // Resolve optional mmproj path on the JSI thread before entering the background thread.
   std::string mmproj_path;
   if (mmprojPath.has_value()) {
     mmproj_path = mmprojPath->utf8(runtime);
     SystemUtils::normalizeFilePath(mmproj_path);
   }
 
-  if (!jsInvoker_) {
-    // Fallback to synchronous if no CallInvoker available - this should not happen normally
-    throw jsi::JSError(runtime, "CallInvoker not available for async operation");
-  }
+  return rn_run_async(
+      runtime, jsInvoker_,
+      [path, mmproj_path]() {
+        ensure_backends_loaded();
 
-  // Create Promise constructor
-  auto Promise = runtime.global().getPropertyAsFunction(runtime, "Promise");
-  
-  auto executor = jsi::Function::createFromHostFunction(
-    runtime,
-    jsi::PropNameID::forAscii(runtime, "executor"),
-    2,
-    [this, path, mmproj_path](jsi::Runtime& runtime, const jsi::Value& thisValue, const jsi::Value* args, size_t count) -> jsi::Value {
-
-      auto resolve = std::make_shared<jsi::Function>(args[0].asObject(runtime).asFunction(runtime));
-      auto reject = std::make_shared<jsi::Function>(args[1].asObject(runtime).asFunction(runtime));
-
-      // Create shared references to runtime and invoker for thread safety
-      auto runtimePtr = &runtime;
-      auto invoker = jsInvoker_;
-      auto selfPtr = shared_from_this();
-      
-      // Launch background thread for model info loading
-      std::thread([selfPtr, path, mmproj_path,
-                   resolve = std::move(resolve),
-                   reject  = std::move(reject),
-                   runtimePtr, invoker]() mutable {
-        try {
-          ensure_backends_loaded();
-
-          // Read mmproj file size (stat only — no model load needed) for VRAM reservation.
-          int64_t mmproj_size_bytes = 0;
-          if (!mmproj_path.empty()) {
-            struct stat st{};
-            if (::stat(mmproj_path.c_str(), &st) == 0) {
-              mmproj_size_bytes = static_cast<int64_t>(st.st_size);
-            }
-          }
-
-          json facts = rn_model_facts(path);
-
-          // Check if GPU is supported
-          bool gpuSupported = rn_find_gpu() != nullptr;
-
-          // GPU layers that fit in memory right now, with room left for mmproj if provided.
-          // The context size is not known yet, so assume a common one; initLlama checks again
-          // with the real size.
-          int64_t available_memory_bytes = SystemUtils::getAvailableMemoryBytes();
-          common_params plan_params;
-          plan_params.model.path = path;
-          plan_params.n_ctx      = std::min(4096, facts.at("n_context").get<int>());
-          plan_params.n_batch    = 512;
-          plan_params.n_ubatch   = 512;
-          const rn_gpu_plan gpu_plan = rn_plan_gpu(plan_params, mmproj_size_bytes,
-              available_memory_bytes, SystemUtils::getTotalPhysicalMemory());
-          int optimalGpuLayers = gpu_plan.n_gpu_layers;
-
-          // Cooperative ingestion hints derived from GPU availability.
-          bool is_cpu_only   = (optimalGpuLayers == 0);
-          int  chunk_size    = is_cpu_only ? 64 : 128;
-
-          double available_memory_mb = static_cast<double>(available_memory_bytes) / (1024.0 * 1024.0);
-          double estimated_vram_mb   = static_cast<double>(gpu_plan.need_bytes) / (1024.0 * 1024.0);
-          double mmproj_size_mb = mmproj_size_bytes > 0
-              ? static_cast<double>(mmproj_size_bytes) / (1024.0 * 1024.0)
-              : -1.0; // negative sentinel: mmprojPath was not provided
-
-          const double total_memory_bytes = static_cast<double>(SystemUtils::getTotalPhysicalMemory());
-
-          safe_invoke(invoker, [resolve = std::move(resolve), reject = std::move(reject), facts = std::move(facts),
-                                gpuSupported, optimalGpuLayers, available_memory_mb, estimated_vram_mb,
-                                mmproj_size_mb, is_cpu_only, chunk_size, total_memory_bytes, runtimePtr]() {
-            try {
-              jsi::Object result = LlamaCppModel::jsonToJsi(*runtimePtr, facts).asObject(*runtimePtr);
-              result.setProperty(*runtimePtr, "gpuSupported",        jsi::Value(gpuSupported));
-              result.setProperty(*runtimePtr, "optimalGpuLayers",    jsi::Value(optimalGpuLayers));
-              result.setProperty(*runtimePtr, "availableMemoryMB",   jsi::Value(available_memory_mb));
-              result.setProperty(*runtimePtr, "estimatedVramMB",     jsi::Value(estimated_vram_mb));
-              result.setProperty(*runtimePtr, "suggestedChunkSize",  jsi::Value(static_cast<double>(chunk_size)));
-              result.setProperty(*runtimePtr, "isCpuOnly",           jsi::Value(is_cpu_only));
-              result.setProperty(*runtimePtr, "totalMemoryBytes",    jsi::Value(total_memory_bytes));
-              if (mmproj_size_mb >= 0.0) {
-                result.setProperty(*runtimePtr, "mmprojSizeMB",      jsi::Value(mmproj_size_mb));
-              }
-
-              resolve->call(*runtimePtr, result);
-            } catch (const std::exception& e) {
-              // JSI object creation failed — reject (not resolve) so JS catch() sees it
-              try { reject->call(*runtimePtr, jsi::String::createFromUtf8(*runtimePtr, e.what())); } catch (...) {}
-            } catch (...) {
-              try { reject->call(*runtimePtr, jsi::String::createFromUtf8(*runtimePtr, "loadLlamaModelInfo: JSI error")); } catch (...) {}
-            }
-          });
-
-        } catch (const std::exception& e) {
-          std::string msg = e.what();
-          safe_invoke(invoker, [resolve = std::move(resolve), reject = std::move(reject), msg, runtimePtr]() {
-            try { reject->call(*runtimePtr, jsi::String::createFromUtf8(*runtimePtr, msg)); } catch (...) {}
-          });
-        } catch (...) {
-          safe_invoke(invoker, [resolve = std::move(resolve), reject = std::move(reject), runtimePtr]() {
-            try { reject->call(*runtimePtr, jsi::String::createFromUtf8(*runtimePtr, "loadLlamaModelInfo failed")); } catch (...) {}
-          });
+        // The size is enough to keep room for it, so it is not loaded.
+        int64_t mmproj_bytes = 0;
+        struct stat st{};
+        if (!mmproj_path.empty() && ::stat(mmproj_path.c_str(), &st) == 0) {
+          mmproj_bytes = static_cast<int64_t>(st.st_size);
         }
-      }).detach();
-      
-      return jsi::Value::undefined();
-    }
-  );
-  
-  return Promise.callAsConstructor(runtime, std::move(executor));
+
+        json info = rn_model_facts(path);
+
+        // GPU layers that fit in memory right now, with room left for mmproj if provided.
+        // The context size is not known yet, so assume a common one; initLlama checks again
+        // with the real size.
+        const int64_t available_bytes = SystemUtils::getAvailableMemoryBytes();
+        const int64_t total_bytes     = SystemUtils::getTotalPhysicalMemory();
+        common_params plan_params;
+        plan_params.model.path = path;
+        plan_params.n_ctx      = std::min(4096, info.at("n_context").get<int>());
+        plan_params.n_batch    = 512;
+        plan_params.n_ubatch   = 512;
+        const rn_gpu_plan plan = rn_plan_gpu(plan_params, mmproj_bytes, available_bytes, total_bytes);
+        const bool is_cpu_only = plan.n_gpu_layers == 0;
+
+        constexpr double mb = 1024.0 * 1024.0;
+        info["gpuSupported"]       = rn_find_gpu() != nullptr;
+        info["optimalGpuLayers"]   = plan.n_gpu_layers;
+        info["availableMemoryMB"]  = available_bytes / mb;
+        info["estimatedVramMB"]    = plan.need_bytes / mb;
+        info["suggestedChunkSize"] = is_cpu_only ? 64 : 128;
+        info["isCpuOnly"]          = is_cpu_only;
+        info["totalMemoryBytes"]   = static_cast<double>(total_bytes);
+        if (mmproj_bytes > 0) {
+          info["mmprojSizeMB"] = mmproj_bytes / mb;
+        }
+        return info;
+      },
+      [](jsi::Runtime& rt, const json& info) { return LlamaCppModel::jsonToJsi(rt, info); });
 }
 
 // Forwards llama_progress_callback / mtmd_progress_callback ticks (signature
@@ -344,20 +268,16 @@ struct InitLlamaParams {
   int  prompt_chunk_gap_ms = 5;
 };
 
-struct ModelInitResult {
-    std::unique_ptr<rn_llama_context> rn_ctx;
-    common_init_result_ptr            init_result; // keeps llama_model / llama_context alive
-};
-
 // Performs all heavy model-loading work on the background thread.
 // No JSI, no Promise, no invoker — returns on success, throws on failure.
 // on_progress(phase, progress) is opaque to this function; it's how the
 // caller (initLlama, which owns the JSI/emitter side) finds out about
 // loading progress without do_init_llama depending on JSI at all.
-static ModelInitResult do_init_llama(
+static std::shared_ptr<rn_llama_context> do_init_llama(
     const InitLlamaParams& p,
     const std::function<void(const std::string&, double)>& on_progress) {
     ensure_backends_loaded();
+    rn_set_log_verbosity(p.verbosity);
 
     // ── 1. Build rn_common_params ──────────────────────────────────────────
     rn_common_params params;
@@ -420,7 +340,7 @@ static ModelInitResult do_init_llama(
     params.rope_freq_base      = p.rope_freq_base;
     params.rope_freq_scale     = p.rope_freq_scale;
     params.sampling.seed       = p.seed;
-    params.verbosity           = p.verbosity;
+    params.verbosity           = rn_common_verbosity(p.verbosity);
     params.yarn_ext_factor     = p.yarn_ext_factor;
     params.yarn_attn_factor    = p.yarn_attn_factor;
     params.yarn_beta_fast      = p.yarn_beta_fast;
@@ -484,11 +404,12 @@ static ModelInitResult do_init_llama(
     rn_params.n_gpu_layers = params.n_gpu_layers;
 
     // ── 3. Build rn_llama_context ──────────────────────────────────────────
-    auto rn_ctx = std::make_unique<rn_llama_context>();
+    auto rn_ctx = std::make_shared<rn_llama_context>();
     rn_ctx->model        = init_result->model();
     rn_ctx->ctx          = init_result->context();
-    rn_ctx->model_loaded = true;
+    rn_ctx->init_result  = std::move(init_result);
     rn_ctx->calling_core = rn_calling_core(params);
+    rn_set_threads(rn_ctx->ctx, params.cpuparams.n_threads);
     rn_ctx->vocab        = llama_model_get_vocab(rn_ctx->model);
     rn_ctx->params       = rn_params;
     rn_init_batches(rn_ctx.get());
@@ -531,11 +452,10 @@ static ModelInitResult do_init_llama(
         ProgressCallbackCtx mmproj_progress_ctx{on_progress, "mmproj"};
         mparams.progress_callback             = &progress_trampoline;
         mparams.progress_callback_user_data   = &mmproj_progress_ctx;
-        rn_ctx->mtmd_ctx          = mtmd_init_from_file(p.mmproj_path.c_str(), rn_ctx->model, mparams);
-        rn_ctx->multimodal_loaded = (rn_ctx->mtmd_ctx != nullptr);
+        rn_ctx->mtmd_ctx.reset(mtmd_init_from_file(p.mmproj_path.c_str(), rn_ctx->model, mparams));
     }
 
-    return { std::move(rn_ctx), std::move(init_result) };
+    return rn_ctx;
 }
 
 jsi::Value PureCppImpl::initLlama(jsi::Runtime &runtime, jsi::Object options) {
@@ -746,88 +666,27 @@ jsi::Value PureCppImpl::initLlama(jsi::Runtime &runtime, jsi::Object options) {
   p->is_cpu_only           = is_cpu_only;
   p->prompt_chunk_gap_ms   = std::max(0, prompt_chunk_gap_ms);
 
-  // Create Promise constructor
-  auto Promise = runtime.global().getPropertyAsFunction(runtime, "Promise");
-
-  auto executor = jsi::Function::createFromHostFunction(
-    runtime,
-    jsi::PropNameID::forAscii(runtime, "executor"),
-    2,
-    [this, p](jsi::Runtime& runtime, const jsi::Value& thisValue, const jsi::Value* args, size_t count) -> jsi::Value {
-
-      auto resolve = std::make_shared<jsi::Function>(args[0].asObject(runtime).asFunction(runtime));
-      auto reject = std::make_shared<jsi::Function>(args[1].asObject(runtime).asFunction(runtime));
-
-      // Create shared references to runtime and invoker for thread safety
-      auto runtimePtr = &runtime;
-      auto invoker = jsInvoker_;
-      auto selfPtr = shared_from_this();
-
-      // Launch background thread for model initialization
-      std::thread([selfPtr, p,
-                   resolve = std::move(resolve),
-                   reject  = std::move(reject),
-                   runtimePtr, invoker]() mutable {
-        // ── Phase 1: all heavy work — no JSI, no lock ──────────────────────
-        // emitOnModelLoadProgress (AsyncEventEmitter) is thread-safe and
-        // hops to the JS thread internally — safe to call from this
-        // background thread directly, no manual CallInvoker needed here.
-        auto on_progress = [selfPtr](const std::string& phase, double progress) {
-          selfPtr->emitOnModelLoadProgress(ModelLoadProgressEvent{phase, progress});
-        };
-        ModelInitResult r;
-        try {
-          r = do_init_llama(*p, on_progress);
-        } catch (const std::exception& e) {
-          std::string msg = e.what();
-          safe_invoke(invoker, [resolve = std::move(resolve), reject = std::move(reject), msg, runtimePtr]() {
-            try { reject->call(*runtimePtr, jsi::String::createFromUtf8(*runtimePtr, msg)); } catch (...) {}
-          });
-          return;
-        } catch (...) {
-          safe_invoke(invoker, [resolve = std::move(resolve), reject = std::move(reject), runtimePtr]() {
-            try { reject->call(*runtimePtr, jsi::String::createFromUtf8(*runtimePtr, "initLlama failed")); } catch (...) {}
-          });
-          return;
-        }
-
-        // ── Phase 2: store result under mutex (microseconds only) ───────────
-        {
-          std::lock_guard<std::mutex> lock(selfPtr->mutex_);
-          selfPtr->rn_ctx_.reset();
-          selfPtr->init_result_.reset();
-          selfPtr->rn_ctx_      = std::move(r.rn_ctx);
-          selfPtr->init_result_ = std::move(r.init_result);
-        }
-
-        // ── Phase 3: resolve Promise on JS thread ───────────────────────────
-        safe_invoke(invoker, [selfPtr,
-                              resolve = std::move(resolve),
-                              reject  = std::move(reject),
-                              runtimePtr]() {
-          try {
-            jsi::Object modelObject = selfPtr->createModelObject(*runtimePtr, selfPtr->rn_ctx_.get());
-            resolve->call(*runtimePtr, modelObject);
-          } catch (const std::exception& e) {
-            try { reject->call(*runtimePtr, jsi::String::createFromUtf8(*runtimePtr, e.what())); } catch (...) {}
-          } catch (...) {
-            try { reject->call(*runtimePtr, jsi::String::createFromUtf8(*runtimePtr, "model object creation failed")); } catch (...) {}
-          }
+  return rn_run_async(
+      runtime, jsInvoker_,
+      [self = shared_from_this(), p]() {
+        // Thread-safe: the event emitter hops to the JS thread by itself.
+        return do_init_llama(*p, [&self](const std::string& phase, double progress) {
+          self->emitOnModelLoadProgress(ModelLoadProgressEvent{phase, progress});
         });
-      }).detach();
-      
-      return jsi::Value::undefined();
-    }
-  );
-  
-  return Promise.callAsConstructor(runtime, std::move(executor));
+      },
+      [weak = weak_from_this()](jsi::Runtime& rt, std::shared_ptr<rn_llama_context>& model) {
+        const auto self = weak.lock();
+        if (!self) {
+          throw std::runtime_error("the module is gone");
+        }
+        return self->createModelObject(rt, std::move(model));
+      });
 }
 
-jsi::Object PureCppImpl::createModelObject(jsi::Runtime& runtime, rn_llama_context* rn_ctx) {
-  // Create a shared_ptr to a new LlamaCppModel instance with CallInvoker
-  auto llamaModel = std::make_shared<LlamaCppModel>(rn_ctx, jsInvoker_);
-
-  // Create a host object from the LlamaCppModel instance
+jsi::Object PureCppImpl::createModelObject(jsi::Runtime& runtime, std::shared_ptr<rn_llama_context> model) {
+  auto llamaModel = std::make_shared<LlamaCppModel>(std::move(model), jsInvoker_);
+  std::erase_if(models_, [](const auto& weak) { return weak.expired(); });
+  models_.push_back(llamaModel);
   return jsi::Object::createFromHostObject(runtime, std::move(llamaModel));
 }
 

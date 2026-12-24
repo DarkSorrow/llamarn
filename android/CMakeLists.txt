@@ -99,6 +99,7 @@ add_library(
     ${CPP_DIR}/SystemUtils.cpp
     ${CPP_DIR}/rn-completion.cpp
     ${CPP_DIR}/rn-device.cpp
+    ${CPP_DIR}/rn-transcribe.cpp
 )
 
 # Use React Native's compile options function for proper C++ flags and RN_SERIALIZABLE_STATE

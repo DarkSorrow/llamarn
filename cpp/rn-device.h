@@ -24,10 +24,16 @@ namespace facebook::react {
 // The rn_pick_* functions are pure, so the host tests cover every kind of device.
 // No JSI here: this file also builds in cpp/tests.
 
-// CPU threads for a phone. `capacities` is the relative speed of each core. Counts the cores with at least half the speed of the fastest one: a slow core
-// holds up all the others, because every graph node waits for its slowest thread. Result is 2 to 6,
-// never more than n_cores. Empty or invalid capacities fall back to at most 4 threads.
+// CPU threads for a phone. `capacities` is the relative speed of each core. Counts the cores with at least
+// half the speed of the fastest one: a slow core holds up all the others, because every graph node waits for
+// its slowest thread. Leaves two cores free for the rest of the phone, or one when it has only 2 or 3. Result is
+// 1 to 6, and 4 at most when the speeds are not known.
 int rn_pick_thread_count(const std::vector<int64_t> & capacities, int n_cores);
+
+// Reads the prompt with n_threads and writes the reply with 4 at most: writing waits for the memory, not for the
+// cores. Pixel 8 Pro, 5 threads against 4: both write 39 tok/s, and a short chat takes 51 J against 44 J.
+// Galaxy S25, 6 against 4: 76 tok/s against 72, and 5.8 cores busy against 4.6.
+void rn_set_threads(llama_context * ctx, int n_threads);
 
 // Relative speed of each core from sysfs, by core number, 0 for one that is offline. Empty when the
 // system does not say.
@@ -130,8 +136,19 @@ private:
 // The guard for loading a model on the GPU. Its file is in the app's cache folder.
 const rn_crash_guard & rn_gpu_model_guard();
 
+// Whether a line of llama.cpp's log is shown. `verbose` is the option of initLlama: 0 = warnings and errors,
+// 1 = also information, 2 = everything.
+bool rn_log_wanted(ggml_log_level level, const char * text, int verbose);
+
+// Sends the logs of llama.cpp and its image and sound code through rn_log_wanted(), to logcat on Android and
+// to stderr elsewhere. `verbose` counts for all models: the logs do not say which one they are about.
+void rn_set_log_verbosity(int verbose);
+
+// The same for common_params::verbosity, which has its own scale.
+int rn_common_verbosity(int verbose);
+
 // llama.cpp's load functions only return null. The reason is in the first error they log, which this keeps
-// while it exists, for calls made on the same thread. The log itself goes on as before.
+// while it exists, for calls made on the same thread. The log itself is not changed.
 class rn_error_scope {
 public:
     rn_error_scope();

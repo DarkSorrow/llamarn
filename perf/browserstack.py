@@ -1,18 +1,13 @@
-#!/usr/bin/env python3
-"""Runs the example app's "Phone Check" on real phones at BrowserStack App Automate and prints what it shows.
+"""Real phones at BrowserStack App Automate, for perf/run.py browserstack.
 
-Usage: scripts/phone_check_browserstack.py [--relaunch] <app id> "<device>:<os version>" ...
-  scripts/phone_check_browserstack.py phonecheckapk "Samsung Galaxy S24 Ultra:14.0"
---relaunch closes the app afterwards and runs the check once more, to see what a second start costs.
-Screenshots, lines and the phone's own log are kept in build/browserstack/.
-Phones run side by side, one session each. Every session is billed until it ends, so each one stops as
-soon as the check is done, and after 170 s at the latest.
-Needs bs_username and bs_key in .env. Release builds are uploaded beforehand, see GPU.md.
+Presses "Phone Check" in the example app and waits until it is done. Screenshots, the lines on the screen and
+the phone's own log are kept in build/browserstack/. Phones run side by side, one session each. Every session
+is billed until it ends, so each one stops as soon as the check is done, and after MAX_SECONDS at the latest.
+Needs bs_username and bs_key in .env, and the app uploaded beforehand.
 """
 import base64
 import json
 import re
-import sys
 import threading
 import time
 import urllib.error
@@ -22,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HUB = "https://hub-cloud.browserstack.com/wd/hub"
-MAX_SECONDS = 170
+MAX_SECONDS = 600
 OUT = ROOT / "build" / "browserstack"
 
 
@@ -95,7 +90,11 @@ def device_log(session, ios):
     return [entry["message"] for entry in entries]
 
 
-def check(app, device, version, relaunch, results):
+def file_name(device, version):
+    return re.sub(r"\W+", "-", f"{device}-{version}").lower()
+
+
+def check(app, device, version, results):
     ios = device.startswith(("iPhone", "iPad"))
     log = []
     session = None
@@ -116,24 +115,17 @@ def check(app, device, version, relaunch, results):
         log.append(f"(phone ready after {started - began:.0f} s)")
         lines = run_check(session, ios, started)
         log += lines
-        if relaunch and any(line.startswith("DONE") for line in lines):
-            bundle = call("POST", f"/session/{session}/execute/sync", {"script": "mobile: activeAppInfo", "args": []})["bundleId"] \
-                if ios else call("GET", f"/session/{session}/appium/device/current_package")
-            key = "bundleId" if ios else "appId"
-            for command in ("terminateApp", "activateApp"):
-                call("POST", f"/session/{session}/execute/sync", {"script": f"mobile: {command}", "args": [{key: bundle}]})
-            again = ["--- app started again ---"] + run_check(session, ios, started)
-            log += again
-            lines += again
         OUT.mkdir(parents=True, exist_ok=True)
-        name = re.sub(r"\W+", "-", f"{device}-{version}").lower()
+        name = file_name(device, version)
         (OUT / f"{name}.png").write_bytes(base64.b64decode(call("GET", f"/session/{session}/screenshot")))
         (OUT / f"{name}.txt").write_text("\n".join(lines) + "\n")
         try:
             messages = device_log(session, ios)
+            if ios:  # there the PERF lines are only on the screen
+                messages += lines
             (OUT / f"{name}.log").write_text("\n".join(messages) + "\n")
             wanted = re.compile(r" [EF]/|has died|not loaded")
-            log += [m for m in messages if wanted.search(m) and re.search("RNLlamaCpp|libc |llama", m) and ".none" not in m][-12:]
+            log += [m for m in messages if m not in lines and wanted.search(m) and re.search("RNLlamaCpp|libc |llama", m) and ".none" not in m][-12:]
         except RuntimeError as error:
             log.append(f"(no phone log: {error})")
     except Exception as error:  # the other phones go on
@@ -148,14 +140,13 @@ def check(app, device, version, relaunch, results):
     results[(device, version)] = log
 
 
-def main():
-    relaunch = "--relaunch" in sys.argv
-    args = [arg for arg in sys.argv[1:] if arg != "--relaunch"]
-    if len(args) < 2:
-        sys.exit(__doc__)
-    app, phones = args[0], [phone.rsplit(":", 1) for phone in args[1:]]
+def logs(app, phones):
+    """Runs all phones ("Samsung Galaxy S24 Ultra:14.0") side by side and returns the log of each."""
+    names = [phone.rsplit(":", 1) for phone in phones]
+    for name in names:
+        (OUT / f"{file_name(*name)}.log").unlink(missing_ok=True)  # never read an older run's
     results = {}
-    threads = [threading.Thread(target=check, args=(app, device, version, relaunch, results)) for device, version in phones]
+    threads = [threading.Thread(target=check, args=(app, device, version, results)) for device, version in names]
     for thread in threads:
         thread.start()
     for thread in threads:
@@ -163,7 +154,4 @@ def main():
     for (device, version), log in results.items():
         print(f"\n=== {device}, {version}")
         print("\n".join(log))
-
-
-if __name__ == "__main__":
-    main()
+    return [(OUT / f"{file_name(*name)}.log").read_text() if (OUT / f"{file_name(*name)}.log").exists() else "" for name in names]

@@ -35,14 +35,40 @@ RN_TEST(device_threads_limits) {
     // one fast core still gets a second thread
     RN_CHECK_EQ(rn_pick_thread_count({ 200, 200, 200, 1024 }, 4), 2);
     // some cores are offline or not ours to use
-    RN_CHECK_EQ(rn_pick_thread_count({ 1024, 1024, 1024, 1024 }, 2), 2);
+    RN_CHECK_EQ(rn_pick_thread_count({ 1024, 1024, 1024, 1024 }, 2), 1);
     RN_CHECK_EQ(rn_pick_thread_count({ 1024 }, 1), 1);
+}
+
+RN_TEST(device_threads_leave_two_cores_free) {
+    // for the rest of the phone, however fast all its cores are
+    RN_CHECK_EQ(rn_pick_thread_count({ 1024, 1024, 1024, 1024 }, 4), 2);
+    RN_CHECK_EQ(rn_pick_thread_count({ 1024, 1024, 1024, 1024, 1024, 1024 }, 6), 4);
+    RN_CHECK_EQ(rn_pick_thread_count({ 600, 600, 600, 600, 600, 1024, 1024 }, 7), 5);
+    // too few cores for that: one stays free
+    RN_CHECK_EQ(rn_pick_thread_count({ 1024, 1024, 1024 }, 3), 2);
+    RN_CHECK_EQ(rn_pick_thread_count({ 1024, 1024 }, 2), 1);
+    // Pixel 8 Pro: the slow ones are free anyway
+    RN_CHECK_EQ(rn_pick_thread_count({ 160, 160, 160, 160, 890, 890, 890, 890, 1024 }, 9), 5);
+}
+
+RN_TEST(device_threads_fewer_for_the_reply) {
+    auto m = rn_test_load_model(512, 64, 64);
+    const auto check = [&](int n, int reply) {
+        rn_set_threads(m->rn->ctx, n);
+        RN_CHECK_EQ(llama_n_threads_batch(m->rn->ctx), n); // reads the prompt
+        RN_CHECK_EQ(llama_n_threads(m->rn->ctx), reply);
+    };
+    check(6, 4);
+    check(5, 4);
+    check(4, 4);
+    check(1, 1);
 }
 
 RN_TEST(device_threads_missing_data) {
     RN_CHECK_EQ(rn_pick_thread_count({}, 8), 4);
     RN_CHECK_EQ(rn_pick_thread_count({}, 4), 2);
-    RN_CHECK_EQ(rn_pick_thread_count({}, 2), 2);
+    RN_CHECK_EQ(rn_pick_thread_count({}, 3), 2);
+    RN_CHECK_EQ(rn_pick_thread_count({}, 2), 1);
     RN_CHECK_EQ(rn_pick_thread_count({}, 1), 1);
     RN_CHECK_EQ(rn_pick_thread_count({}, 0), 1);
     RN_CHECK_EQ(rn_pick_thread_count({ 0, 0, 0, 0 }, 4), 2);
@@ -521,4 +547,27 @@ RN_TEST(device_error_scope_keeps_the_first_error) {
     RN_CHECK_EQ(errors.reason(), std::string("failed to open GGUF file '/nonexistent.gguf' (No such file or directory)"));
     // A new one starts empty, for the next attempt.
     RN_CHECK_EQ(rn_error_scope().reason(), std::string(""));
+}
+
+RN_TEST(device_log_shows_problems_only_unless_asked) {
+    const auto shown = [](int verbose) {
+        std::string levels;
+        for (const auto & [level, name] : { std::pair{ GGML_LOG_LEVEL_DEBUG, 'd' }, { GGML_LOG_LEVEL_INFO, 'i' },
+                                            { GGML_LOG_LEVEL_WARN, 'w' }, { GGML_LOG_LEVEL_ERROR, 'e' } }) {
+            if (rn_log_wanted(level, "text", verbose)) {
+                levels += name;
+            }
+        }
+        return levels;
+    };
+    RN_CHECK_EQ(shown(0), std::string("we"));
+    RN_CHECK_EQ(shown(1), std::string("iwe"));
+    RN_CHECK_EQ(shown(2), std::string("diwe"));
+}
+
+RN_TEST(device_log_continues_the_line_before) {
+    RN_CHECK(rn_log_wanted(GGML_LOG_LEVEL_WARN, "a warning", 0));
+    RN_CHECK(rn_log_wanted(GGML_LOG_LEVEL_CONT, " and its end\n", 0));
+    RN_CHECK(!rn_log_wanted(GGML_LOG_LEVEL_INFO, "loading", 0));
+    RN_CHECK(!rn_log_wanted(GGML_LOG_LEVEL_CONT, "...", 0));
 }

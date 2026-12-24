@@ -111,7 +111,7 @@ void rn_stream_parser::update(const common_chat_input & generated, size_t upto, 
 static void rn_apply_requested_threads(rn_llama_context * rn_ctx) {
     const int requested = rn_ctx->requested_n_threads.exchange(-1, std::memory_order_acq_rel);
     if (requested > 0) {
-        llama_set_n_threads(rn_ctx->ctx, requested, requested);
+        rn_set_threads(rn_ctx->ctx, requested);
     }
 }
 
@@ -269,11 +269,6 @@ common_chat_session rn_make_chat_session(const rn_llama_context * rn_ctx, common
 void rn_init_batches(rn_llama_context * rn_ctx) {
     rn_ctx->gen_batch    = std::make_unique<common_batch>(rn_ctx->ctx);
     rn_ctx->ingest_batch = std::make_unique<common_batch>(rn_ctx->ctx);
-}
-
-void rn_free_batches(rn_llama_context * rn_ctx) {
-    rn_ctx->gen_batch.reset();
-    rn_ctx->ingest_batch.reset();
 }
 
 static std::string build_kv_render_identity(
@@ -838,21 +833,17 @@ CompletionResult run_completion(
 // Like mtmd_helper_eval_chunks, with two differences: consecutive media chunks go through the
 // encoder in one batch, and only decoding runs on the pinned core, because the image encoder starts
 // its own threads and they would inherit it.
-static int32_t mtmd_eval_chunks_batched(
-        rn_llama_context* rn_ctx,
-        const mtmd_input_chunks* chunks,
-        bool logits_last,
-        llama_pos* new_n_past) {
-    const size_t n_chunks = mtmd_input_chunks_size(chunks);
+int32_t rn_eval_chunks(rn_llama_context * rn_ctx, const std::vector<const mtmd_input_chunk *> & chunks, llama_pos * new_n_past) {
+    const size_t n_chunks = chunks.size();
     const int32_t n_batch = rn_ctx->params.n_batch;
     const auto is_text = [&](size_t i) {
-        return mtmd_input_chunk_get_type(mtmd_input_chunks_get(chunks, i)) == MTMD_INPUT_CHUNK_TYPE_TEXT;
+        return mtmd_input_chunk_get_type(chunks[i]) == MTMD_INPUT_CHUNK_TYPE_TEXT;
     };
     using batch_ptr = std::unique_ptr<mtmd_batch, decltype(&mtmd_batch_free)>;
     const auto encode = [&](size_t first, size_t last) {
-        batch_ptr batch(mtmd_batch_init(rn_ctx->mtmd_ctx), &mtmd_batch_free);
+        batch_ptr batch(mtmd_batch_init(rn_ctx->mtmd_ctx.get()), &mtmd_batch_free);
         for (size_t k = first; k < last && batch; k++) {
-            if (mtmd_batch_add_chunk(batch.get(), mtmd_input_chunks_get(chunks, k)) != 0) {
+            if (mtmd_batch_add_chunk(batch.get(), chunks[k]) != 0) {
                 batch.reset();
             }
         }
@@ -867,8 +858,8 @@ static int32_t mtmd_eval_chunks_batched(
     for (size_t i = 0; i < n_chunks; ) {
         if (is_text(i)) {
             const rn_core_scope core_scope(rn_ctx->calling_core);
-            const int32_t res = mtmd_helper_eval_chunk_single(rn_ctx->mtmd_ctx, rn_ctx->ctx,
-                mtmd_input_chunks_get(chunks, i), *new_n_past, 0, n_batch, logits_last && i == n_chunks - 1, new_n_past);
+            const int32_t res = mtmd_helper_eval_chunk_single(rn_ctx->mtmd_ctx.get(), rn_ctx->ctx,
+                chunks[i], *new_n_past, 0, n_batch, i == n_chunks - 1, new_n_past);
             if (res != 0) {
                 return res;
             }
@@ -890,8 +881,8 @@ static int32_t mtmd_eval_chunks_batched(
         }
         const rn_core_scope core_scope(rn_ctx->calling_core);
         for (; i < end; i++) {
-            const int32_t res = mtmd_helper_decode_batch_chunk(rn_ctx->mtmd_ctx, rn_ctx->ctx,
-                mtmd_input_chunks_get(chunks, i), batch.get(), *new_n_past, 0, n_batch, new_n_past, nullptr, nullptr);
+            const int32_t res = mtmd_helper_decode_batch_chunk(rn_ctx->mtmd_ctx.get(), rn_ctx->ctx,
+                chunks[i], batch.get(), *new_n_past, 0, n_batch, new_n_past, nullptr, nullptr);
             if (res != 0) {
                 return res;
             }
@@ -943,9 +934,9 @@ CompletionResult run_chat_completion(
         json messages_json = options.messages;
         std::vector<MediaItem> media_items;
         bool has_media = false;
-        if (rn_ctx->multimodal_loaded && rn_ctx->mtmd_ctx &&
+        if (rn_ctx->mtmd_ctx &&
             !messages_json.is_null() && messages_json.is_array()) {
-            media_items = extract_media_from_messages(messages_json, mtmd_get_marker(rn_ctx->mtmd_ctx));
+            media_items = extract_media_from_messages(messages_json, mtmd_get_marker(rn_ctx->mtmd_ctx.get()));
             has_media = !media_items.empty();
         }
         const json& effective_messages = has_media ? messages_json : options.messages;
@@ -1144,12 +1135,13 @@ CompletionResult run_chat_completion(
         // Multimodal: tokenize + eval the full prompt (text + images) via mtmd.
         // On success, sets cmpl_options.mtmd_encoded_n_past so run_completion skips
         // its own tokenize+encode and jumps straight to the generation loop.
+        size_t n_media_prompt_tokens = 0;
         if (has_media) {
             auto bm_deleter = [](mtmd_bitmap* b) { if (b) mtmd_bitmap_free(b); };
             using BitmapPtr = std::unique_ptr<mtmd_bitmap, decltype(bm_deleter)>;
             std::vector<BitmapPtr> bitmaps;
             for (const auto& item : media_items) {
-                BitmapPtr bm(load_bitmap_from_uri(rn_ctx->mtmd_ctx, item.url), bm_deleter);
+                BitmapPtr bm(load_bitmap_from_uri(rn_ctx->mtmd_ctx.get(), item.url), bm_deleter);
                 if (!bm) {
                     result.success = false;
                     result.error_msg = "Failed to load media: " + item.url;
@@ -1170,7 +1162,7 @@ CompletionResult run_chat_completion(
             input_text.add_special   = true;
             input_text.parse_special = true;
             int32_t tok_res = mtmd_tokenize(
-                rn_ctx->mtmd_ctx, chunks, &input_text, bm_ptrs.data(), bm_ptrs.size());
+                rn_ctx->mtmd_ctx.get(), chunks, &input_text, bm_ptrs.data(), bm_ptrs.size());
             if (tok_res != 0) {
                 mtmd_input_chunks_free(chunks);
                 result.success = false;
@@ -1179,8 +1171,11 @@ CompletionResult run_chat_completion(
                 return result;
             }
 
+            n_media_prompt_tokens = mtmd_helper_get_n_tokens(chunks);
             llama_pos new_n_past = 0;
-            const int32_t eval_res = mtmd_eval_chunks_batched(rn_ctx, chunks, true, &new_n_past);
+            std::vector<const mtmd_input_chunk *> all_chunks(mtmd_input_chunks_size(chunks));
+            for (size_t i = 0; i < all_chunks.size(); i++) all_chunks[i] = mtmd_input_chunks_get(chunks, i);
+            const int32_t eval_res = rn_eval_chunks(rn_ctx, all_chunks, &new_n_past);
             mtmd_input_chunks_free(chunks);
             if (eval_res != 0) {
                 result.success = false;
@@ -1202,6 +1197,9 @@ CompletionResult run_chat_completion(
 
         // Run standard completion with the processed prompt
         result = run_completion(rn_ctx, cmpl_options, callback);
+        if (has_media) {
+            result.n_prompt_tokens = static_cast<int>(n_media_prompt_tokens);
+        }
         result.kv_cleared_reason = cleared;
         result.reasoning_budget_active = budget_active;
         // kv_tokens now describes the cache (this prompt and its reply), or is empty.

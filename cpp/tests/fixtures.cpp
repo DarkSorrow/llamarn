@@ -1,10 +1,15 @@
 #include "fixtures.h"
 #include "rn-device.h"
 
+#include "log.h"
+
+#include <cstdio>
+#include <exception>
 #include <fstream>
 #include <map>
 #include <sstream>
 #include <stdexcept>
+#include <unistd.h>
 
 using namespace facebook::react;
 
@@ -47,19 +52,6 @@ std::unique_ptr<rn_llama_context> rn_test_vocab_ctx(const char * vocab, const ch
 
 #ifdef RN_TESTS_WITH_BRIDGE
 
-rn_test_model::~rn_test_model() {
-    if (rn) {
-        if (rn->mtmd_ctx) {
-            mtmd_free(rn->mtmd_ctx);
-            rn->mtmd_ctx = nullptr;
-        }
-        rn_free_batches(rn.get());
-        rn->chat_templates.reset();
-    }
-    rn.reset();
-    init.reset();
-}
-
 std::unique_ptr<rn_test_model> rn_test_load_model(
         int n_ctx, int n_batch, int chunk_size, const std::function<void(rn_common_params &)> & tweak) {
     const char * path = getenv("RN_TEST_MODEL");
@@ -86,18 +78,19 @@ std::unique_ptr<rn_test_model> rn_test_load_model(
     postprocess_cpu_params(params.cpuparams,       nullptr);
     postprocess_cpu_params(params.cpuparams_batch, &params.cpuparams);
 
-    auto m  = std::make_unique<rn_test_model>();
-    m->init = common_init_from_params(params);
-    if (!m->init || !m->init->context()) {
+    auto init = common_init_from_params(params);
+    if (!init || !init->context()) {
         throw std::runtime_error(std::string("failed to load model ") + path);
     }
 
+    auto m = std::make_unique<rn_test_model>();
     m->rn               = std::make_unique<rn_llama_context>();
-    m->rn->model        = m->init->model();
-    m->rn->ctx          = m->init->context();
+    m->rn->model        = init->model();
+    m->rn->ctx          = init->context();
+    m->rn->init_result  = std::move(init);
     m->rn->vocab        = llama_model_get_vocab(m->rn->model);
-    m->rn->model_loaded = true;
     m->rn->calling_core = rn_calling_core(params);
+    rn_set_threads(m->rn->ctx, params.cpuparams.n_threads);
     m->rn->params       = params;
     m->rn->params.chunk_size  = chunk_size;
     m->rn->params.is_cpu_only = false;
@@ -130,17 +123,14 @@ std::unique_ptr<rn_test_model> rn_test_load_vision() {
     mparams.n_threads     = 4;
     mparams.print_timings = false;
     mparams.warmup        = false;
-    m->rn->mtmd_ctx = mtmd_init_from_file(mmproj, m->rn->model, mparams);
+    m->rn->mtmd_ctx.reset(mtmd_init_from_file(mmproj, m->rn->model, mparams));
     if (!m->rn->mtmd_ctx) {
         throw std::runtime_error(std::string("failed to load mmproj ") + mmproj);
     }
-    m->rn->multimodal_loaded = true;
     return m;
 }
 
 #else
-
-rn_test_model::~rn_test_model() = default;
 
 std::unique_ptr<rn_test_model> rn_test_load_model(int, int, int, const std::function<void(rn_common_params &)> &) {
     return nullptr;
@@ -151,3 +141,36 @@ std::unique_ptr<rn_test_model> rn_test_load_vision() {
 }
 
 #endif
+
+std::string rn_test_stderr(const std::function<void()> & run) {
+    FILE * file = tmpfile();
+    if (!file) {
+        throw std::runtime_error("no temporary file");
+    }
+    common_log_flush(common_log_main());
+    fflush(stderr);
+    const int before = dup(STDERR_FILENO);
+    dup2(fileno(file), STDERR_FILENO);
+    std::exception_ptr error;
+    try {
+        run();
+    } catch (...) {
+        error = std::current_exception();
+    }
+    common_log_flush(common_log_main()); // written by a thread of its own
+    fflush(stderr);
+    dup2(before, STDERR_FILENO);
+    close(before);
+
+    std::string text;
+    char buffer[4096];
+    rewind(file);
+    while (const size_t n = fread(buffer, 1, sizeof(buffer), file)) {
+        text.append(buffer, n);
+    }
+    fclose(file);
+    if (error) {
+        std::rethrow_exception(error);
+    }
+    return text;
+}

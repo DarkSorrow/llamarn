@@ -4,9 +4,11 @@
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-function"
 #include "fit.h"
+#include "log.h"
 #pragma GCC diagnostic pop
 #include "ggml-backend.h"
 #include "llama-cpp.h"
+#include "mtmd-helper.h"
 #include "build-info.h"
 
 #include <algorithm>
@@ -51,14 +53,16 @@ int rn_pick_thread_count(const std::vector<int64_t> & capacities, int n_cores) {
         return 1;
     }
     const int64_t fastest = capacities.empty() ? 0 : *std::max_element(capacities.begin(), capacities.end());
-    int n_threads;
+    int n_threads = 4;
     if (fastest > 0) {
         n_threads = static_cast<int>(std::count_if(capacities.begin(), capacities.end(),
             [fastest](int64_t c) { return c * 2 >= fastest; }));
-    } else {
-        n_threads = std::min(4, n_cores < 4 ? n_cores - 1 : n_cores - 2);
     }
-    return std::min(std::clamp(n_threads, 2, 6), n_cores);
+    return std::min(std::clamp(std::min(n_threads, n_cores - 2), 2, 6), n_cores - 1);
+}
+
+void rn_set_threads(llama_context * ctx, int n_threads) {
+    llama_set_n_threads(ctx, std::min(n_threads, 4), n_threads);
 }
 
 static int64_t read_int_file(const std::string & path) {
@@ -216,7 +220,7 @@ std::vector<std::string> rn_pick_gpu_backends(const std::string & gpu_name) {
     // OnePlus 13R): it can give wrong answers without an error. It did on the OnePlus 12R (740), and Qwen3.5 can hit
     // a bug in ggml's scheduler on every Snapdragon, https://github.com/ggml-org/llama.cpp/issues/32994. It can
     // also hang (#30309) and keeps the NPU awake while a model is loaded (#35320).
-    // Check all of it again after a llama.cpp update: scripts/phone_check_browserstack.py.
+    // Check all of it again after a llama.cpp update: perf/run.py.
     const int adreno = gpu_model(gpu_name, "Adreno (TM) ");
     if (adreno >= 830) {
         return { "opencl" };
@@ -502,23 +506,64 @@ rn_phone_notes & rn_notes() {
     return notes;
 }
 
+#if defined(__ANDROID__)
+static constexpr const char * kLogTag = "RNLlamaCpp";
+#endif
+
+bool rn_log_wanted(ggml_log_level level, const char * text, int verbose) {
+    static thread_local bool last = false;
+    if (level == GGML_LOG_LEVEL_CONT) {
+        return last;
+    }
+    const ggml_log_level lowest = verbose <= 0 ? GGML_LOG_LEVEL_WARN : verbose == 1 ? GGML_LOG_LEVEL_INFO : GGML_LOG_LEVEL_DEBUG;
+    // Not a problem: llama.cpp marks the tokens itself. Its own speech code causes this once per recording part.
+    last = level >= lowest && (verbose > 1 || !strstr(text, "embeddings required but some input tokens"));
+    return last;
+}
+
+static std::atomic<int> g_verbose{0};
 static thread_local std::string * t_first_error = nullptr;
 
-rn_error_scope::rn_error_scope() : previous_(t_first_error) {
-    static ggml_log_callback next = nullptr;
-    static void * next_data = nullptr;
+static void write_log(ggml_log_level level, const char * text, void *) {
+    if (level == GGML_LOG_LEVEL_ERROR && t_first_error && t_first_error->empty()) {
+        *t_first_error = text;
+    }
+    if (!rn_log_wanted(level, text, g_verbose)) {
+        return;
+    }
+#if defined(__ANDROID__)
+    // Nobody sees stderr on Android.
+    __android_log_write(level == GGML_LOG_LEVEL_ERROR ? ANDROID_LOG_ERROR :
+                        level == GGML_LOG_LEVEL_WARN  ? ANDROID_LOG_WARN  : ANDROID_LOG_INFO, kLogTag, text);
+#else
+    fputs(text, stderr);
+#endif
+}
+
+// Once: common_fit_params() puts its own function in between while it measures.
+static void install_log() {
     static std::once_flag once;
     std::call_once(once, [] {
-        llama_log_get(&next, &next_data);
-        llama_log_set([](ggml_log_level level, const char * text, void *) {
-            if (level == GGML_LOG_LEVEL_ERROR && t_first_error && t_first_error->empty()) {
-                *t_first_error = text;
-            }
-            if (next) {
-                next(level, text, next_data);
-            }
-        }, nullptr);
+        llama_log_set(write_log, nullptr);
+        mtmd_helper_log_set(write_log, nullptr);
     });
+}
+
+void rn_set_log_verbosity(int verbose) {
+    install_log();
+    g_verbose = verbose;
+    const int level = rn_common_verbosity(verbose);
+    if (common_log_get_verbosity_thold() != level) {
+        common_log_set_verbosity_thold(level);
+    }
+}
+
+int rn_common_verbosity(int verbose) {
+    return verbose <= 0 ? LOG_LEVEL_WARN : verbose == 1 ? LOG_LEVEL_INFO : LOG_LEVEL_DEBUG;
+}
+
+rn_error_scope::rn_error_scope() : previous_(t_first_error) {
+    install_log();
     t_first_error = &text_;
 }
 
@@ -534,15 +579,6 @@ std::string rn_error_scope::reason() const {
 }
 
 #if defined(__ANDROID__)
-static constexpr const char * kLogTag = "RNLlamaCpp";
-
-// Nobody sees stderr on Android, so why a phone's GPU was refused would stay unknown.
-static void log_to_logcat(ggml_log_level level, const char * text, void *) {
-    if (level == GGML_LOG_LEVEL_WARN || level == GGML_LOG_LEVEL_ERROR) {
-        __android_log_write(level == GGML_LOG_LEVEL_ERROR ? ANDROID_LOG_ERROR : ANDROID_LOG_WARN, kLogTag, text);
-    }
-}
-
 // The GPU's name from the system's Vulkan loader, empty when there is no driver. Creating an instance
 // uses no GPU memory, and no ggml backend has to be loaded to ask.
 static std::string read_gpu_name() {
@@ -719,6 +755,7 @@ static void load_android_cpu_backends() {
 
     int best_score = 0;
     void* best_handle = nullptr;
+    const char* best_variant = nullptr;
     backend_init_fn_t best_init = nullptr;
 
     // Score all variants and find the best one
@@ -735,6 +772,7 @@ static void load_android_cpu_backends() {
                     }
                     best_score = score;
                     best_handle = cpu_handle;
+                    best_variant = variant;
                     best_init = reinterpret_cast<backend_init_fn_t>(dlsym(cpu_handle, "ggml_backend_init"));
                 } else {
                     // This variant is not better, close it
@@ -752,6 +790,8 @@ static void load_android_cpu_backends() {
         ggml_backend_reg_t cpu_backend = best_init();
         if (cpu_backend) {
             ggml_backend_register(cpu_backend);
+            // perf/run.py reads this line
+            __android_log_print(ANDROID_LOG_INFO, kLogTag, "CPU library: %s", best_variant);
             // Keep the handle open - it will be cleaned up when the backend is unloaded
         } else {
             dlclose(best_handle);
@@ -760,7 +800,7 @@ static void load_android_cpu_backends() {
 }
 
 void rn_load_android_backends() {
-    llama_log_set(log_to_logcat, nullptr);
+    install_log();
     load_android_gpu_backend();
     load_android_cpu_backends();
 }

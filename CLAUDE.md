@@ -51,11 +51,14 @@ Any new Turbo Module method must be added in **both** the TypeScript spec and th
   - **iOS**: `ios/OnLoad.mm` registers the C++ module with `registerCxxModuleToGlobalModuleMap` using `PureCppImpl::kModuleName` and a factory that returns `std::make_shared<PureCppImpl>(jsInvoker)`.
   - **Android**: Same C++ code; React Native’s codegen and CMake wire the library; the module name is still `RNLlamaCpp`.
 - **Core C++ files** (under `cpp/`):
-  - `PureCppImpl.h` / `PureCppImpl.cpp`: Turbo Module implementation; extends the codegen base spec (e.g. `NativeRNLlamaCppCxxSpec<PureCppImpl>`); implements `initLlama`, `loadLlamaModelInfo`; owns `rn_llama_context` and creates the JSI HostObject for the model.
+  - `PureCppImpl.h` / `PureCppImpl.cpp`: Turbo Module implementation; extends the codegen base spec (e.g. `NativeRNLlamaCppCxxSpec<PureCppImpl>`); implements `initLlama`, `loadLlamaModelInfo` and creates the JSI HostObject for each model.
   - `LlamaCppModel.h` / `LlamaCppModel.cpp`: JSI HostObject that exposes completion, tokenize, detokenize, embedding, etc., and parses options/results (uses llama.cpp common code where applicable).
   - `rn-llama.h`: Declares `rn_llama_context`, `rn_common_params`, and our completion entry points (`run_completion`, `run_chat_completion`); includes llama.cpp and common headers behind pragmas to silence unused-function warnings.
   - `rn-utils.h` (and related): `CompletionOptions`, `CompletionResult`, and helpers; JSON via `nlohmann/json`; must stay compatible with `common/sampling.h`, `chat.h`, etc.
   - `rn-completion.cpp`: Implements the completion logic that uses `rn_llama_context` and llama.cpp APIs.
+  - `rn-transcribe.h` / `rn-transcribe.cpp`: Speech to text (`run_transcription`).
+  - `rn-async.h`: `rn_run_async`, the one way to run work in the background and settle a Promise on the JS thread.
+  - `tests/`: Native tests. `test-js-*.cpp` run the real module from JavaScript, with Hermes, on a Mac.
   - `SystemUtils.h` / `SystemUtils.cpp`: Platform utilities (e.g. optimal GPU layers, model info).
   - `build-info.cpp`: Build/version info used by the native module.
 
@@ -96,9 +99,9 @@ Turbo Native Modules can expose **type-safe event emitters** (e.g. `EventEmitter
 
 - **Ownership and lifetime**:
   - Prefer `std::unique_ptr` / `std::shared_ptr`; avoid raw `new`/`delete` for our types.
-  - `rn_llama_context` is owned by the Turbo Module (e.g. inside `PureCppImpl`); the HostObject holds a non-owning pointer. Ensure release paths (e.g. `release()`) clear references and free resources in a well-defined order.
+  - Each `LlamaCppModel` (the HostObject) owns its `rn_llama_context` with a `shared_ptr`; work in the background holds a copy, so the memory goes when the last user is done. `PureCppImpl` only keeps weak references, to stop running work when the app reloads. The members of `rn_llama_context` free themselves in reverse order: keep `init_result` first.
 - **Thread safety**: Use `std::mutex` (or equivalent) when touching shared state (e.g. `rn_ctx_`, completion flags). Prefer running heavy work (e.g. inference) on a background path and invoking JS callbacks via `CallInvoker` so the JS thread is not blocked.
-- **Async work**: Use `jsInvoker_->invokeAsync(...)` (or the pattern used in the repo) for callbacks into JS; do not call into JSI from arbitrary threads without dispatching to the JS runtime.
+- **Async work**: Use `rn_run_async` (`cpp/rn-async.h`) for methods that return a Promise and `jsInvoker_->invokeAsync(...)` for callbacks into JS; do not call into JSI from arbitrary threads without dispatching to the JS runtime.
 - **Errors**: Use the existing error conventions (e.g. `rn_error_type`, throwing or returning errors in a way the JS layer can interpret); keep behavior consistent with the current API (e.g. Promise rejections or returned error objects).
 - **Headers**: Include only what you need; for llama.cpp and common, use the same `#pragma GCC diagnostic` approach as in `rn-llama.h` / `rn-utils.h` to avoid pulling in unused or noisy symbols. Do not introduce new global macros that conflict with llama.cpp or React Native.
 - **Library boundary discipline**: Keep the native layer focused on model lifecycle, tokenization, inference, and low-level runtime operations. Treat chat array composition, long-lived conversation state, and app UX policy as app-layer concerns unless there is a clear native performance reason.
@@ -154,9 +157,10 @@ Skills or docs that mention “Metal” or “Apple GPU” should state that our
 ### Where we build and where we test
 
 - **Releases are built on GitHub only**: the Android libraries on a Linux runner, the iOS framework on a macOS runner (`.github/workflows/ci.yml`). What the CI builds is what apps get.
-- **The development machine is a Mac.** It is for writing code and testing: native tests, the example app in the iOS simulator and the Android emulator (both on the CPU, their GPU is not usable), and real phones when available (USB, or BrowserStack with `scripts/phone_check_browserstack.py`).
+- **The development machine is a Mac.** It is for writing code and testing: native tests, the example app in the iOS simulator and the Android emulator (both on the CPU, their GPU is not usable), and real phones when available (USB, or BrowserStack or Firebase Test Lab with `perf/run.py`).
 - **A local Android build is not the release.** The CI uses other compilers and tools (Linux), so say so when reporting a test. The Hexagon SDK (Snapdragon NPU) exists for Intel Linux only, so a Mac cannot build or test it.
 - **A change to the build scripts has to hold on both.** With `--hexagon` the same CMake run also builds `libllama.so` and `libggml*.so`, so compiler flags added for Hexagon reach every phone. `scripts/check_android_symbols.sh` stops the CI when a library needs a processor, a C++ runtime or an Android version that some phones do not have.
+- **Phones are the only target: iOS and Android.** A Mac, its GPU included, is not. The Mac is only where the tests run: do not tune for it, do not add code to the library for it, and do not use its numbers to decide or to report anything about phones.
 - **The goal** is a fast and efficient library that other apps use. Test here whatever can be tested here, and name what only the CI build or a real phone can show.
 
 ### Scripts

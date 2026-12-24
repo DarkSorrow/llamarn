@@ -76,7 +76,7 @@ export interface LlamaModelParams {
   n_ctx?: number;             // context size (default: 2048)
   n_batch?: number;           // batch size (default: 512)
   n_ubatch?: number;          // micro batch size for prompt processing
-  n_threads?: number;         // number of threads (default: the fast cores, 2 to 6)
+  n_threads?: number;         // number of threads (default: the fast cores, 2 to 6, with two cores left free)
   n_keep?: number;            // number of tokens to keep from initial promp
 
   // GPU acceleration parameters
@@ -110,7 +110,7 @@ export interface LlamaModelParams {
   // Additional options
   chat_template?: string;     // override chat template
   use_jinja?: boolean;        // use Jinja template parser
-  verbose?: number;           // verbosity level (0 = silent, 1 = info, 2+ = debug)
+  verbose?: number;           // 0 = warnings and errors only (default), 1 = info, 2 = everything
 
   // Thinking and reasoning options
   reasoning_budget?: number;  // Omitted or 0 turns thinking off. -1 is unlimited. >0 is the sampler cap. A completion cannot turn thinking on.
@@ -303,7 +303,10 @@ export interface TranscriptSegment {
 
 export interface TranscriptResult {
   text: string;
-  segments?: TranscriptSegment[];
+  /** One per part of the recording. Long recordings are cut where the speaker pauses, about every 30 s. */
+  segments: TranscriptSegment[];
+  /** true when stopCompletion() ended it early. text and segments then hold what was done until then. */
+  stopped: boolean;
 }
 
 export interface DetectedObject {
@@ -391,8 +394,19 @@ export interface LlamaContextMethods {
 
   embedImage(imagePath: string, options?: { normalize?: boolean }): Promise<ImageEmbedResult>;
 
-  // Needs capabilities: ['audio-transcribe']. options.language is not read yet. Output cap: 2048 tokens.
-  transcribeAudio(audioPath: string, options?: { language?: string }): Promise<TranscriptResult>;
+  /**
+   * Speech to text. Needs a speech model, its `mmproj` file and capabilities: ['audio-transcribe'].
+   * See "Speech to text" in docs/CONFIGURATION.md.
+   *
+   * @param audioPath WAV, MP3 or FLAC. 16 kHz mono is what the models use.
+   * @param options.language 'fr' or 'fr-FR'. Left out: the model finds out. Rejects for one the model does not know.
+   * @param onSegment Called with each part as soon as it is ready.
+   */
+  transcribeAudio(
+    audioPath: string,
+    options?: { language?: string },
+    onSegment?: (segment: TranscriptSegment) => void,
+  ): Promise<TranscriptResult>;
 
   // Needs capabilities: ['vision-reasoning']. raw_text is the unparsed reply. Output cap: 2048 tokens.
   visionReasoning(imagePath: string, options?: { prompt?: string }): Promise<{ raw_text: string }>;

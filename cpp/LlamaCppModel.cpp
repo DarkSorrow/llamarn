@@ -1,192 +1,120 @@
 #include "LlamaCppModel.h"
-#include <jsi/jsi.h>
+
 #include <algorithm>
-#include <cmath>
-#include <cstdlib>
-#include <ctime>
 #include <chrono>
-#include <thread>
-#include <fstream>
-#include <iostream>
-#include <random>
-#include <sstream>
+#include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
-#include <mutex>
-#include <condition_variable>
-#include <memory>
 
-// Include rn-completion integration
-#include "rn-utils.h"
-#include "rn-llama.h"
+#include "SystemUtils.h"
+#include "rn-async.h"
 #include "rn-device.h"
 #include "rn-multimodal.h"
-
-// Include llama.cpp headers
-#include "llama.h"
-#include "chat.h"
-#include "common.h"
-#include "json-schema-to-grammar.h"
-#include "sampling.h"
-
-// System utilities
-#include "SystemUtils.h"
-
-// Remove the global 'using namespace' to avoid namespace conflicts
-// using namespace facebook::react;
+#include "rn-transcribe.h"
 
 namespace facebook::react {
 
 // Streaming payload: { token, content?, reasoning_content? }. token is the raw text and is
 // always present. content / reasoning_content are the chat parser deltas and are set only
 // when non-empty (chat calls only).
-static jsi::Object streamChunkToJsi(jsi::Runtime& rt, const std::string& text,
-                                    const std::string& content, const std::string& reasoning) {
+static jsi::Object streamChunkToJsi(jsi::Runtime& rt, const rn_stream_chunk& chunk) {
   jsi::Object data(rt);
-  data.setProperty(rt, "token", jsi::String::createFromUtf8(rt, text));
-  if (!content.empty()) {
-    data.setProperty(rt, "content", jsi::String::createFromUtf8(rt, content));
+  data.setProperty(rt, "token", jsi::String::createFromUtf8(rt, chunk.text));
+  if (!chunk.content.empty()) {
+    data.setProperty(rt, "content", jsi::String::createFromUtf8(rt, chunk.content));
   }
-  if (!reasoning.empty()) {
-    data.setProperty(rt, "reasoning_content", jsi::String::createFromUtf8(rt, reasoning));
+  if (!chunk.reasoning_content.empty()) {
+    data.setProperty(rt, "reasoning_content", jsi::String::createFromUtf8(rt, chunk.reasoning_content));
   }
   return data;
 }
 
-// ── CC-P2: Canonical lock hierarchy ──────────────────────────────────────────
-//
-// Three mutexes are used in LlamaCppModel. They MUST always be acquired in the
-// order listed below. Never acquire a lower-ranked mutex while holding a
-// higher-ranked one in the reverse order.
-//
-//   1. inference_mutex_       (rank 1 — outermost)
-//   2. predicting_cv_mutex_   (rank 2 — brief, only to set/clear is_predicting_)
-//   3. rn_ctx_->mutex         (rank 3 — innermost, only inside release())
-//
-// IMPORTANT INVARIANT in release():
-//   predicting_cv_mutex_ is acquired for wait_for() and then RELEASED (end of
-//   its {} block) BEFORE inference_mutex_ is acquired. The two mutexes are
-//   therefore never held simultaneously in release(). Do not restructure
-//   release() in a way that holds both at the same time — that would create a
-//   deadlock with the inference path (which holds inference_mutex_ and then
-//   briefly acquires predicting_cv_mutex_ inside completion()).
-//
-// ─────────────────────────────────────────────────────────────────────────────
-
-LlamaCppModel::LlamaCppModel(rn_llama_context* rn_ctx, std::shared_ptr<CallInvoker> jsInvoker)
-    : rn_ctx_(rn_ctx), should_stop_completion_(false), is_predicting_(false), jsInvoker_(jsInvoker) {
+static jsi::Value resolvedPromise(jsi::Runtime& rt, const jsi::Value& value) {
+  auto promise = rt.global().getPropertyAsObject(rt, "Promise");
+  return promise.getPropertyAsFunction(rt, "resolve").callWithThis(rt, promise, value);
 }
 
-LlamaCppModel::~LlamaCppModel() {
-  // Note: We don't automatically release resources here
-  // as the user should call release() explicitly
+// ── Threads ─────────────────────────────────────────────────────────────────
+//
+// JS thread:   every method below starts here, and only here is model_ read or changed.
+// Job threads: use the model through withModel(), which lets one job in at a time.
+//
+// release() takes model_ away on the JS thread and destroys it on a job thread, after the running
+// job has stopped. Jobs that were still waiting then find no model and reject.
+
+LlamaCppModel::LlamaCppModel(std::shared_ptr<rn_llama_context> model, std::shared_ptr<CallInvoker> jsInvoker)
+    : model_(std::move(model)), shared_model_(model_), jsInvoker_(std::move(jsInvoker)) {
 }
 
-void LlamaCppModel::release() {
-  // Signal inference to stop — abort_callback makes llama_decode exit on its next iteration
-  should_stop_completion_ = true;
-  if (rn_ctx_) {
-    rn_ctx_->abort_generation = true;
+void LlamaCppModel::cancel() {
+  is_released_ = true;
+  if (const auto model = shared_model_.lock()) {
+    model->abort_generation = true;
   }
+}
 
-  // Wait for inference to finish using a condition variable.
-  // With abort_callback set, this typically resolves within one token decode latency.
-  {
-    std::unique_lock<std::mutex> lock(predicting_cv_mutex_);
-    predicting_cv_.wait_for(lock, std::chrono::milliseconds(500),
-                            [this] { return !is_predicting_.load(); });
+rn_llama_context& LlamaCppModel::loadedModel() const {
+  if (!model_) {
+    throw std::runtime_error("Model not loaded");
   }
+  return *model_;
+}
 
-  // MS-P1 FIX: Acquire inference_mutex_ before touching rn_ctx_ so that release()
-  // cannot null rn_ctx_ while a background thread holds inference_mutex_ and is
-  // inside completion(). The wait_for above is a fast path (avoids holding the mutex
-  // for the full inference duration), but the mutex is the definitive safety net.
-  // Lock order: inference_mutex_ > rn_ctx_->mutex (consistent with all call sites).
-  std::lock_guard<std::mutex> inf_lock(inference_mutex_);
-
-  // Clean up our resources with proper mutex protection
-  // NOTE: We do NOT manually free the context or model here because they are owned
-  // by common_init_result_ptr in PureCppImpl. Manual freeing would cause a double-free
-  // crash when init_result_ is destroyed. Instead, we just clear the cache and reset
-  // pointers - the actual freeing will be handled by init_result_'s destructor.
-  if (rn_ctx_) {
-    std::lock_guard<std::mutex> lock(rn_ctx_->mutex);
-
-    rn_free_batches(rn_ctx_);
-
-    // Clear KV cache before context is freed (following server.cpp pattern)
-    // This is safe even if context will be freed later by init_result_
-    if (rn_ctx_->ctx) {
-      try {
-        llama_memory_clear(llama_get_memory(rn_ctx_->ctx), true);
-        rn_ctx_->forget_kv();
-      } catch (...) {
-        // Ignore errors during cache clearing
-      }
-      
-      // DO NOT call llama_free() here - init_result_ owns the context
-      rn_ctx_->ctx = nullptr;
-    }
-
-    // DO NOT call llama_model_free() here - init_result_ owns the model
-    rn_ctx_->model = nullptr;
-
-    // Clean up additional resources
-    rn_ctx_->vocab = nullptr; // This is owned by the model, so just null it
-    rn_ctx_->chat_templates.reset(); // Clean up chat templates
-    rn_ctx_->lora_adapters.clear(); // Clear LoRA adapters
-
-    // Free multimodal projection model if loaded
-    if (rn_ctx_->mtmd_ctx) {
-      mtmd_free(rn_ctx_->mtmd_ctx);
-      rn_ctx_->mtmd_ctx = nullptr;
-      rn_ctx_->multimodal_loaded = false;
-    }
-
-    // Reset state flags
-    rn_ctx_->model_loaded = false;
-
-    // MS-P1 FIX: Set is_released_ = true BEFORE nulling rn_ctx_ so that any background
-    // thread checking is_released_ inside inference_mutex_ sees the flag set before the
-    // pointer disappears. This is defense-in-depth on top of the inference_mutex_ guard.
-    is_released_ = true;
-
-    // Note: rn_ctx_ itself is owned by the module, so we don't delete it here
-    rn_ctx_ = nullptr;
+template <typename Work>
+auto LlamaCppModel::withModel(uint32_t n_stops, Work&& work) {
+  std::lock_guard<std::mutex> lock(inference_mutex_);
+  const auto model = shared_model_.lock();
+  if (!model || is_released_) {
+    throw std::runtime_error("model released");
   }
+  // Clear the flag of an earlier stop, then look again: a stop or release since this job was asked for
+  // must hold, also when it came before the job got here.
+  model->abort_generation = false;
+  if (is_released_ || n_stops_ != n_stops) {
+    model->abort_generation = true;
+  }
+  auto result = work(*model);
+  if (is_released_) {
+    throw std::runtime_error("model released");
+  }
+  return result;
+}
 
-  // Reset our internal state
-  should_stop_completion_ = false;
-  is_predicting_ = false;
+template <typename Work, typename ToJs>
+jsi::Value LlamaCppModel::runWithModel(jsi::Runtime& rt, Work&& work, ToJs&& toJs) {
+  return rn_run_async(
+      rt, jsInvoker_,
+      [self = shared_from_this(), n_stops = n_stops_.load(), work = std::forward<Work>(work)]() mutable {
+        return self->withModel(n_stops, work);
+      },
+      std::forward<ToJs>(toJs));
+}
+
+jsi::Value LlamaCppModel::releaseJsi(jsi::Runtime& rt, const jsi::Value*, size_t) {
+  cancel();
+  return rn_run_async(
+      rt, jsInvoker_,
+      [self = shared_from_this(), model = std::move(model_)]() mutable {
+        std::lock_guard<std::mutex> lock(self->inference_mutex_);
+        model.reset();
+        return true;
+      },
+      [](jsi::Runtime&, bool) { return jsi::Value::undefined(); });
 }
 
 int32_t LlamaCppModel::getVocabSize() const {
-  if (!rn_ctx_ || !rn_ctx_->model) {
-    throw std::runtime_error("Model not loaded");
-  }
-
-  return llama_vocab_n_tokens(rn_ctx_->vocab);
+  return llama_vocab_n_tokens(loadedModel().vocab);
 }
 
 int32_t LlamaCppModel::getContextSize() const {
-  if (!rn_ctx_ || !rn_ctx_->ctx) {
-    throw std::runtime_error("Context not initialized");
-  }
-
-  return llama_n_ctx(rn_ctx_->ctx);
+  return static_cast<int32_t>(llama_n_ctx(loadedModel().ctx));
 }
 
-bool LlamaCppModel::shouldStopCompletion() const {
-  return should_stop_completion_;
-}
-
-void LlamaCppModel::setShouldStopCompletion(bool value) {
-  should_stop_completion_ = value;
-  if (value && rn_ctx_) {
-    // Signal the abort_callback — llama_decode will exit on its next graph eval
-    rn_ctx_->abort_generation = true;
-  }
+int32_t LlamaCppModel::getEmbeddingSize() const {
+  return llama_model_n_embd(loadedModel().model);
 }
 
 // Parse the CompletionOptions from a JS object
@@ -320,79 +248,28 @@ CompletionOptions LlamaCppModel::parseCompletionOptions(jsi::Runtime& rt, const 
   return options;
 }
 
-// Modify the completion function to use this helper
-CompletionResult LlamaCppModel::completion(const CompletionOptions& options, std::function<void(jsi::Runtime&, const rn_stream_chunk&)> partialCallback, jsi::Runtime* runtime) {
-  if (!rn_ctx_ || !rn_ctx_->model || !rn_ctx_->ctx) {
+// Runs on whichever thread holds the model. A failure is part of the result, not an exception.
+static CompletionResult runCompletion(rn_llama_context& model, const CompletionOptions& options,
+                                      const std::function<void(const rn_stream_chunk&)>& onChunk) {
+  const auto callback = [&](const rn_stream_chunk& chunk, bool is_done) {
+    if (model.abort_generation) {
+      return false;
+    }
+    if (onChunk && !is_done) {
+      onChunk(chunk);
+    }
+    return !model.abort_generation.load();
+  };
+  try {
+    return options.messages.empty() ? run_completion(&model, options, callback)
+                                    : run_chat_completion(&model, options, callback);
+  } catch (const std::exception& e) {
     CompletionResult result;
-    result.content = "";
-    result.success = false;
-    result.error_msg = "Model or context not initialized";
-    result.error_type = RN_ERROR_MODEL_LOAD;
+    result.success    = false;
+    result.error_msg  = std::string("Completion failed: ") + e.what();
+    result.error_type = RN_ERROR_INFERENCE;
     return result;
   }
-
-  // KV cache management is handled inside run_completion() based on promptId.
-  // Sampling overrides are applied per-request inside run_completion() on a LOCAL
-  // copy of the sampling params — rn_ctx_->params is never mutated here.
-
-  // Check for a partial callback
-  auto callback_adapter = [&partialCallback, runtime, this](const rn_stream_chunk& chunk, bool is_done) -> bool {
-    // Check for stop condition first
-    if (should_stop_completion_) {
-      return false; // Signal to stop completion
-    }
-    
-    if (partialCallback && runtime && !is_done) {
-      partialCallback(*runtime, chunk);
-    }
-    
-    // Return true to continue, false to stop
-    return !should_stop_completion_;
-  };
-
-  // Run the completion based on whether we have messages or prompt
-  CompletionResult result;
-
-  try {
-    // Reset stop signals BEFORE setting is_predicting, so any concurrent release()
-    // that fires after this point will set abort_generation=true and be respected.
-    should_stop_completion_ = false;
-    if (rn_ctx_) {
-      rn_ctx_->abort_generation = false;
-    }
-
-    // Set the predicting flag
-    {
-      std::lock_guard<std::mutex> cv_lock(predicting_cv_mutex_);
-      is_predicting_ = true;
-    }
-
-    if (!options.messages.empty()) {
-      // Chat completion (with messages)
-      result = run_chat_completion(rn_ctx_, options, callback_adapter);
-    } else {
-      // Regular completion (with prompt)
-      result = run_completion(rn_ctx_, options, callback_adapter);
-    }
-
-    // Notify release() (or any waiter) that inference is done
-    {
-      std::lock_guard<std::mutex> cv_lock(predicting_cv_mutex_);
-      is_predicting_ = false;
-    }
-    predicting_cv_.notify_all();
-  } catch (const std::exception& e) {
-    {
-      std::lock_guard<std::mutex> cv_lock(predicting_cv_mutex_);
-      is_predicting_ = false;
-    }
-    predicting_cv_.notify_all();
-    result.success = false;
-    result.error_msg = std::string("Completion failed: ") + e.what();
-    result.error_type = RN_ERROR_INFERENCE;
-  }
-
-  return result;
 }
 
 // Helper to convert from the rn-utils CompletionResult to a JSI object
@@ -416,11 +293,20 @@ jsi::Object LlamaCppModel::completionResultToJsi(jsi::Runtime& rt, const Complet
         jsonToJsi(rt, result.chat_response["choices"][0]["message"]["tool_calls"]));
     }
 
+    // The answer again, where a plain completion has it. Empty next to a tool call.
+    const json& message = result.chat_response.at("choices").at(0).at("message");
+    const std::string text = message.contains("content") && message["content"].is_string()
+        ? message["content"].get<std::string>() : "";
+    chatResponse.setProperty(rt, "text", jsi::String::createFromUtf8(rt, text));
+    chatResponse.setProperty(rt, "tokens_predicted", jsi::Value(result.n_predicted_tokens));
     return chatResponse;
   }
 
   // Standard completion result
+  // `text` and `tokens_predicted` are the documented names. The others stay for apps that use them.
+  jsResult.setProperty(rt, "text", jsi::String::createFromUtf8(rt, result.content));
   jsResult.setProperty(rt, "content", jsi::String::createFromUtf8(rt, result.content));
+  jsResult.setProperty(rt, "tokens_predicted", jsi::Value(result.n_predicted_tokens));
   {
     jsi::Object timingsObj(rt);
     timingsObj.setProperty(rt, "predicted_n",  jsi::Value(static_cast<double>(result.timings.predicted_n)));
@@ -526,242 +412,119 @@ json LlamaCppModel::jsiValueToJson(jsi::Runtime& rt, const jsi::Value& val) {
     return nullptr;
 }
 
-// JSI method for completions (synchronous - kept for compatibility)
+// The synchronous completion, kept for compatibility. Blocks the JS thread.
 jsi::Value LlamaCppModel::completionJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
   if (count < 1 || !args[0].isObject()) {
     throw jsi::JSError(rt, "completion requires an options object");
   }
 
-  // Create partial callback function for token streaming
-  std::function<void(jsi::Runtime&, const rn_stream_chunk&)> partialCallback = nullptr;
-
-  if (count > 1 && args[1].isObject() && args[1].getObject(rt).isFunction(rt)) {
-    auto callbackFn = std::make_shared<jsi::Function>(args[1].getObject(rt).getFunction(rt));
-    partialCallback = [callbackFn](jsi::Runtime& rt, const rn_stream_chunk& chunk) {
-      callbackFn->call(rt, streamChunkToJsi(rt, chunk.text, chunk.content, chunk.reasoning_content));
-    };
-  }
-
   try {
-    // Parse options from JSI object
     CompletionOptions options = parseCompletionOptions(rt, args[0].getObject(rt));
 
-    // Set streaming flag based on callback presence
-    options.stream = (partialCallback != nullptr);
-
-    // CC-P1 FIX: Acquire inference_mutex_ before calling completion() so that
-    // completionJsi (sync path) cannot race with completionAsyncJsi (async path)
-    // on kv_tokens / last_prompt_id inside run_chat_completion().
-    // Lock order: inference_mutex_ > rn_ctx_->mutex (consistent with all call sites).
-    CompletionResult result;
-    {
-      std::lock_guard<std::mutex> inf_lock(inference_mutex_);
-      result = completion(options, partialCallback, &rt);
+    std::function<void(const rn_stream_chunk&)> onChunk;
+    if (count > 1 && args[1].isObject() && args[1].getObject(rt).isFunction(rt)) {
+      auto callback = std::make_shared<jsi::Function>(args[1].getObject(rt).getFunction(rt));
+      onChunk = [callback, &rt](const rn_stream_chunk& chunk) { callback->call(rt, streamChunkToJsi(rt, chunk)); };
     }
+    options.stream = (onChunk != nullptr);
 
-    // Convert the result to a JSI object using our helper
-    return completionResultToJsi(rt, result);
+    return completionResultToJsi(rt, withModel(n_stops_, [&](rn_llama_context& model) {
+      return runCompletion(model, options, onChunk);
+    }));
+  } catch (const jsi::JSError&) {
+    throw;
   } catch (const std::exception& e) {
     throw jsi::JSError(rt, e.what());
   }
 }
 
-// JSI method for async completions (recommended approach)
+namespace {
+
+// Hands streamed text to JS in batches, at most every 33 ms. One call per token would queue up faster
+// than JS can take them when the model thinks at hundreds of tokens per second, and the growing queue
+// gets an app stopped for memory on iOS.
+class ChunkStream {
+ public:
+  explicit ChunkStream(AsyncCallback<> callback) : callback_(std::move(callback)) {}
+
+  void add(const rn_stream_chunk& chunk) {
+    batch_.text              += chunk.text;
+    batch_.content           += chunk.content;
+    batch_.reasoning_content += chunk.reasoning_content;
+    const auto now = std::chrono::steady_clock::now();
+    // While JS still has 3 batches waiting, keep collecting.
+    if (now - last_flush_ >= std::chrono::milliseconds(33) && *n_waiting_ < 3) {
+      last_flush_ = now;
+      flush();
+    }
+  }
+
+  void flush() {
+    if (batch_.text.empty() && batch_.content.empty() && batch_.reasoning_content.empty()) {
+      return;
+    }
+    ++*n_waiting_;
+    callback_.call([batch = std::exchange(batch_, {}), n_waiting = n_waiting_](jsi::Runtime& rt, jsi::Function& fn) {
+      --*n_waiting;
+      try {
+        fn.call(rt, streamChunkToJsi(rt, batch));
+      } catch (const std::exception&) {
+        // An error in the app's callback does not end the reply.
+      }
+    });
+  }
+
+ private:
+  AsyncCallback<>                       callback_;
+  rn_stream_chunk                       batch_;
+  std::chrono::steady_clock::time_point last_flush_ = std::chrono::steady_clock::now();
+  std::shared_ptr<std::atomic<int>>     n_waiting_  = std::make_shared<std::atomic<int>>(0);
+};
+
+} // namespace
+
 jsi::Value LlamaCppModel::completionAsyncJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
   if (count < 1 || !args[0].isObject()) {
     throw jsi::JSError(rt, "completion requires an options object");
   }
 
-  if (!jsInvoker_) {
-    // Fallback to synchronous if no CallInvoker available
-    return completionJsi(rt, args, count);
-  }
-
-  // Parse options and callback on the current thread
   CompletionOptions options;
-  std::shared_ptr<jsi::Function> callbackFn = nullptr;
-  
+  std::shared_ptr<ChunkStream> stream;
   try {
     options = parseCompletionOptions(rt, args[0].getObject(rt));
-    
     if (count > 1 && args[1].isObject() && args[1].getObject(rt).isFunction(rt)) {
-      callbackFn = std::make_shared<jsi::Function>(args[1].getObject(rt).getFunction(rt));
+      stream = std::make_shared<ChunkStream>(AsyncCallback<>(rt, args[1].getObject(rt).getFunction(rt), jsInvoker_));
       options.stream = true;
     }
+  } catch (const jsi::JSError&) {
+    throw;
   } catch (const std::exception& e) {
     throw jsi::JSError(rt, e.what());
   }
 
-  // Create Promise constructor
-  auto Promise = rt.global().getPropertyAsFunction(rt, "Promise");
-  
-  auto executor = jsi::Function::createFromHostFunction(
-    rt,
-    jsi::PropNameID::forAscii(rt, "executor"),
-    2,
-    [this, options, callbackFn](jsi::Runtime& runtime, const jsi::Value& thisValue, const jsi::Value* args, size_t count) -> jsi::Value {
-      
-      auto resolve = std::make_shared<jsi::Function>(args[0].asObject(runtime).asFunction(runtime));
-      auto reject = std::make_shared<jsi::Function>(args[1].asObject(runtime).asFunction(runtime));
-      
-      // Create shared references to runtime and invoker for thread safety
-      auto runtimePtr = &runtime;
-      auto invoker = jsInvoker_;
-      auto selfPtr = shared_from_this(); // This requires LlamaCppModel to inherit from std::enable_shared_from_this
-      
-      // Launch background thread for completion
-      std::thread([selfPtr, options, callbackFn, resolve, reject, runtimePtr, invoker]() {
-        // Change 2: guard against model being released before the thread even starts.
-        if (selfPtr->is_released_.load()) {
-          try { invoker->invokeAsync([reject, runtimePtr]() {
-            try { reject->call(*runtimePtr, jsi::String::createFromUtf8(*runtimePtr,
-                "model was released before completion started")); } catch (...) {}
-          }); } catch (...) {}
-          return;
+  return runWithModel(
+      rt,
+      [options = std::move(options), stream](rn_llama_context& model) {
+        std::function<void(const rn_stream_chunk&)> onChunk;
+        if (stream) {
+          onChunk = [&](const rn_stream_chunk& chunk) { stream->add(chunk); };
         }
-
-        try {
-          // Change 1: batch streaming tokens to avoid flooding the JS event queue.
-          // In thinking mode a model can emit 500–5000 thinking tokens; one invokeAsync
-          // per token accumulates closures faster than the JS event loop drains them,
-          // which on real devices (where the model occupies GPU memory) triggers an iOS
-          // Jetsam memory-pressure kill with no crash report.
-          //
-          // flushPtr is a shared_ptr<function> so both the partialCallback lambda and the
-          // post-completion drain call can reach the same instance without capturing a local
-          // by reference (which would dangle once the if-block ends).
-          std::function<void(jsi::Runtime&, const rn_stream_chunk&)> partialCallback = nullptr;
-          // flush(force): force skips the back-pressure hold. The drain after completion
-          // passes true so the tail of the stream (and the last parser deltas) is never dropped.
-          auto flushPtr = std::make_shared<std::function<void(bool)>>();
-
-          if (callbackFn && invoker) {
-            // text, content and reasoning_content accumulate separately between flushes.
-            auto tokenBatch   = std::make_shared<rn_stream_chunk>();
-            // pendingCount: back-pressure gauge for in-flight invokeAsync closures.
-            // shared_ptr<atomic> so the JS-thread lambda can decrement after it fires.
-            // memory_order_relaxed is correct: saturation gauge with no dependent memory.
-            auto pendingCount = std::make_shared<std::atomic<int>>(0);
-            auto lastFlush    = std::make_shared<std::chrono::steady_clock::time_point>(
-                std::chrono::steady_clock::now());
-
-            *flushPtr = [callbackFn, invoker, runtimePtr, tokenBatch, selfPtr,
-                         pendingCount](bool force) {
-              if (tokenBatch->text.empty() && tokenBatch->content.empty() &&
-                  tokenBatch->reasoning_content.empty()) return;
-              // Back-pressure: if ≥3 invokeAsync closures are already queued on the JS
-              // thread, hold. Tokens accumulate in tokenBatch; next 33ms tick picks them up.
-              if (!force && pendingCount->load(std::memory_order_relaxed) >= 3) return;
-              pendingCount->fetch_add(1, std::memory_order_relaxed);
-              auto batch = std::make_shared<rn_stream_chunk>(std::move(*tokenBatch));
-              *tokenBatch = rn_stream_chunk{};
-              try {
-                invoker->invokeAsync([callbackFn, batch, runtimePtr, selfPtr,
-                                      pendingCount]() {
-                  pendingCount->fetch_sub(1, std::memory_order_relaxed);
-                  if (selfPtr->is_released_.load()) return;
-                  try {
-                    callbackFn->call(*runtimePtr, streamChunkToJsi(*runtimePtr, batch->text,
-                        batch->content, batch->reasoning_content));
-                  } catch (...) {}
-                });
-              } catch (...) {
-                // invokeAsync threw — undo so back-pressure does not permanently stall.
-                pendingCount->fetch_sub(1, std::memory_order_relaxed);
-              }
-            };
-
-            // Time-based flush: dispatch to JS at ~30fps regardless of token throughput.
-            // - Slow models (5 tok/s): 200ms >> 33ms → every token dispatched immediately.
-            // - Fast models (50 tok/s): ~1-2 tokens per flush → smooth display.
-            // - Thinking mode (200 tok/s): ~6-7 tokens per flush → 30 invokeAsync/s, Jetsam-safe.
-            partialCallback = [flushPtr, tokenBatch, lastFlush](jsi::Runtime&,
-                                                                 const rn_stream_chunk& chunk) {
-              tokenBatch->text              += chunk.text;
-              tokenBatch->content           += chunk.content;
-              tokenBatch->reasoning_content += chunk.reasoning_content;
-              auto now = std::chrono::steady_clock::now();
-              if (now - *lastFlush >= std::chrono::milliseconds(33)) {
-                *lastFlush = now;
-                (*flushPtr)(false);
-              }
-            };
-          }
-
-          // Change 3: serialize with multimodal functions via inference_mutex_.
-          // completionAsyncJsi previously only held rn_ctx_->mutex (acquired inside
-          // completion()), while runOnFrameJsi / embedImageJsi use inference_mutex_.
-          // These are independent locks, so concurrent text + multimodal inference would
-          // both touch rn_ctx_->ctx simultaneously — a data race on the llama context.
-          CompletionResult result;
-          {
-            std::lock_guard<std::mutex> inf_lock(selfPtr->inference_mutex_);
-            // Change 2: re-check after potentially waiting on the mutex.
-            if (selfPtr->is_released_.load()) {
-              try { invoker->invokeAsync([reject, runtimePtr]() {
-                try { reject->call(*runtimePtr, jsi::String::createFromUtf8(*runtimePtr,
-                    "model released during wait")); } catch (...) {}
-              }); } catch (...) {}
-              return;
-            }
-            result = selfPtr->completion(options, partialCallback, runtimePtr);
-          }
-
-          // Drain any tokens buffered since the last 33ms flush tick.
-          if (flushPtr && *flushPtr) {
-            (*flushPtr)(true);
-          }
-
-          // Schedule success callback on JS thread.
-          invoker->invokeAsync([selfPtr, resolve, reject, result, runtimePtr]() {
-            if (selfPtr->is_released_.load()) {
-              // Model was released while this lambda was queued — reject so the
-              // awaiting Promise settles and the JS state machine can continue.
-              try { reject->call(*runtimePtr,
-                  jsi::String::createFromUtf8(*runtimePtr, "model released")); } catch (...) {}
-              return;
-            }
-            try {
-              jsi::Object jsResult = selfPtr->completionResultToJsi(*runtimePtr, result);
-              resolve->call(*runtimePtr, jsResult);
-            } catch (const std::exception& e) {
-              // EH-P1 FIX: JSI result construction failed — reject (not resolve) so the
-              // awaiting Promise is rejected and JS catch() handlers fire correctly.
-              try { reject->call(*runtimePtr, jsi::String::createFromUtf8(*runtimePtr, e.what())); } catch (...) {}
-            } catch (...) {
-              try { reject->call(*runtimePtr, jsi::String::createFromUtf8(*runtimePtr, "completion: JSI result construction failed")); } catch (...) {}
-            }
-          });
-
-        } catch (const std::exception& e) {
-          std::string errorMsg(e.what());
-          try { invoker->invokeAsync([reject, errorMsg, runtimePtr]() {
-            try { reject->call(*runtimePtr, jsi::String::createFromUtf8(*runtimePtr, errorMsg)); } catch (...) {}
-          }); } catch (...) {}
-        } catch (...) {
-          // EH-P1 FIX: catch non-std exceptions (e.g. structured exceptions on Windows,
-          // or llama.cpp ggml_abort) so the Promise is always settled.
-          try { invoker->invokeAsync([reject, runtimePtr]() {
-            try { reject->call(*runtimePtr, jsi::String::createFromUtf8(*runtimePtr, "completion failed (unknown exception)")); } catch (...) {}
-          }); } catch (...) {}
+        CompletionResult result = runCompletion(model, options, onChunk);
+        if (stream) {
+          stream->flush();
         }
-      }).detach();
-      
-      return jsi::Value::undefined();
-    }
-  );
-  
-  return Promise.callAsConstructor(rt, std::move(executor));
+        return result;
+      },
+      [](jsi::Runtime& rt, const CompletionResult& result) { return completionResultToJsi(rt, result); });
 }
 
-// JSI method for stopping completion
-jsi::Value LlamaCppModel::stopCompletionJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
-  try {
-    setShouldStopCompletion(true);
-    return jsi::Value(true);
-  } catch (const std::exception& e) {
-    throw jsi::JSError(rt, e.what());
+// Stops the running reply and those still waiting for their turn.
+jsi::Value LlamaCppModel::stopCompletionJsi(jsi::Runtime&, const jsi::Value*, size_t) {
+  ++n_stops_;
+  if (model_) {
+    model_->abort_generation = true;
   }
+  return jsi::Value(true);
 }
 
 jsi::Value LlamaCppModel::tokenizeJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
@@ -787,9 +550,7 @@ jsi::Value LlamaCppModel::tokenizeJsi(jsi::Runtime& rt, const jsi::Value* args, 
     // Parameter for llama_tokenize
     bool parse_special = true;
 
-    if (!rn_ctx_ || !rn_ctx_->model || !rn_ctx_->vocab) {
-      throw std::runtime_error("Model not loaded or vocab not available");
-    }
+    const llama_vocab* vocab = loadedModel().vocab;
 
     // Use the common_token_to_piece function from llama.cpp for more consistent tokenization
     std::vector<llama_token> tokens;
@@ -799,14 +560,14 @@ jsi::Value LlamaCppModel::tokenizeJsi(jsi::Runtime& rt, const jsi::Value* args, 
       tokens = {};
     } else {
       // First determine how many tokens are needed
-      int n_tokens = llama_tokenize(rn_ctx_->vocab, content.c_str(), content.length(), nullptr, 0, add_special, parse_special);
+      int n_tokens = llama_tokenize(vocab, content.c_str(), content.length(), nullptr, 0, add_special, parse_special);
       if (n_tokens < 0) {
         n_tokens = -n_tokens; // Convert negative value (indicates insufficient buffer)
       }
 
       // Allocate buffer and do the actual tokenization
       tokens.resize(n_tokens);
-      n_tokens = llama_tokenize(rn_ctx_->vocab, content.c_str(), content.length(), tokens.data(), tokens.size(), add_special, parse_special);
+      n_tokens = llama_tokenize(vocab, content.c_str(), content.length(), tokens.data(), tokens.size(), add_special, parse_special);
 
       if (n_tokens < 0) {
         throw std::runtime_error("Tokenization failed: insufficient buffer");
@@ -828,8 +589,9 @@ jsi::Value LlamaCppModel::tokenizeJsi(jsi::Runtime& rt, const jsi::Value* args, 
         tokenObj.setProperty(rt, "id", jsi::Value(static_cast<int>(tokens[i])));
 
         // Get the text piece for this token
-        std::string piece = common_token_to_piece(rn_ctx_->vocab, tokens[i]);
-        tokenObj.setProperty(rt, "text", jsi::String::createFromUtf8(rt, piece));
+        std::string piece = common_token_to_piece(vocab, tokens[i]);
+        tokenObj.setProperty(rt, "piece", jsi::String::createFromUtf8(rt, piece));
+        tokenObj.setProperty(rt, "text", jsi::String::createFromUtf8(rt, piece)); // the name up to 0.12
 
         tokensArray.setValueAtIndex(rt, i, tokenObj);
       } else {
@@ -868,9 +630,7 @@ jsi::Value LlamaCppModel::detokenizeJsi(jsi::Runtime& rt, const jsi::Value* args
     jsi::Array tokensArr = tokensVal.getArray(rt);
     auto token_count = static_cast<int>(tokensArr.size(rt));
 
-    if (!rn_ctx_ || !rn_ctx_->model || !rn_ctx_->vocab) {
-      throw std::runtime_error("Model not loaded or vocab not available");
-    }
+    const llama_vocab* vocab = loadedModel().vocab;
 
     // Create a vector of token IDs
     std::vector<llama_token> tokens;
@@ -891,12 +651,13 @@ jsi::Value LlamaCppModel::detokenizeJsi(jsi::Runtime& rt, const jsi::Value* args
     // Use common_token_to_piece for each token and concatenate the results
     std::string result_text;
     for (auto token : tokens) {
-      result_text += common_token_to_piece(rn_ctx_->vocab, token);
+      result_text += common_token_to_piece(vocab, token);
     }
 
     // Create result object
     jsi::Object result(rt);
-    result.setProperty(rt, "text", jsi::String::createFromUtf8(rt, result_text));
+    result.setProperty(rt, "content", jsi::String::createFromUtf8(rt, result_text));
+    result.setProperty(rt, "text", jsi::String::createFromUtf8(rt, result_text)); // the name up to 0.12
 
     return result;
   } catch (const std::exception& e) {
@@ -904,200 +665,193 @@ jsi::Value LlamaCppModel::detokenizeJsi(jsi::Runtime& rt, const jsi::Value* args
   }
 }
 
-// Get embedding size for the model
-int32_t LlamaCppModel::getEmbeddingSize() const {
-  if (!rn_ctx_ || !rn_ctx_->model) {
-    throw std::runtime_error("Model not loaded");
+struct TextEmbedding {
+  std::vector<float> values;
+  int n_tokens = 0;
+};
+
+static TextEmbedding embedText(rn_llama_context& model, const std::string& text, bool add_bos) {
+  const std::vector<llama_token> tokens = common_tokenize(model.vocab, text, add_bos, true);
+  if (tokens.empty()) {
+    throw std::runtime_error("No tokens generated from input text");
   }
 
-  return llama_model_n_embd(rn_ctx_->model);
+  // The chat's token list goes with the cache: it will hold this text, and the next chat call must not
+  // reuse it as its prefix.
+  llama_memory_clear(llama_get_memory(model.ctx), true);
+  model.forget_kv();
+  model.kv_render_identity.clear();
+
+  llama_set_embeddings(model.ctx, true);
+
+  // Plain llama_batch + llama_decode: the llama_batch_ext embedding getters are not upstream yet.
+  // Android builds this file with -Werror. Keep the deprecated batch API and silence that warning here.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+  const std::unique_ptr<llama_batch, void (*)(llama_batch*)> batch(
+      new llama_batch(llama_batch_init(static_cast<int32_t>(tokens.size()), 0, 1)),
+      [](llama_batch* b) { llama_batch_free(*b); delete b; });
+
+  // llama.cpp computes an output for every token of an embedding call.
+  const llama_seq_id seq_id = 0;
+  for (size_t i = 0; i < tokens.size(); i++) {
+    rn_batch_add(*batch, tokens[i], static_cast<llama_pos>(i), seq_id, true);
+  }
+
+  const rn_core_scope core_scope(model.calling_core);
+  const int32_t status = llama_decode(model.ctx, *batch);
+#pragma clang diagnostic pop
+  llama_set_embeddings(model.ctx, model.params.embedding);
+  if (status != 0) {
+    throw std::runtime_error("Failed to decode tokens for embedding");
+  }
+
+  // May differ from the model's input size.
+  const int n_embd = llama_model_n_embd_out(model.model);
+  const bool pooled = llama_pooling_type(model.ctx) != LLAMA_POOLING_TYPE_NONE;
+  const float* embd = pooled ? llama_get_embeddings_seq(model.ctx, seq_id)
+                             : llama_get_embeddings_ith(model.ctx, batch->n_tokens - 1);
+  if (!embd || n_embd <= 0) {
+    throw std::runtime_error("Failed to extract embeddings - model may not support embeddings or pooling configuration is invalid");
+  }
+
+  TextEmbedding result{std::vector<float>(embd, embd + n_embd), static_cast<int>(tokens.size())};
+  // Pooled embeddings come out normalized; doing it twice only adds rounding errors.
+  if (!pooled) {
+    common_embd_normalize(embd, result.values.data(), n_embd, 2);
+  }
+  return result;
 }
 
-// Fixed embeddingJsi method with corrected API calls
+static jsi::Array floatsToJsi(jsi::Runtime& rt, const std::vector<float>& values) {
+  jsi::Array array(rt, values.size());
+  for (size_t i = 0; i < values.size(); i++) {
+    array.setValueAtIndex(rt, i, jsi::Value(static_cast<double>(values[i])));
+  }
+  return array;
+}
+
+// One text or a list of them. Empty when it is neither.
+static std::vector<std::string> textsFromJsi(jsi::Runtime& rt, const jsi::Value& value) {
+  if (value.isString()) {
+    return {value.getString(rt).utf8(rt)};
+  }
+  std::vector<std::string> texts;
+  if (value.isObject() && value.getObject(rt).isArray(rt)) {
+    const jsi::Array list = value.getObject(rt).getArray(rt);
+    for (size_t i = 0; i < list.size(rt); i++) {
+      const jsi::Value item = list.getValueAtIndex(rt, i);
+      if (!item.isString()) {
+        return {};
+      }
+      texts.push_back(item.getString(rt).utf8(rt));
+    }
+  }
+  return texts;
+}
+
 jsi::Value LlamaCppModel::embeddingJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
   if (count < 1 || !args[0].isObject()) {
     throw jsi::JSError(rt, "embedding requires an options object with 'input' or 'content' field");
   }
+  jsi::Object options = args[0].getObject(rt);
 
-  try {
-    jsi::Object options = args[0].getObject(rt);
+  // 'input' is OpenAI's name, 'content' llama-server's.
+  std::vector<std::string> texts = textsFromJsi(rt, options.getProperty(rt, "input"));
+  if (texts.empty()) {
+    texts = textsFromJsi(rt, options.getProperty(rt, "content"));
+  }
+  if (texts.empty()) {
+    throw jsi::JSError(rt, "embedding requires 'input' or 'content': a string or a list of strings");
+  }
 
-    // Extract required content parameter, support both 'input' (OpenAI) and 'content' (custom format)
-    std::string content;
+  std::string encoding_format = "float";
+  SystemUtils::setIfExists(rt, options, "encoding_format", encoding_format);
+  if (encoding_format != "float" && encoding_format != "base64") {
+    throw jsi::JSError(rt, "encoding_format must be either 'float' or 'base64'");
+  }
+  bool add_bos = true;
+  SystemUtils::setIfExists(rt, options, "add_bos_token", add_bos);
+  std::string model_name = "llamacpp";
+  SystemUtils::setIfExists(rt, options, "model", model_name);
 
-    if (options.hasProperty(rt, "input") && options.getProperty(rt, "input").isString()) {
-      content = options.getProperty(rt, "input").getString(rt).utf8(rt);
-    } else if (options.hasProperty(rt, "content") && options.getProperty(rt, "content").isString()) {
-      content = options.getProperty(rt, "content").getString(rt).utf8(rt);
-    } else {
-      throw jsi::JSError(rt, "embedding requires either 'input' or 'content' string field");
-    }
+  return runWithModel(
+      rt,
+      [texts = std::move(texts), add_bos](rn_llama_context& model) {
+        std::vector<TextEmbedding> results;
+        for (const std::string& text : texts) {
+          results.push_back(embedText(model, text, add_bos));
+        }
+        return results;
+      },
+      [base64 = encoding_format == "base64", model_name](jsi::Runtime& rt, const std::vector<TextEmbedding>& results) {
+        jsi::Array data(rt, results.size());
+        int n_tokens = 0;
+        for (size_t i = 0; i < results.size(); i++) {
+          const std::vector<float>& values = results[i].values;
+          n_tokens += results[i].n_tokens;
+          jsi::Object item(rt);
+          if (base64) {
+            const std::string encoded = base64::encode(reinterpret_cast<const char*>(values.data()),
+                                                       values.size() * sizeof(float));
+            item.setProperty(rt, "embedding", jsi::String::createFromUtf8(rt, encoded));
+            item.setProperty(rt, "encoding_format", "base64");
+          } else {
+            item.setProperty(rt, "embedding", floatsToJsi(rt, values));
+          }
+          item.setProperty(rt, "object", "embedding");
+          item.setProperty(rt, "index", static_cast<int>(i));
+          data.setValueAtIndex(rt, i, std::move(item));
+        }
 
-    // Check optional parameters
-    std::string encoding_format = "float";
-    if (options.hasProperty(rt, "encoding_format") && options.getProperty(rt, "encoding_format").isString()) {
-      encoding_format = options.getProperty(rt, "encoding_format").getString(rt).utf8(rt);
-      if (encoding_format != "float" && encoding_format != "base64") {
-        throw jsi::JSError(rt, "encoding_format must be either 'float' or 'base64'");
-      }
-    }
+        jsi::Object usage(rt);
+        usage.setProperty(rt, "prompt_tokens", n_tokens);
+        usage.setProperty(rt, "total_tokens", n_tokens);
 
-    bool add_bos = true;
-    if (options.hasProperty(rt, "add_bos_token") && options.getProperty(rt, "add_bos_token").isBool()) {
-      add_bos = options.getProperty(rt, "add_bos_token").getBool();
-    }
+        jsi::Object response(rt);
+        response.setProperty(rt, "object", "list");
+        response.setProperty(rt, "data", std::move(data));
+        response.setProperty(rt, "model", jsi::String::createFromUtf8(rt, model_name));
+        response.setProperty(rt, "usage", std::move(usage));
+        return response;
+      });
+}
 
-    // Check model and context
-    if (!rn_ctx_ || !rn_ctx_->model || !rn_ctx_->ctx || !rn_ctx_->vocab) {
-      throw std::runtime_error("Model not loaded or context not initialized");
-    }
+using BitmapPtr = std::unique_ptr<mtmd_bitmap, decltype(&mtmd_bitmap_free)>;
 
-    // Tokenize the input text
-    std::vector<llama_token> tokens;
-    int n_tokens = llama_tokenize(rn_ctx_->vocab, content.c_str(), content.length(), nullptr, 0, add_bos, true);
-    if (n_tokens < 0) {
-      n_tokens = -n_tokens;
-    }
-    tokens.resize(n_tokens);
-    n_tokens = llama_tokenize(rn_ctx_->vocab, content.c_str(), content.length(), tokens.data(), n_tokens, add_bos, true);
-    if (n_tokens < 0) {
-      throw std::runtime_error("Tokenization failed for embedding");
-    }
-    tokens.resize(n_tokens);
+struct ImageEmbedding {
+  std::vector<float> values;
+  size_t n_tokens = 0;
+  size_t n_embd   = 0;
+};
 
-    if (tokens.empty()) {
-      throw jsi::JSError(rt, "No tokens generated from input text");
-    }
+static ImageEmbedding embedBitmap(rn_llama_context& model, const mtmd_bitmap* bitmap) {
+  EmbedResult res = encode_image_to_embeddings(model.mtmd_ctx.get(), model.ctx,
+                                               const_cast<mtmd_bitmap*>(bitmap), model.params.n_batch);
+  if (!res.success) {
+    throw std::runtime_error(res.error_msg);
+  }
+  ImageEmbedding image;
+  image.n_embd   = static_cast<size_t>(llama_model_n_embd(model.model));
+  image.n_tokens = res.embedding.size() / image.n_embd;
+  image.values   = std::move(res.embedding);
+  return image;
+}
 
-    // Clear the context KV cache to ensure clean embedding. The chat's token list goes too: the
-    // cache will hold this text, and the next chat call must not reuse it as its prefix.
-    llama_memory_clear(llama_get_memory(rn_ctx_->ctx), true);
-    rn_ctx_->forget_kv();
-    rn_ctx_->kv_render_identity.clear();
+static jsi::Object imageEmbeddingToJsi(jsi::Runtime& rt, const ImageEmbedding& image) {
+  jsi::Object result(rt);
+  result.setProperty(rt, "embedding", floatsToJsi(rt, image.values));
+  result.setProperty(rt, "n_tokens", static_cast<int>(image.n_tokens));
+  result.setProperty(rt, "n_embd", static_cast<int>(image.n_embd));
+  return result;
+}
 
-    // Enable embedding mode
-    llama_set_embeddings(rn_ctx_->ctx, true);
-
-    // Plain llama_batch + llama_decode: the llama_batch_ext embedding getters are not upstream yet.
-    // Android builds this file with -Werror. Keep the deprecated batch API and silence that warning here.
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-    llama_batch batch = llama_batch_init(tokens.size(), 0, 1);
-
-    rn_batch_clear(batch);
-    const llama_seq_id seq_id = 0;
-    // For embeddings, we need logits for the token(s) that will produce embeddings
-    // For pooling models: typically only the last token needs logits (sequence-level embedding)
-    // For non-pooling models: we can get token-level embeddings, but for OpenAI compatibility
-    // we typically want a single embedding, so we'll use the last token
-    for (int i = 0; i < (int)tokens.size(); i++) {
-      // Set logits for the last token (for both pooling and non-pooling, we want the final embedding)
-      bool needs_logits = (i == (int)tokens.size() - 1);
-      rn_batch_add(batch, tokens[i], i, seq_id, needs_logits);
-    }
-
-    const rn_core_scope core_scope(rn_ctx_->calling_core);
-    if (llama_decode(rn_ctx_->ctx, batch) != 0) {
-      llama_batch_free(batch);
-      throw std::runtime_error("Failed to decode tokens for embedding");
-    }
-
-    // Get embedding output size from the model (may differ from input size)
-    const int n_embd_out = llama_model_n_embd_out(rn_ctx_->model);
-    if (n_embd_out <= 0) {
-      llama_batch_free(batch);
-      throw std::runtime_error("Invalid embedding output dimension");
-    }
-
-    // Get the pooling type to determine which API to use
-    const enum llama_pooling_type pooling_type = llama_pooling_type(rn_ctx_->ctx);
-    
-    // Get the embeddings based on pooling type (following embedding.cpp pattern)
-    std::vector<float> embedding_vec(n_embd_out);
-    const float* embd = nullptr;
-
-    if (pooling_type == LLAMA_POOLING_TYPE_NONE) {
-      // For non-pooling models, get the token-level embedding for the last token
-      // Since we only set logits for the last token, the batch index is batch.n_tokens - 1
-      // The index in llama_get_embeddings_ith refers to the batch position
-      int last_token_batch_idx = batch.n_tokens - 1;
-      if (last_token_batch_idx < 0 || !batch.logits[last_token_batch_idx]) {
-        llama_batch_free(batch);
-        throw std::runtime_error("No tokens with logits found in batch");
-      }
-      embd = llama_get_embeddings_ith(rn_ctx_->ctx, last_token_batch_idx);
-    } else {
-      // For pooling models, get the sequence-level embedding
-      embd = llama_get_embeddings_seq(rn_ctx_->ctx, seq_id);
-    }
-
-    llama_batch_free(batch);
-#pragma clang diagnostic pop
-
-    if (!embd) {
-      throw std::runtime_error("Failed to extract embeddings - model may not support embeddings or pooling configuration is invalid");
-    }
-
-    // Copy embeddings to our vector
-    std::copy(embd, embd + n_embd_out, embedding_vec.begin());
-
-    // Normalize only for non-pooling models. Pooling models (MEAN, CLS, LAST) already
-    // return normalized embeddings — applying L2 norm again causes numerical drift.
-    if (pooling_type == LLAMA_POOLING_TYPE_NONE) {
-      std::vector<float> normalized_vec(n_embd_out);
-      common_embd_normalize(embedding_vec.data(), normalized_vec.data(), n_embd_out, 2);
-      embedding_vec = std::move(normalized_vec);
-    }
-
-    // Create OpenAI-compatible response
-    jsi::Object response(rt);
-
-    // Add embedding data
-    jsi::Array dataArray(rt, 1);
-    jsi::Object embeddingObj(rt);
-
-    if (encoding_format == "base64") {
-      // Base64 encode the embedding vector
-      const char* data_ptr = reinterpret_cast<const char*>(embedding_vec.data());
-      size_t data_size = embedding_vec.size() * sizeof(float);
-      std::string base64_str = base64::encode(data_ptr, data_size);
-
-      embeddingObj.setProperty(rt, "embedding", jsi::String::createFromUtf8(rt, base64_str));
-      embeddingObj.setProperty(rt, "encoding_format", jsi::String::createFromUtf8(rt, "base64"));
-    } else {
-      // Create embedding array of floats
-      jsi::Array embeddingArray(rt, n_embd_out);
-      for (int i = 0; i < n_embd_out; i++) {
-        embeddingArray.setValueAtIndex(rt, i, jsi::Value(embedding_vec[i]));
-      }
-      embeddingObj.setProperty(rt, "embedding", embeddingArray);
-    }
-
-    embeddingObj.setProperty(rt, "object", jsi::String::createFromUtf8(rt, "embedding"));
-    embeddingObj.setProperty(rt, "index", jsi::Value(0));
-
-    dataArray.setValueAtIndex(rt, 0, embeddingObj);
-
-    // Create model info
-    std::string model_name = "llamacpp";
-    if (options.hasProperty(rt, "model") && options.getProperty(rt, "model").isString()) {
-      model_name = options.getProperty(rt, "model").getString(rt).utf8(rt);
-    }
-
-    // Create usage info
-    jsi::Object usage(rt);
-    usage.setProperty(rt, "prompt_tokens", jsi::Value(static_cast<int>(tokens.size())));
-    usage.setProperty(rt, "total_tokens", jsi::Value(static_cast<int>(tokens.size())));
-
-    // Assemble the response
-    response.setProperty(rt, "object", jsi::String::createFromUtf8(rt, "list"));
-    response.setProperty(rt, "data", dataArray);
-    response.setProperty(rt, "model", jsi::String::createFromUtf8(rt, model_name));
-    response.setProperty(rt, "usage", usage);
-
-    return response;
-  } catch (const std::exception& e) {
-    throw jsi::JSError(rt, std::string("Embedding error: ") + e.what());
+void LlamaCppModel::requireMultimodal(jsi::Runtime& rt, ModelCapability capability, const char* name) const {
+  if (!model_ || !model_->mtmd_ctx) {
+    throw jsi::JSError(rt, "No multimodal context loaded");
+  }
+  if (!has_capability(model_->declared_capabilities, capability)) {
+    throw jsi::JSError(rt, std::string("Model was not initialised with ") + name + " capability");
   }
 }
 
@@ -1106,21 +860,22 @@ jsi::Value LlamaCppModel::runOnFrameJsi(jsi::Runtime& rt, const jsi::Value* args
     throw jsi::JSError(rt, "runOnFrame requires 4 arguments: buffer, width, height, capability");
   if (!args[0].isObject())
     throw jsi::JSError(rt, "runOnFrame arg[0] must be a NativeBuffer object");
-  if (!rn_ctx_ || !rn_ctx_->mtmd_ctx)
+  if (!model_ || !model_->mtmd_ctx)
     throw jsi::JSError(rt, "No multimodal context loaded");
 
-  // Validate capability before touching the atomic flag so we don't leave it stuck true.
-  std::string cap_str = args[3].isString() ? args[3].asString(rt).utf8(rt) : "";
-  uint32_t cap_flag = capabilities_from_strings({cap_str});
-  if (cap_flag == 0 || !has_capability(rn_ctx_->declared_capabilities, static_cast<ModelCapability>(cap_flag))) {
+  const std::string cap_str = args[3].isString() ? args[3].asString(rt).utf8(rt) : "";
+  const uint32_t cap_flag = capabilities_from_strings({cap_str});
+  if (cap_flag == 0 || !has_capability(model_->declared_capabilities, static_cast<ModelCapability>(cap_flag))) {
     throw jsi::JSError(rt, "Capability '" + cap_str + "' was not declared at initLlama time");
   }
 
-  // Atomic frame drop: if still encoding the previous frame, return null immediately.
-  // This avoids queuing frames behind the mutex at 30fps.
+  // Drop this frame while the previous one is still being encoded, instead of queueing at 30 fps.
   if (is_processing_frame_.exchange(true)) {
     return jsi::Value::null();
   }
+  const std::shared_ptr<void> frame_done(nullptr, [self = shared_from_this()](void*) {
+    self->is_processing_frame_ = false;
+  });
 
   // Extract the native pointer from the VisionCamera NativeBuffer JSI host object.
   auto bufObj = args[0].getObject(rt);
@@ -1130,515 +885,176 @@ jsi::Value LlamaCppModel::runOnFrameJsi(jsi::Runtime& rt, const jsi::Value* args
     if (state) nativePtr = reinterpret_cast<void*>(state.get());
   }
   if (!nativePtr) {
-    is_processing_frame_ = false;
     throw jsi::JSError(rt, "Could not extract native buffer pointer from NativeBuffer");
   }
 
-  uint32_t width  = static_cast<uint32_t>(args[1].asNumber());
-  uint32_t height = static_cast<uint32_t>(args[2].asNumber());
+  const auto width  = static_cast<uint32_t>(args[1].asNumber());
+  const auto height = static_cast<uint32_t>(args[2].asNumber());
 
   float max_size = 0.0f;
   if (count > 4 && args[4].isObject()) {
-    auto opts = args[4].getObject(rt);
-    if (opts.hasProperty(rt, "maxSize") && opts.getProperty(rt, "maxSize").isNumber())
-      max_size = static_cast<float>(opts.getProperty(rt, "maxSize").asNumber());
+    SystemUtils::setIfExists(rt, args[4].getObject(rt), "maxSize", max_size);
   }
 
-  // Convert platform frame to mtmd_bitmap SYNCHRONOUSLY here on the JSI thread.
-  // VisionCamera recycles the hardware buffer once the frame processor returns, so
-  // the pixel copy must complete before we spawn the background thread.
+  // Copy the pixels here, on the JS thread: VisionCamera reuses the buffer once the frame processor returns.
 #if defined(__ANDROID__)
   constexpr bool is_android = true;
 #else
   constexpr bool is_android = false;
 #endif
-  auto bm_deleter = [](mtmd_bitmap* b) { if (b) mtmd_bitmap_free(b); };
-  std::unique_ptr<mtmd_bitmap, decltype(bm_deleter)> bm(
-      bitmap_from_native_frame(nativePtr, width, height, is_android, max_size),
-      bm_deleter);
-  if (!bm) {
-    is_processing_frame_ = false;
+  BitmapPtr bitmap(bitmap_from_native_frame(nativePtr, width, height, is_android, max_size), &mtmd_bitmap_free);
+  if (!bitmap) {
     throw jsi::JSError(rt, "Failed to convert camera frame to bitmap (unsupported platform?)");
   }
 
-  auto Promise = rt.global().getPropertyAsFunction(rt, "Promise");
-  auto invoker = jsInvoker_;
-  auto selfPtr = shared_from_this();
-  auto* raw_bm = bm.release(); // ownership transferred to the lambda
-
-  auto executor = jsi::Function::createFromHostFunction(
-    rt, jsi::PropNameID::forAscii(rt, "executor"), 2,
-    [selfPtr, raw_bm, invoker](
-        jsi::Runtime& runtime, const jsi::Value&, const jsi::Value* a, size_t) -> jsi::Value {
-      auto resolve = std::make_shared<jsi::Function>(a[0].asObject(runtime).asFunction(runtime));
-      auto reject  = std::make_shared<jsi::Function>(a[1].asObject(runtime).asFunction(runtime));
-      auto rtPtr   = &runtime;
-
-      std::thread([selfPtr, raw_bm, resolve, reject, invoker, rtPtr]() {
-        // RAII: re-wrap raw_bm immediately so bitmap is freed on any exit path
-        auto bm_del2 = [](mtmd_bitmap* b) { if (b) mtmd_bitmap_free(b); };
-        std::unique_ptr<mtmd_bitmap, decltype(bm_del2)> bm2(raw_bm, bm_del2);
-        // RAII: reset is_processing_frame_ unconditionally when thread exits
-        struct FrameGuard {
-          std::atomic<bool>& flag;
-          ~FrameGuard() { flag = false; }
-        } _guard{selfPtr->is_processing_frame_};
-
-        try {
-          if (selfPtr->is_released_) {
-            // EH-P3 FIX: reject so the Promise settles instead of hanging.
-            try { invoker->invokeAsync([reject, rtPtr]() {
-              try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "model released")); } catch (...) {}
-            }); } catch (...) {}
-            return;
-          }
-
-          EmbedResult emb;
-          {
-            std::lock_guard<std::mutex> lock(selfPtr->inference_mutex_);
-            if (selfPtr->is_released_) {
-              // EH-P3 FIX: reject so the Promise settles instead of hanging.
-              try { invoker->invokeAsync([reject, rtPtr]() {
-                try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "model released during wait")); } catch (...) {}
-              }); } catch (...) {}
-              return;
-            }
-            emb = encode_image_to_embeddings(
-                selfPtr->rn_ctx_->mtmd_ctx,
-                selfPtr->rn_ctx_->ctx,
-                bm2.get(),
-                selfPtr->rn_ctx_->params.n_batch);
-          }
-          bm2.reset(); // free bitmap before invokeAsync (reduces peak memory)
-
-          if (selfPtr->is_released_) {
-            // EH-P3 FIX: reject so the Promise settles instead of hanging.
-            try { invoker->invokeAsync([reject, rtPtr]() {
-              try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "model released")); } catch (...) {}
-            }); } catch (...) {}
-            return;
-          }
-          if (!emb.success) {
-            std::string err = emb.error_msg;
-            try { invoker->invokeAsync([reject, err, rtPtr]() {
-              try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, err)); } catch (...) {}
-            }); } catch (...) {}
-            return;
-          }
-
-          size_t n_embd = static_cast<size_t>(
-              llama_model_n_embd(llama_get_model(selfPtr->rn_ctx_->ctx)));
-          size_t n_tok  = n_embd > 0 ? (emb.embedding.size() / n_embd) : 0;
-          auto embCopy  = std::move(emb.embedding);
-          if (selfPtr->is_released_) {
-            // EH-P3 FIX: reject so the Promise settles instead of hanging.
-            try { invoker->invokeAsync([reject, rtPtr]() {
-              try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "model released")); } catch (...) {}
-            }); } catch (...) {}
-            return;
-          }
-          try { invoker->invokeAsync([resolve, embCopy, n_tok, n_embd, rtPtr]() {
-            try {
-              jsi::Array arr(*rtPtr, embCopy.size());
-              for (size_t i = 0; i < embCopy.size(); ++i)
-                arr.setValueAtIndex(*rtPtr, i, jsi::Value(static_cast<double>(embCopy[i])));
-              jsi::Object result(*rtPtr);
-              result.setProperty(*rtPtr, "embedding", std::move(arr));
-              result.setProperty(*rtPtr, "n_tokens",  jsi::Value(static_cast<int>(n_tok)));
-              result.setProperty(*rtPtr, "n_embd",    jsi::Value(static_cast<int>(n_embd)));
-              resolve->call(*rtPtr, std::move(result));
-            } catch (...) {}
-          }); } catch (...) {}
-        } catch (const std::exception& e) {
-          std::string msg = e.what();
-          try { invoker->invokeAsync([reject, msg, rtPtr]() {
-            try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, msg)); } catch (...) {}
-          }); } catch (...) {}
-        } catch (...) {
-          try { invoker->invokeAsync([reject, rtPtr]() {
-            try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "runOnFrame failed")); } catch (...) {}
-          }); } catch (...) {}
-        }
-        // _guard destructor resets is_processing_frame_ = false here
-      }).detach();
-      return jsi::Value::undefined();
-    });
-  return Promise.callAsConstructor(rt, std::move(executor));
+  return runWithModel(
+      rt,
+      [bitmap = std::move(bitmap), frame_done](rn_llama_context& model) { return embedBitmap(model, bitmap.get()); },
+      imageEmbeddingToJsi);
 }
 
 jsi::Value LlamaCppModel::embedImageJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
   if (count < 1 || !args[0].isString())
     throw jsi::JSError(rt, "embedImage requires a string path argument");
-  if (!rn_ctx_ || !rn_ctx_->mtmd_ctx)
-    throw jsi::JSError(rt, "No multimodal context loaded");
-  if (!has_capability(rn_ctx_->declared_capabilities, ModelCapability::ImageEncode))
-    throw jsi::JSError(rt, "Model was not initialised with image-encode capability");
+  requireMultimodal(rt, ModelCapability::ImageEncode, "image-encode");
 
-  std::string path = args[0].asString(rt).utf8(rt);
   bool normalize = false;
   if (count > 1 && args[1].isObject()) {
-    auto opts = args[1].getObject(rt);
-    if (opts.hasProperty(rt, "normalize") && opts.getProperty(rt, "normalize").isBool())
-      normalize = opts.getProperty(rt, "normalize").asBool();
+    SystemUtils::setIfExists(rt, args[1].getObject(rt), "normalize", normalize);
   }
 
-  auto Promise  = rt.global().getPropertyAsFunction(rt, "Promise");
-  auto invoker  = jsInvoker_;
-  auto selfPtr  = shared_from_this();
-
-  auto executor = jsi::Function::createFromHostFunction(
-    rt, jsi::PropNameID::forAscii(rt, "executor"), 2,
-    [selfPtr, path, normalize, invoker](
-        jsi::Runtime& runtime, const jsi::Value&, const jsi::Value* a, size_t) -> jsi::Value {
-      auto resolve = std::make_shared<jsi::Function>(a[0].asObject(runtime).asFunction(runtime));
-      auto reject  = std::make_shared<jsi::Function>(a[1].asObject(runtime).asFunction(runtime));
-      auto rtPtr   = &runtime;
-
-      std::thread([selfPtr, path, normalize, resolve, reject, invoker, rtPtr]() {
-        try {
-          if (selfPtr->is_released_) {
-            // EH-P3 FIX: reject so the Promise settles instead of hanging.
-            try { invoker->invokeAsync([reject, rtPtr]() {
-              try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "model released")); } catch (...) {}
-            }); } catch (...) {}
-            return;
-          }
-
-          auto bm_deleter = [](mtmd_bitmap* b) { if (b) mtmd_bitmap_free(b); };
-          std::unique_ptr<mtmd_bitmap, decltype(bm_deleter)> bm(
-              load_bitmap_from_uri(selfPtr->rn_ctx_->mtmd_ctx, path), bm_deleter);
-          if (!bm) {
-            if (selfPtr->is_released_) {
-              // EH-P3 FIX: reject so the Promise settles instead of hanging.
-              try { invoker->invokeAsync([reject, rtPtr]() {
-                try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "model released")); } catch (...) {}
-              }); } catch (...) {}
-              return;
-            }
-            std::string err = "Failed to load image: " + path;
-            try { invoker->invokeAsync([reject, err, rtPtr]() {
-              try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, err)); } catch (...) {}
-            }); } catch (...) {}
-            return;
-          }
-
-          EmbedResult res;
-          {
-            std::lock_guard<std::mutex> lock(selfPtr->inference_mutex_);
-            if (selfPtr->is_released_) {
-              // EH-P3 FIX: reject so the Promise settles instead of hanging.
-              try { invoker->invokeAsync([reject, rtPtr]() {
-                try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "model released during wait")); } catch (...) {}
-              }); } catch (...) {}
-              return;
-            }
-            res = encode_image_to_embeddings(
-                selfPtr->rn_ctx_->mtmd_ctx,
-                selfPtr->rn_ctx_->ctx,
-                bm.get(),
-                selfPtr->rn_ctx_->params.n_batch);
-          }
-
-          if (!res.success) {
-            std::string err = res.error_msg;
-            try { invoker->invokeAsync([reject, err, rtPtr]() {
-              try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, err)); } catch (...) {}
-            }); } catch (...) {}
-            return;
-          }
-
-          if (normalize && !res.embedding.empty()) {
-            float norm = 0.0f;
-            for (float v : res.embedding) norm += v * v;
-            norm = std::sqrt(norm);
-            if (norm > 1e-6f) for (float& v : res.embedding) v /= norm;
-          }
-
-          size_t n_embd = static_cast<size_t>(
-              llama_model_n_embd(llama_get_model(selfPtr->rn_ctx_->ctx)));
-          size_t n_tok  = n_embd > 0 ? (res.embedding.size() / n_embd) : 0;
-          auto emb      = std::move(res.embedding);
-          if (selfPtr->is_released_) {
-            // EH-P3 FIX: reject so the Promise settles instead of hanging.
-            try { invoker->invokeAsync([reject, rtPtr]() {
-              try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "model released")); } catch (...) {}
-            }); } catch (...) {}
-            return;
-          }
-          try { invoker->invokeAsync([resolve, emb, n_tok, n_embd, rtPtr]() {
-            try {
-              jsi::Array arr(*rtPtr, emb.size());
-              for (size_t i = 0; i < emb.size(); ++i)
-                arr.setValueAtIndex(*rtPtr, i, jsi::Value(static_cast<double>(emb[i])));
-              jsi::Object result(*rtPtr);
-              result.setProperty(*rtPtr, "embedding", std::move(arr));
-              result.setProperty(*rtPtr, "n_tokens",  jsi::Value(static_cast<int>(n_tok)));
-              result.setProperty(*rtPtr, "n_embd",    jsi::Value(static_cast<int>(n_embd)));
-              resolve->call(*rtPtr, std::move(result));
-            } catch (...) {}
-          }); } catch (...) {}
-        } catch (const std::exception& e) {
-          std::string msg = e.what();
-          try { invoker->invokeAsync([reject, msg, rtPtr]() {
-            try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, msg)); } catch (...) {}
-          }); } catch (...) {}
-        } catch (...) {
-          try { invoker->invokeAsync([reject, rtPtr]() {
-            try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "embedImage failed")); } catch (...) {}
-          }); } catch (...) {}
+  return runWithModel(
+      rt,
+      [path = args[0].asString(rt).utf8(rt), normalize](rn_llama_context& model) {
+        const BitmapPtr bitmap(load_bitmap_from_uri(model.mtmd_ctx.get(), path), &mtmd_bitmap_free);
+        if (!bitmap) {
+          throw std::runtime_error("Failed to load image: " + path);
         }
-      }).detach();
-      return jsi::Value::undefined();
-    });
-  return Promise.callAsConstructor(rt, std::move(executor));
+        ImageEmbedding image = embedBitmap(model, bitmap.get());
+        if (normalize) {
+          float norm = 0.0f;
+          for (float v : image.values) norm += v * v;
+          norm = std::sqrt(norm);
+          if (norm > 1e-6f) for (float& v : image.values) v /= norm;
+        }
+        return image;
+      },
+      imageEmbeddingToJsi);
+}
+
+// Asks the model one question about one file and returns the text of its answer.
+static std::string askAboutFile(rn_llama_context& model, json content) {
+  CompletionOptions options;
+  options.messages  = json::array({{{"role", "user"}, {"content", std::move(content)}}});
+  options.n_predict = 2048;
+  const CompletionResult result = runCompletion(model, options, nullptr);
+  if (!result.success) {
+    throw std::runtime_error(result.error_msg);
+  }
+  return result.content;
+}
+
+static jsi::Object segmentToJsi(jsi::Runtime& rt, const rn_transcript_segment& segment) {
+  jsi::Object result(rt);
+  result.setProperty(rt, "start_s", segment.start_s);
+  result.setProperty(rt, "end_s", segment.end_s);
+  result.setProperty(rt, "text", jsi::String::createFromUtf8(rt, segment.text));
+  return result;
 }
 
 jsi::Value LlamaCppModel::transcribeAudioJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
   if (count < 1 || !args[0].isString())
     throw jsi::JSError(rt, "transcribeAudio requires a string path argument");
-  if (!rn_ctx_ || !rn_ctx_->mtmd_ctx)
-    throw jsi::JSError(rt, "No multimodal context loaded");
-  if (!has_capability(rn_ctx_->declared_capabilities, ModelCapability::AudioTranscribe))
-    throw jsi::JSError(rt, "Model was not initialised with audio-transcribe capability");
-  if (!mtmd_support_audio(rn_ctx_->mtmd_ctx))
+  requireMultimodal(rt, ModelCapability::AudioTranscribe, "audio-transcribe");
+  if (!mtmd_support_audio(model_->mtmd_ctx.get()))
     throw jsi::JSError(rt, "Loaded mmproj does not support audio");
 
-  std::string path = args[0].asString(rt).utf8(rt);
-
-  // Use run_chat_completion with a synthetic audio_url message.
-  // mtmd routes audio_url content to the audio encoder via extract_media_from_messages.
-  CompletionOptions opts;
-  opts.messages = json::array({{
-    {"role", "user"},
-    {"content", json::array({{
-      {"type", "audio_url"},
-      {"audio_url", {{"url", path}}}
-    }})}
-  }});
-  opts.n_predict = 2048;  // generous default for transcription; caller can override via options
-
-  auto Promise = rt.global().getPropertyAsFunction(rt, "Promise");
-  auto invoker = jsInvoker_;
-  auto selfPtr = shared_from_this();
-
-  auto executor = jsi::Function::createFromHostFunction(
-    rt, jsi::PropNameID::forAscii(rt, "executor"), 2,
-    [selfPtr, opts, invoker](
-        jsi::Runtime& runtime, const jsi::Value&, const jsi::Value* a, size_t) -> jsi::Value {
-      auto resolve = std::make_shared<jsi::Function>(a[0].asObject(runtime).asFunction(runtime));
-      auto reject  = std::make_shared<jsi::Function>(a[1].asObject(runtime).asFunction(runtime));
-      auto rtPtr   = &runtime;
-
-      std::thread([selfPtr, opts, resolve, reject, invoker, rtPtr]() {
+  rn_transcribe_options options;
+  options.path = args[0].asString(rt).utf8(rt);
+  if (count > 1 && args[1].isObject()) {
+    SystemUtils::setIfExists(rt, args[1].getObject(rt), "language", options.language);
+  }
+  std::function<void(const rn_transcript_segment&)> onSegment;
+  if (count > 2 && args[2].isObject() && args[2].getObject(rt).isFunction(rt)) {
+    onSegment = [callback = AsyncCallback<>(rt, args[2].getObject(rt).getFunction(rt), jsInvoker_)](
+                    const rn_transcript_segment& segment) {
+      callback.call([segment](jsi::Runtime& rt, jsi::Function& fn) {
         try {
-          if (selfPtr->is_released_) {
-            // EH-P3 FIX: reject so the Promise settles instead of hanging.
-            try { invoker->invokeAsync([reject, rtPtr]() {
-              try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "model released")); } catch (...) {}
-            }); } catch (...) {}
-            return;
-          }
-          CompletionResult res;
-          {
-            std::lock_guard<std::mutex> lock(selfPtr->inference_mutex_);
-            if (selfPtr->is_released_) {
-              // EH-P3 FIX: reject so the Promise settles instead of hanging.
-              try { invoker->invokeAsync([reject, rtPtr]() {
-                try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "model released during wait")); } catch (...) {}
-              }); } catch (...) {}
-              return;
-            }
-            res = run_chat_completion(selfPtr->rn_ctx_, opts,
-                [](const rn_stream_chunk&, bool) { return true; });
-          }
-          if (selfPtr->is_released_) {
-            // EH-P3 FIX: reject so the Promise settles instead of hanging.
-            try { invoker->invokeAsync([reject, rtPtr]() {
-              try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "model released")); } catch (...) {}
-            }); } catch (...) {}
-            return;
-          }
-          try { invoker->invokeAsync([resolve, reject, res, rtPtr]() {
-            try {
-              if (!res.success) {
-                reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, res.error_msg));
-                return;
-              }
-              jsi::Object result(*rtPtr);
-              result.setProperty(*rtPtr, "text",     jsi::String::createFromUtf8(*rtPtr, res.content));
-              result.setProperty(*rtPtr, "segments",  jsi::Array(*rtPtr, 0));
-              resolve->call(*rtPtr, std::move(result));
-            } catch (...) {}
-          }); } catch (...) {}
-        } catch (const std::exception& e) {
-          std::string msg = e.what();
-          try { invoker->invokeAsync([reject, msg, rtPtr]() {
-            try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, msg)); } catch (...) {}
-          }); } catch (...) {}
-        } catch (...) {
-          try { invoker->invokeAsync([reject, rtPtr]() {
-            try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "transcribeAudio failed")); } catch (...) {}
-          }); } catch (...) {}
+          fn.call(rt, segmentToJsi(rt, segment));
+        } catch (const std::exception&) {
+          // An error in the app's callback does not end the transcription.
         }
-      }).detach();
-      return jsi::Value::undefined();
-    });
-  return Promise.callAsConstructor(rt, std::move(executor));
+      });
+    };
+  }
+
+  return runWithModel(
+      rt,
+      [options, onSegment](rn_llama_context& model) { return run_transcription(&model, options, onSegment); },
+      [](jsi::Runtime& rt, const rn_transcript& transcript) {
+        jsi::Array segments(rt, transcript.segments.size());
+        for (size_t i = 0; i < transcript.segments.size(); i++) {
+          segments.setValueAtIndex(rt, i, segmentToJsi(rt, transcript.segments[i]));
+        }
+        jsi::Object result(rt);
+        result.setProperty(rt, "text", jsi::String::createFromUtf8(rt, transcript.text));
+        result.setProperty(rt, "segments", std::move(segments));
+        result.setProperty(rt, "stopped", transcript.stopped);
+        return result;
+      });
 }
 
 jsi::Value LlamaCppModel::visionReasoningJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
   if (count < 1 || !args[0].isString())
     throw jsi::JSError(rt, "visionReasoning requires a string path argument");
-  if (!rn_ctx_ || !rn_ctx_->mtmd_ctx)
-    throw jsi::JSError(rt, "No multimodal context loaded");
-  if (!has_capability(rn_ctx_->declared_capabilities, ModelCapability::VisionReasoning))
-    throw jsi::JSError(rt, "Model was not initialised with vision-reasoning capability");
+  requireMultimodal(rt, ModelCapability::VisionReasoning, "vision-reasoning");
 
-  std::string path = args[0].asString(rt).utf8(rt);
   std::string prompt = "Describe what you see in this image in detail.";
   if (count > 1 && args[1].isObject()) {
-    auto opts = args[1].getObject(rt);
-    if (opts.hasProperty(rt, "prompt") && opts.getProperty(rt, "prompt").isString())
-      prompt = opts.getProperty(rt, "prompt").asString(rt).utf8(rt);
+    SystemUtils::setIfExists(rt, args[1].getObject(rt), "prompt", prompt);
   }
 
-  CompletionOptions cmpl_opts;
-  cmpl_opts.messages = json::array({{
-    {"role", "user"},
-    {"content", json::array({
-      {{"type", "text"}, {"text", prompt}},
-      {{"type", "image_url"}, {"image_url", {{"url", path}}}}
-    })}
-  }});
-  cmpl_opts.n_predict = 2048;  // generous default for vision reasoning; caller can override
-
-  auto Promise = rt.global().getPropertyAsFunction(rt, "Promise");
-  auto invoker = jsInvoker_;
-  auto selfPtr = shared_from_this();
-
-  auto executor = jsi::Function::createFromHostFunction(
-    rt, jsi::PropNameID::forAscii(rt, "executor"), 2,
-    [selfPtr, cmpl_opts, invoker](
-        jsi::Runtime& runtime, const jsi::Value&, const jsi::Value* a, size_t) -> jsi::Value {
-      auto resolve = std::make_shared<jsi::Function>(a[0].asObject(runtime).asFunction(runtime));
-      auto reject  = std::make_shared<jsi::Function>(a[1].asObject(runtime).asFunction(runtime));
-      auto rtPtr   = &runtime;
-
-      std::thread([selfPtr, cmpl_opts, resolve, reject, invoker, rtPtr]() {
-        try {
-          if (selfPtr->is_released_) {
-            // EH-P3 FIX: reject so the Promise settles instead of hanging.
-            try { invoker->invokeAsync([reject, rtPtr]() {
-              try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "model released")); } catch (...) {}
-            }); } catch (...) {}
-            return;
-          }
-          CompletionResult res;
-          {
-            std::lock_guard<std::mutex> lock(selfPtr->inference_mutex_);
-            if (selfPtr->is_released_) {
-              // EH-P3 FIX: reject so the Promise settles instead of hanging.
-              try { invoker->invokeAsync([reject, rtPtr]() {
-                try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "model released during wait")); } catch (...) {}
-              }); } catch (...) {}
-              return;
-            }
-            res = run_chat_completion(selfPtr->rn_ctx_, cmpl_opts,
-                [](const rn_stream_chunk&, bool) { return true; });
-          }
-          if (selfPtr->is_released_) {
-            // EH-P3 FIX: reject so the Promise settles instead of hanging.
-            try { invoker->invokeAsync([reject, rtPtr]() {
-              try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "model released")); } catch (...) {}
-            }); } catch (...) {}
-            return;
-          }
-          try { invoker->invokeAsync([resolve, reject, res, rtPtr]() {
-            try {
-              if (!res.success) {
-                reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, res.error_msg));
-                return;
-              }
-              jsi::Object result(*rtPtr);
-              result.setProperty(*rtPtr, "raw_text", jsi::String::createFromUtf8(*rtPtr, res.content));
-              resolve->call(*rtPtr, std::move(result));
-            } catch (...) {}
-          }); } catch (...) {}
-        } catch (const std::exception& e) {
-          std::string msg = e.what();
-          try { invoker->invokeAsync([reject, msg, rtPtr]() {
-            try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, msg)); } catch (...) {}
-          }); } catch (...) {}
-        } catch (...) {
-          try { invoker->invokeAsync([reject, rtPtr]() {
-            try { reject->call(*rtPtr, jsi::String::createFromUtf8(*rtPtr, "visionReasoning failed")); } catch (...) {}
-          }); } catch (...) {}
-        }
-      }).detach();
-      return jsi::Value::undefined();
-    });
-  return Promise.callAsConstructor(rt, std::move(executor));
+  return runWithModel(
+      rt,
+      [path = args[0].asString(rt).utf8(rt), prompt](rn_llama_context& model) {
+        return askAboutFile(model, json::array({
+            {{"type", "text"}, {"text", prompt}},
+            {{"type", "image_url"}, {"image_url", {{"url", path}}}},
+        }));
+      },
+      [](jsi::Runtime& rt, const std::string& text) {
+        jsi::Object result(rt);
+        result.setProperty(rt, "raw_text", jsi::String::createFromUtf8(rt, text));
+        return result;
+      });
 }
 
-jsi::Value LlamaCppModel::isMultimodalEnabledJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
-  bool enabled = rn_ctx_ && rn_ctx_->multimodal_loaded;
-  auto Promise = rt.global().getPropertyAsFunction(rt, "Promise");
-  auto executor = jsi::Function::createFromHostFunction(
-    rt, jsi::PropNameID::forAscii(rt, "executor"), 2,
-    [enabled](jsi::Runtime& runtime, const jsi::Value&, const jsi::Value* a, size_t) -> jsi::Value {
-      a[0].asObject(runtime).asFunction(runtime).call(runtime, jsi::Value(enabled));
-      return jsi::Value::undefined();
-    });
-  return Promise.callAsConstructor(rt, std::move(executor));
+jsi::Value LlamaCppModel::isMultimodalEnabledJsi(jsi::Runtime& rt, const jsi::Value*, size_t) {
+  return resolvedPromise(rt, jsi::Value(model_ && model_->mtmd_ctx));
 }
 
-jsi::Value LlamaCppModel::getSupportedModalitiesJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
-  bool vision = false, audio = false;
-  int audio_rate = -1;
-  if (rn_ctx_ && rn_ctx_->mtmd_ctx) {
-    vision = mtmd_support_vision(rn_ctx_->mtmd_ctx);
-    audio  = mtmd_support_audio(rn_ctx_->mtmd_ctx);
-    if (audio) audio_rate = mtmd_get_audio_sample_rate(rn_ctx_->mtmd_ctx);
+jsi::Value LlamaCppModel::getSupportedModalitiesJsi(jsi::Runtime& rt, const jsi::Value*, size_t) {
+  const mtmd_context* mtmd = model_ ? model_->mtmd_ctx.get() : nullptr;
+  const bool audio = mtmd && mtmd_support_audio(mtmd);
+  jsi::Object result(rt);
+  result.setProperty(rt, "vision", mtmd && mtmd_support_vision(mtmd));
+  result.setProperty(rt, "audio", audio);
+  if (const int rate = audio ? mtmd_get_audio_sample_rate(mtmd) : -1; rate > 0) {
+    result.setProperty(rt, "audioSampleRate", rate);
   }
-  auto Promise = rt.global().getPropertyAsFunction(rt, "Promise");
-  auto executor = jsi::Function::createFromHostFunction(
-    rt, jsi::PropNameID::forAscii(rt, "executor"), 2,
-    [vision, audio, audio_rate](jsi::Runtime& runtime, const jsi::Value&, const jsi::Value* a, size_t) -> jsi::Value {
-      jsi::Object result(runtime);
-      result.setProperty(runtime, "vision", jsi::Value(vision));
-      result.setProperty(runtime, "audio",  jsi::Value(audio));
-      if (audio && audio_rate > 0)
-        result.setProperty(runtime, "audioSampleRate", jsi::Value(audio_rate));
-      a[0].asObject(runtime).asFunction(runtime).call(runtime, std::move(result));
-      return jsi::Value::undefined();
-    });
-  return Promise.callAsConstructor(rt, std::move(executor));
+  return resolvedPromise(rt, std::move(result));
 }
 
-jsi::Value LlamaCppModel::releaseJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
-  try {
-    release();
-    return jsi::Value(true);
-  } catch (const std::exception& e) {
-    throw jsi::JSError(rt, e.what());
-  }
-}
-
-jsi::Value LlamaCppModel::setNThreadsJsi(jsi::Runtime& rt,
-                                          const jsi::Value* args, size_t count) {
+jsi::Value LlamaCppModel::setNThreadsJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
   if (count < 1 || !args[0].isNumber())
     throw jsi::JSError(rt, "setNThreads requires a number argument");
-  const int32_t n = static_cast<int32_t>(args[0].asNumber());
+  const auto n = static_cast<int32_t>(args[0].asNumber());
   if (n < 1)
     throw jsi::JSError(rt, "setNThreads: thread count must be >= 1");
-  if (!rn_ctx_)
+  if (!model_)
     throw jsi::JSError(rt, "setNThreads: model not initialized");
-  // Non-blocking: JS thread (= UI thread) stores the request with release ordering
-  // and returns immediately. The inference loop reads with acq_rel at the top of each
-  // token iteration and calls llama_set_n_threads before the next llama_decode.
-  // No mutex — acquiring inference_mutex_ here would block the UI thread for the full
-  // duration of any in-flight completion. Mirrors the abort_generation atomic pattern.
-  rn_ctx_->requested_n_threads.store(n, std::memory_order_release);
+  // Only leaves a note, so the JS thread never waits: the running reply picks it up before its next token.
+  model_->requested_n_threads.store(n, std::memory_order_release);
   return jsi::Value::undefined();
 }
 
@@ -1660,21 +1076,11 @@ jsi::Value LlamaCppModel::get(jsi::Runtime& rt, const jsi::PropNameID& name) {
       });
   }
   else if (nameStr == "completion") {
-    // Use async completion as the default to provide better UX
-    if (jsInvoker_) {
-      return jsi::Function::createFromHostFunction(
-        rt, name, 2,
-        [this](jsi::Runtime& runtime, const jsi::Value& thisValue, const jsi::Value* args, size_t count) {
-          return this->completionAsyncJsi(runtime, args, count);
-        });
-    } else {
-      // Fallback to sync completion if no CallInvoker
-      return jsi::Function::createFromHostFunction(
-        rt, name, 2,
-        [this](jsi::Runtime& runtime, const jsi::Value& thisValue, const jsi::Value* args, size_t count) {
-          return this->completionJsi(runtime, args, count);
-        });
-    }
+    return jsi::Function::createFromHostFunction(
+      rt, name, 2,
+      [this](jsi::Runtime& runtime, const jsi::Value& thisValue, const jsi::Value* args, size_t count) {
+        return this->completionAsyncJsi(runtime, args, count);
+      });
   }
   else if (nameStr == "completionSync") {
     return jsi::Function::createFromHostFunction(
@@ -1723,7 +1129,7 @@ jsi::Value LlamaCppModel::get(jsi::Runtime& rt, const jsi::PropNameID& name) {
       });
   }
   else if (nameStr == "transcribeAudio") {
-    return jsi::Function::createFromHostFunction(rt, name, 2,
+    return jsi::Function::createFromHostFunction(rt, name, 3,
       [this](jsi::Runtime& runtime, const jsi::Value&, const jsi::Value* args, size_t count) {
         return this->transcribeAudioJsi(runtime, args, count);
       });

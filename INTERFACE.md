@@ -82,7 +82,7 @@ interface LlamaModelParams {
   n_ctx?: number;             // context size (default: 2048)
   n_batch?: number;           // batch allocation size for llama_decode (default: 512)
   n_ubatch?: number;          // micro batch size for prompt processing
-  n_threads?: number;         // number of threads (default: the fast cores, 2 to 6)
+  n_threads?: number;         // number of threads (default: the fast cores, 2 to 6, with two cores left free)
   n_keep?: number;            // number of tokens to keep from initial prompt
 
   // GPU acceleration parameters
@@ -112,7 +112,7 @@ interface LlamaModelParams {
   // Additional options
   chat_template?: string;     // override the GGUF chat template (Jinja source)
   use_jinja?: boolean;        // use Jinja template parser
-  verbose?: number;           // verbosity level (0 = silent, 1 = info, 2+ = debug)
+  verbose?: number;           // 0 = warnings and errors only (default), 1 = info, 2 = everything
 
   // Thinking and reasoning options
   reasoning_budget?: number;      // 0/omitted = thinking off, -1 = unlimited, >0 = token cap
@@ -159,10 +159,14 @@ interface LlamaContextMethods {
   tokenize(options: TokenizeOptions): Promise<TokenizeResult>;
   detokenize(options: DetokenizeOptions): Promise<DetokenizeResult>;
   embedding(options: EmbeddingOptions): Promise<EmbeddingResponse>;
-  stopCompletion(): Promise<void>;
-  release(): Promise<void>;
+  transcribeAudio(audioPath: string, options?: { language?: string }, onSegment?: (segment: TranscriptSegment) => void): Promise<TranscriptResult>;
+  // TranscriptResult = { text: string; segments: TranscriptSegment[]; stopped: boolean }
+  stopCompletion(): Promise<void>;  // also ends transcribeAudio, which then returns what is done
+  release(): Promise<void>;         // resolves when the memory is free
 }
 ```
+
+Speech to text needs `capabilities: ['audio-transcribe']` and an audio `mmproj`: [Speech to text](docs/CONFIGURATION.md#34-speech-to-text).
 
 ### `LlamaCompletionParams`
 
@@ -387,7 +391,7 @@ const result = await context.completion({
   n_predict: 100
 });
 
-console.log(result.text);
+console.log(result.choices[0].message.content);
 ```
 
 ### Streaming Completion
@@ -453,15 +457,7 @@ if (response.tool_calls) {
 
 ## Platform-Specific Considerations
 
-### iOS
-- Models should be added to the Xcode project bundle
-- Use bundle paths like `models/model.gguf`
-- Metal GPU acceleration available on supported devices
-
-### Android
-- Models should be placed in `android/app/src/main/assets/`
-- Use asset paths like `asset:/models/model.gguf`
-- For large models, copy to cache directory first using `RNFS.copyFileAssets()`
+`model` is always a full path to a file. Where to put it: [Where to put the model file](README.md#where-to-put-the-model-file). Which phone uses its GPU: [GPU.md](GPU.md).
 
 ## Error Handling
 

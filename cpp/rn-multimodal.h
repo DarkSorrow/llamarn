@@ -87,20 +87,6 @@ EmbedResult encode_image_to_embeddings(
     mtmd_bitmap* bitmap,
     int n_batch);
 
-// ---- Transcript result ---------------------------------------------------
-struct TranscriptSegment {
-    float start_s;
-    float end_s;
-    std::string text;
-};
-
-struct TranscriptResult {
-    std::string text;
-    std::vector<TranscriptSegment> segments;
-    bool success = false;
-    std::string error_msg;
-};
-
 // ---- Detection result ----------------------------------------------------
 struct DetectedObject {
     std::string label;

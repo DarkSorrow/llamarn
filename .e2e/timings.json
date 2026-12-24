@@ -1,11 +1,11 @@
 {
   "schemaVersion": "timings-1",
   "files": {
-    "android::e2e/phone-check.e2e.ts": 26276,
-    "android::e2e/tool-call.e2e.ts": 29506,
-    "android::e2e/vision-number.e2e.ts": 11661,
-    "ios::e2e/phone-check.e2e.ts": 97483,
-    "ios::e2e/tool-call.e2e.ts": 81786,
-    "ios::e2e/vision-number.e2e.ts": 11903
+    "android::e2e/phone-check.e2e.ts": 100370,
+    "android::e2e/tool-call.e2e.ts": 20362,
+    "android::e2e/vision-number.e2e.ts": 10344,
+    "ios::e2e/phone-check.e2e.ts": 321694,
+    "ios::e2e/tool-call.e2e.ts": 97419,
+    "ios::e2e/vision-number.e2e.ts": 11491
   }
 }

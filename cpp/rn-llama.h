@@ -16,7 +16,6 @@
 #include <atomic>
 #include <chrono>
 #include <functional>
-#include <mutex>
 #include <optional>
 #include <set>
 #include <string>
@@ -53,8 +52,12 @@ struct rn_common_params : common_params {
     int  prompt_chunk_gap_ms = 5;
 };
 
-// Main context structure for React Native integration
+// One loaded model and everything that belongs to it. Destroying it frees all of it, in the reverse
+// order of the members: batches, audio/image part and templates before the context and the model.
 struct rn_llama_context {
+    // Owns model, ctx and the LoRA adapters. Null in tests that only borrow a vocabulary.
+    common_init_result_ptr init_result;
+
     // Model parameters - use our extended params structure
     rn_common_params params;
 
@@ -67,13 +70,8 @@ struct rn_llama_context {
     std::vector<common_adapter_lora_info> lora_adapters;
     common_chat_templates_ptr chat_templates;
 
-    // State
-    bool model_loaded = false;
-    std::mutex mutex;
-
-    // Multimodal projection context (non-null when mmproj loaded)
-    mtmd_context* mtmd_ctx = nullptr;
-    bool multimodal_loaded = false;
+    // The image/audio part of the model, null without an mmproj file.
+    mtmd::context_ptr mtmd_ctx;
 
     // Bitmask of ModelCapability flags declared at initLlama time
     uint32_t declared_capabilities = 0;
@@ -84,13 +82,13 @@ struct rn_llama_context {
 
     // Thermal management: JS thread writes with memory_order_release (non-blocking);
     // inference loop reads with memory_order_acq_rel at the top of each token iteration
-    // and calls llama_set_n_threads before the next llama_decode. -1 = no change pending.
+    // and calls rn_set_threads before the next llama_decode. -1 = no change pending.
     std::atomic<int> requested_n_threads{-1};
 
     // The core kept free for the thread that decodes, see rn_pin_threads(). -1 = any.
     int calling_core = -1;
 
-    // KV cache prefix reuse state (guarded by mutex).
+    // KV cache prefix reuse state.
     // The tokens in seq 0, in position order: the prompt and every decoded token. The next chat
     // call keeps the longest common prefix with its own prompt tokens and encodes the rest, as
     // llama-server's cache_prompt does. Empty when the cache holds nothing this list can describe
@@ -125,13 +123,15 @@ struct rn_llama_context {
     void * kv_seq_rm_data = nullptr;
 
     // Reused decode batches (one per context) to avoid per-request alloc/free churn.
-    // Must be released (rn_free_batches) before the llama_context is freed.
     std::unique_ptr<common_batch> gen_batch;
     std::unique_ptr<common_batch> ingest_batch;
 };
 
 void rn_init_batches(rn_llama_context* rn_ctx);
-void rn_free_batches(rn_llama_context* rn_ctx);
+
+// Reads a prompt of text, image and audio chunks into the empty cache, and returns 0 when the next token can
+// be sampled. new_n_past gets its length.
+int32_t rn_eval_chunks(rn_llama_context* rn_ctx, const std::vector<const mtmd_input_chunk*>& chunks, llama_pos* new_n_past);
 
 // Builds the chat session, falling back to force_pure_content and then to the non-jinja
 // template path when the model's jinja template throws. On return, `inputs` holds the

@@ -61,14 +61,14 @@ What `loadLlamaModelInfo` returns that matters for configuration:
 | `n_ctx` | `2048` | Context window in tokens (prompt plus reply). llama.cpp rounds it **up** to a multiple of 256 (ask for 3000, get 3072), and the KV cache is allocated for the rounded size. With `n_ctx: 0`, llama.cpp picks the largest size that fits. A change is logged as `n_ctx changed from A to B`. |
 | `n_batch` | `512` | Logical batch for prompt processing. One prompt chunk never exceeds it. |
 | `n_ubatch` | `512` | Physical micro-batch. Lower it (128–256) on low-memory GPUs. |
-| `n_threads` | Fast cores only, 2 to 6 | CPU threads. On an iPhone that is 2. On Android, cores with less than half the speed of the fastest one are left out: one slow core holds up all the others. Can be changed at runtime with `setNThreads`. |
+| `n_threads` | Fast cores only, 2 to 6 | CPU threads. On an iPhone that is 2. On Android, cores with less than half the speed of the fastest one are left out: one slow core holds up all the others. Two cores are left free for the rest of the phone, so a phone with 4 cores uses 2. With 3 cores it uses 2, and with 2 cores 1. The reply is written with 4 threads at most: more are hardly faster, and use more battery. Can be changed at runtime with `setNThreads`. |
 | `n_gpu_layers` | `0` | Layers to run on the GPU. `0`: CPU only, no GPU memory used. `-1`: as many as fit in free memory with your `n_ctx`. `> 0`: at most this many; lowered when they do not fit, with a log line. If a GPU load still fails, the bridge tries half the layers, then the CPU. One GPU is used per model: Metal on iOS, OpenCL on Android. |
 | `use_mmap` / `use_mlock` | unset | Leave both unset for `LLAMA_LOAD_MODE_AUTO`, which falls back on its own where the backend cannot mmap (Android OpenCL and Hexagon always). Setting either selects an explicit mode. |
 | `n_keep` | `0` | Init-time keep. Prefer the per-completion `n_keep` ([section 6](#6-completion-parameters)). |
 | `embedding` | `false` | Embedding mode ([recipe 3.6](#36-embeddings)). |
 | `seed` | random | Default RNG seed. A completion can override it. |
 | `lora_adapters` | none | `[{ path, scale? }]`, applied at load. |
-| `verbose` | `0` | llama.cpp log level. |
+| `verbose` | `0` | What llama.cpp writes to the log. `0`: warnings and errors only. `1`: also information about the model and its memory. `2`: everything, close to 1,000 lines per load. The last model loaded decides for all. Read it in logcat (tag `RNLlamaCpp`) or in the Xcode console. |
 
 ### 2.2 RoPE and YaRN: leave them unset
 
@@ -78,7 +78,7 @@ What `loadLlamaModelInfo` returns that matters for configuration:
 | `rope_freq_scale` | `0` | Use the GGUF's scaling |
 | `yarn_ext_factor`, `yarn_attn_factor`, `yarn_beta_fast`, `yarn_beta_slow` | `-1` | Use the GGUF values |
 
-> **Changed in this release.** Earlier builds always sent `rope_freq_base = 10000` and `yarn_ext_factor = 1`, which overrode every model's trained values. Qwen2.5 / Qwen3 train with a base of 1,000,000 and Llama 3 with 500,000. With 10000 they produce plausible text for a few hundred tokens, then drift, repeat, or forget the prompt, and thinking models get it worst. If your app copied those numbers into its own config, delete them. Set these keys only to extend context on a model whose card tells you exact values.
+> Values that do not match the model give plausible text for a few hundred tokens, then it drifts, repeats, or forgets the prompt. Set these keys only to extend the context of a model whose card gives exact values.
 
 ### 2.3 Chat template and thinking
 
@@ -87,14 +87,14 @@ What `loadLlamaModelInfo` returns that matters for configuration:
 | `use_jinja` | `false` | Render the model's Jinja chat template. **Required for tool calls and for the reasoning parser.** Turn it on for every modern chat model. |
 | `chat_template` | GGUF template | Override with Jinja template source (the full template text). If the template throws, the bridge falls back to plain-content rendering, then to the non-Jinja path. |
 | `reasoning_budget` | `0` | `0` (or omitted) renders the template with `enable_thinking = false`. `-1` turns thinking on with no limit. `> 0` turns it on and caps thinking tokens with the reasoning-budget sampler. Thinking can only be turned on at init. |
-| `reasoning_format` | `'auto'` | `'auto'` (same as `'deepseek'`): thinking goes to `message.reasoning_content` and `content` holds only the answer. `'deepseek-legacy'`: the same split in the final message. It differs only in how llama-server streams, so use `'auto'`. `'none'`: no split, so the raw `…</think>` ends up in `content`. **Changed in this release**: the default used to be `'none'`. Any other string makes `initLlama` throw. |
+| `reasoning_format` | `'auto'` | `'auto'` (same as `'deepseek'`): thinking goes to `message.reasoning_content` and `content` holds only the answer. `'deepseek-legacy'`: the same split in the final message. It differs only in how llama-server streams, so use `'auto'`. `'none'`: no split, so the raw `…</think>` ends up in `content`. Any other string makes `initLlama` throw. |
 | `parallel_tool_calls` | template | Allow more than one tool call per reply. Omitted = what the chat template supports (llama-server's default). `false` limits the grammar to one call. |
 
 ### 2.4 Multimodal
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `mmproj` | none | Path to the projector `.gguf` that matches the text model. A load failure does not fail `initLlama`: check `isMultimodalEnabled()`. It runs on the GPU when `n_gpu_layers != 0`. For iPhones take the F16 file, not BF16: BF16 runs on the CPU there. |
+| `mmproj` | none | Path to the projector `.gguf` that matches the text model. A load failure does not fail `initLlama`: check `isMultimodalEnabled()`. It runs on the GPU when `n_gpu_layers != 0`. Take the Q8_0 file, or F16, but not BF16: BF16 runs on the CPU on iPhones. See [recipe 3.3](#33-vision-chat). |
 | `image_marker` | `<__media__>` | Media placeholder used inside the rendered prompt. Change it only if your prompts contain that literal. |
 | `capabilities` | `[]` | Gates the dedicated methods: `image-encode` → `embedImage`, `audio-transcribe` → `transcribeAudio`, `vision-reasoning` → `visionReasoning`, and the matching `runOnFrame` capability. `completion` with `image_url` / `audio_url` parts only needs a loaded `mmproj`. `vision-chat` is accepted and gates nothing today. |
 
@@ -124,15 +124,15 @@ const ctx = await initLlama({
 
 const r = await ctx.completion({
   messages: [
-    { id: 'sys', role: 'system', content: 'You are concise.' },
-    { id: 'u1', role: 'user', content: 'Hi' },
+    { role: 'system', content: 'You are concise.' },
+    { role: 'user', content: 'Hi' },
   ],
   n_predict: 512,
 });
 const answer = r.choices?.[0]?.message.content;
 ```
 
-Give each message a stable `id` so the next turn reuses the KV cache ([section 6](#6-completion-parameters)).
+Send the whole history on the next turn: what was already read is reused ([section 6](#6-completion-parameters)).
 
 ### 3.2 Thinking models (Qwen3, Qwen3.5, QwQ, DeepSeek-R1 distills)
 
@@ -193,26 +193,52 @@ const r = await ctx.completion({
 });
 ```
 
+- **Take a `Q8_0` image part (`mmproj`).** It is half the size of F16, and on Android phones, which mostly read pictures on the CPU, the answer starts in half the time. We found no difference in the quality of the answers. First word after a question with a 640 x 488 picture, Qwen3.5-0.8B, text model Q4_K_M with the F16 part, Q4_0 with the Q8_0 part:
+
+  | Phone | F16 | Q8_0 |
+  | --- | --- | --- |
+  | Galaxy S24 (Exynos), CPU | 13.0 s | 6.7 s |
+  | Galaxy S25, CPU | 3.9 s | 1.8 s |
+  | Pixel 9, CPU | not measured | 7.5 s |
+
+- **Make pictures small before you send them.** Qwen3.5 makes one token of every 32 x 32 pixels: 300 for 640 x 480, 1,200 for 1280 x 960. The wait grows at least as fast. Send a large picture only when small print has to be read.
 - A turn with media clears the KV cache (`kv_cleared_reason: 'media'`), and the context window does not shift on that turn. Budget `n_ctx` for the image tokens plus the reply.
 - `mmproj` must come from the same model release as the text weights. A mismatched projector fails to load, and `isMultimodalEnabled()` returns `false`.
 - Vision with thinking (e.g. Qwen3.5 VL thinking): combine this recipe with 3.2.
 
-### 3.4 Audio
+### 3.4 Speech to text
+
+Tested with Cohere Transcribe 2.0 (Apache 2.0). A model is two files, the text part and the audio part (`mmproj`):
+
+| Model | Files | Memory | 71 s of speech on the CPU |
+| --- | --- | --- | --- |
+| [Nano](https://huggingface.co/ggml-org/cohere-transcribe-2.0-nano-GGUF), the one to start with | Q8_0 | small enough for a 6 GB phone | Galaxy S25: 5 s. Pixel 8 Pro and Galaxy A36: 10 s |
+| [2B](https://huggingface.co/ggml-org/cohere-transcribe-2.0-GGUF) | Q8_0 | about 2 GB, take a phone with 12 GB | Pixel 8 Pro: 39 s, and 54 s once it is warm. Galaxy A36: 47 s |
+
+On 48 recordings in several languages Nano got 5.6 % of the words wrong and 2B 5.0 %, so 2B is rarely worth its battery.
 
 ```ts
-const ctx = await initLlama({
-  model, mmproj: audioMmproj,
-  n_ctx: 4096,
-  use_jinja: true,
+const speech = await initLlama({
+  model: nano, mmproj: nanoAudio,
+  n_ctx: 1024,
+  n_gpu_layers: 0,
   capabilities: ['audio-transcribe'],
 });
-const { audio, audioSampleRate } = await ctx.getSupportedModalities();
-const t = await ctx.transcribeAudio('/path/clip.wav'); // t.text
+const { text, segments, stopped } = await speech.transcribeAudio(
+  '/path/clip.wav',
+  { language: 'fr' },
+  (segment) => show(segment.text), // each part of a long recording as soon as it is done
+);
 ```
 
-- You can also send `{ type: 'audio_url', audio_url: { url } }` parts to `completion` for chat about audio.
-- `transcribeAudio` caps output at 2048 tokens and does not read `options.language` yet.
-- **Fixed in this release:** `transcribeAudio` and `visionReasoning` used to stop after the first streamed token.
+- **Files:** WAV, MP3 or FLAC. Phones record M4A by default, so record WAV, 16 kHz, one channel.
+- **`language`:** set it when you know it. `fr-FR` works too. A language the model does not have is an error.
+- **Long recordings** are read in parts. Each part is reported with its place in the recording, and `stopCompletion()` ends after the current word: you get what is done so far, with `stopped: true`.
+- **Heat:** the audio part of the model always uses all its threads. When the phone gets hot, call `setNThreads` with a lower number: the library then rests between the parts.
+- **Battery:** keep the default number of threads. On a Pixel 8 Pro 71 s of speech take about 75 J, a thousandth of a full battery. Two threads keep the phone cooler, but take twice as long and a quarter more energy.
+- **CPU or GPU:** start with the CPU. On a Galaxy S25 the GPU needed 2.7 s instead of 4.6 s, but its first recording took 4.1 s and loading 3.4 s. iPhones are not measured yet.
+- **A voice assistant** loads two models, this one and the chat model, and sends `text` to the chat model as the user's message. Release the speech model when the user stops talking to the app, or keep both when `availableMemoryMB` of `loadLlamaModelInfo` allows it.
+- For chat *about* a sound, send an `{ type: 'audio_url', audio_url: { url } }` part to `completion` instead, with a model made for it.
 
 ### 3.5 Multimodal (image and audio) on one model
 
@@ -234,6 +260,7 @@ const ctx = await initLlama({
 ```ts
 const ctx = await initLlama({ model: embedModel, embedding: true, n_ctx: 2048, n_batch: 2048, n_ubatch: 2048 });
 const e = await ctx.embedding({ input: ['first text', 'second text'] });
+const [first, second] = e.data.map((item) => item.embedding);
 ```
 
 Make `n_batch` / `n_ubatch` at least as large as your longest input. Most embedding models need the whole input in one batch.
@@ -361,8 +388,9 @@ const r = await ctx.completion({ messages }, (chunk) => {
 
 | Symptom | Cause and fix |
 | --- | --- |
-| `</think>` or thinking text inside `content` | `reasoning_format: 'none'` (the old default), or `use_jinja` off. Use `use_jinja: true` with the default `'auto'`. |
-| Fine for a few hundred tokens, then repetition, drift, or forgotten instructions (Qwen, Llama 3) | RoPE overridden. Remove every `rope_*` / `yarn_*` key from your config, and update to this release (the old default sent 10000). |
+| `</think>` or thinking text inside `content` | `reasoning_format: 'none'`, or `use_jinja` off. Use `use_jinja: true` with the default `'auto'`. |
+| Fine for a few hundred tokens, then repetition, drift, or forgotten instructions (Qwen, Llama 3) | RoPE overridden. Remove every `rope_*` / `yarn_*` key from your config. |
+| A chat with tools fails with a template error such as `Callee is not a function` | The chat template inside an old GGUF does not run in llama.cpp. Download a newer GGUF of the model, or pass a working template as `chat_template`. |
 | Thinking never ends | Thinking-only model with `reasoning_budget: 0`, or `n_ctx` too small. Set a positive budget (e.g. 2048), raise `n_ctx`, use the card's sampling (no greedy), and try `presence_penalty` ~1.5. |
 | Thinking does not appear | Hybrid model with `reasoning_budget: 0` (thinking is off by design). Set `-1` or a cap at init. |
 | Tool calls come back as text | `use_jinja` is off, or the template has no tool support. Check `finish_reason`: `tool_call_parse_error` carries the parser message. |
