@@ -48,7 +48,7 @@ Get information about a model without loading it fully. The returned values (`op
   totalMemoryBytes: number;   // physical device memory
   kvBytesPerToken?: number;   // f16 K+V per token. Absent for hybrid and MLA models. n_ctx is not clamped.
   estimatedVramMB: number;     // GPU memory for optimalGpuLayers, context and work buffers included
-  suggestedChunkSize: number;  // 64 (CPU-only) or 128 (GPU), pass as chunk_size to initLlama
+  suggestedChunkSize: number;  // pass as chunk_size to initLlama, or leave that out: it is the default
   isCpuOnly: boolean;          // true when optimalGpuLayers == 0, pass as is_cpu_only to initLlama
 
   // Present only when mmprojPath was supplied
@@ -131,7 +131,7 @@ interface LlamaModelParams {
 
   // Cooperative prompt-ingestion loop
   // Use the values from loadLlamaModelInfo.suggestedChunkSize / isCpuOnly directly.
-  chunk_size?: number;        // tokens per llama_decode call during prompt encoding (default: 128)
+  chunk_size?: number;        // tokens per decode call during prompt encoding (default: suggestedChunkSize)
                               // independent of n_batch; clamped to [8, 512]
   is_cpu_only?: boolean;      // true  → fixed 2 ms sleep after every chunk
                               // false → GPU rule: per-chunk floor of prompt_chunk_gap_ms (+1 ms per
@@ -146,6 +146,15 @@ Represents a loaded model instance with available methods.
 
 ```typescript
 type LlamaModel = LlamaContextType & LlamaContextMethods;
+
+interface LlamaContextType {
+  readonly backend: 'cpu' | 'metal' | 'opencl' | 'hexagon'; // what it runs on, after any fallback. 'hexagon' = Snapdragon NPU
+  readonly n_gpu_layers: number;  // layers on that GPU or NPU, 0 on the CPU
+  readonly n_threads: number;     // CPU threads that read prompts. A reply uses at most 4 of them
+  readonly n_ctx: number;         // context size in tokens
+  readonly n_vocab: number;       // tokens the model knows
+  readonly n_embd: number;        // length of an embedding
+}
 ```
 
 ### `LlamaContextMethods`
@@ -193,7 +202,7 @@ interface LlamaCompletionParams {
   tools?: LlamaTool[];        // Available tools
 
   // Advanced parameters
-  repeat_penalty?: number;    // repetition penalty (default: 1.1)
+  repeat_penalty?: number;    // repetition penalty (default: the model's own, else 1.0 = off)
   repeat_last_n?: number;     // last n tokens to consider for repetition penalty (default: 64)
   frequency_penalty?: number; // frequency penalty (default: 0.0)
   presence_penalty?: number;  // presence penalty (default: 0.0)
@@ -221,6 +230,9 @@ Result from completion operations.
 
 ```typescript
 interface LlamaCompletionResult {
+  success: boolean;                      // completion() does not reject when it fails: check this first
+  error?: string;                        // what went wrong, only when success is false
+  errorType?: number;                    // 0 invalid parameter, 1 model load, 2 context, 3 inference, 4 other
   text: string;                          // The generated completion text
   tokens_predicted: number;              // Number of tokens generated
   timings: {
@@ -344,7 +356,7 @@ const result = await context.completion({
   top_p:          sd.top_p          ?? 0.9,
   top_k:          sd.top_k          ?? 40,
   min_p:          sd.min_p          ?? 0.05,
-  repeat_penalty: sd.repeat_penalty ?? 1.1,
+  repeat_penalty: sd.repeat_penalty ?? 1.05,
 });
 ```
 

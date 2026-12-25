@@ -1,8 +1,10 @@
 // Life of a model object: several at once, release, stop. Through JavaScript, as an app uses it.
 #include "fixtures.h"
 #include "js-host.h"
+#include "rn-utils.h"
 #include "rn-test.h"
 
+#include <thread>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -35,6 +37,19 @@ RN_TEST(js_two_models_work_side_by_side) {
     RN_CHECK(!r["fromA"].get<std::string>().empty());
     RN_CHECK_EQ(r["fromB"], r["fromA"]);
     RN_CHECK_EQ(r["afterB"], r["fromA"]);
+}
+
+RN_TEST(js_suggested_chunk_size_fits_the_processor) {
+    need_model();
+    rn_js_host js;
+    const auto r = js.run(R"js(
+        const info = await llama.loadLlamaModelInfo(MODEL);
+        return { cpu: info.isCpuOnly, size: info.suggestedChunkSize };
+    )js");
+    if (!r["cpu"].get<bool>()) {
+        RN_SKIP("the model runs on a GPU here");
+    }
+    RN_CHECK_EQ(r["size"].get<int>(), 256); // a Mac counts as an iPhone
 }
 
 RN_TEST(js_release_gives_the_memory_back) {
@@ -221,6 +236,29 @@ RN_TEST(js_reload_during_a_reply) {
     RN_CHECK(std::chrono::steady_clock::now() - from < std::chrono::seconds(30));
 }
 
+// The app reloads while a background thread is about to leave the call that handed its result to JS. That
+// thread must not be the one that frees the JS function: the runtime it belongs to is gone.
+RN_TEST(js_reload_right_after_a_result) {
+    {
+        rn_js_host js;
+        js.hold_callers(std::chrono::milliseconds(100));
+        js.run("await llama.loadLlamaModelInfo('/no/such/model.gguf').catch(() => {});");
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    need_model();
+    {
+        rn_js_host js;
+        js.hold_callers(std::chrono::milliseconds(100));
+        js.run(R"js(
+            const model = await llama.initLlama({ model: MODEL, n_ctx: 512, n_gpu_layers: 0 });
+            await new Promise((started) => {
+                model.completion({ prompt: 'Count: 1 2 3', n_predict: 200, ignore_eos: true }, () => started()).catch(() => {});
+            });
+        )js");
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+}
+
 RN_TEST(js_results_have_the_fields_of_the_types) {
     need_model();
     rn_js_host js;
@@ -230,9 +268,19 @@ RN_TEST(js_results_have_the_fields_of_the_types) {
         const chat = await model.completion({ messages: [{ role: 'user', content: 'Say hello.' }], n_predict: 8, temperature: 0 });
         const { tokens } = await model.tokenize({ content: 'a red car', with_pieces: true });
         const { content } = await model.detokenize({ tokens: tokens.map((token) => token.id) });
+        const { backend: on, n_gpu_layers: layers, n_threads: threads } = model;
+        const names = Object.keys(model);
         await model.release();
-        return { plain, chat, pieces: tokens.map((token) => token.piece).join(''), content };
+        return { plain, chat, on, layers, threads, names, pieces: tokens.map((token) => token.piece).join(''), content };
     )js");
+    RN_CHECK_EQ(r["on"].get<std::string>(), "cpu");
+    RN_CHECK_EQ(r["layers"].get<int>(), 0);
+    RN_CHECK(r["threads"].get<int>() >= 1);
+    for (const char * name : { "backend", "n_gpu_layers", "n_threads" }) {
+        RN_CHECK(std::find(r["names"].begin(), r["names"].end(), name) != r["names"].end());
+    }
+    RN_CHECK(r["plain"]["success"].get<bool>());
+    RN_CHECK(r["chat"]["success"].get<bool>());
     RN_CHECK(!r["plain"]["content"].get<std::string>().empty());
     RN_CHECK_EQ(r["plain"]["text"], r["plain"]["content"]);
     RN_CHECK_EQ(r["plain"]["tokens_predicted"].get<int>(), 4);
@@ -240,6 +288,57 @@ RN_TEST(js_results_have_the_fields_of_the_types) {
     RN_CHECK_EQ(r["chat"]["tokens_predicted"], r["chat"]["usage"]["completion_tokens"]);
     RN_CHECK_EQ(r["pieces"].get<std::string>(), "a red car");
     RN_CHECK_EQ(r["content"].get<std::string>(), "a red car");
+}
+
+// The chat template of Qwen drops the empty thinking mark of a turn as soon as the user asks again, and everything
+// after it was read a second time: the reply, and the result of a tool however long.
+RN_TEST(js_next_question_reads_only_itself) {
+    need_model();
+    rn_js_host js;
+    const auto r = js.run(R"js(
+        const model = await llama.initLlama({ model: MODEL, n_ctx: 2048, n_gpu_layers: 0, use_jinja: true, reasoning_budget: 0 });
+        const tools = [{ type: 'function', function: { name: 'list_rooms', description: 'Lists the rooms.', parameters: { type: 'object', properties: {} } } }];
+        const rooms = Array.from({ length: 30 }, (_, i) => ({ room: i + 1, beds: 1 + (i % 3) }));
+        const messages = [
+            { role: 'system', content: 'You are the assistant of a hotel. Answer in one short sentence.' },
+            { role: 'user', content: 'How many beds has room 3?' },
+            { role: 'assistant', content: '', tool_calls: [{ id: 'call1', type: 'function', function: { name: 'list_rooms', arguments: '{}' } }] },
+            { role: 'tool', tool_call_id: 'call1', content: JSON.stringify(rooms) },
+        ];
+        const read = [];
+        for (const question of ['And room 5?', 'Thank you.', null]) {
+            const reply = await model.completion({ messages, tools, temperature: 0, max_tokens: 30 });
+            read.push(reply.timings.prompt_n);
+            messages.push({ role: 'assistant', content: reply.choices[0].message.content }, { role: 'user', content: question });
+        }
+        await model.release();
+        return { read };
+    )js");
+    printf("     read %s\n", r["read"].dump().c_str());
+    RN_CHECK(r["read"][0].get<int>() > 300);
+    RN_CHECK(r["read"][1].get<int>() < 40);
+    RN_CHECK(r["read"][2].get<int>() < 40);
+}
+
+RN_TEST(js_failed_completion_says_why) {
+    need_model();
+    rn_js_host js;
+    const auto r = js.run(R"js(
+        const model = await llama.initLlama({ model: MODEL, n_ctx: 64, n_gpu_layers: 0 });
+        const prompt = 'one two three four '.repeat(100);
+        const later = await model.completion({ prompt, n_predict: 4 });
+        const now = model.completionSync({ prompt, n_predict: 4 });
+        const after = await model.completion({ prompt: 'one two', n_predict: 2 });
+        await model.release();
+        return { failed: [later, now], after };
+    )js");
+    for (const auto & failed : r["failed"]) {
+        RN_CHECK(!failed["success"].get<bool>());
+        RN_CHECK(failed["error"].get<std::string>().find("Prompt too long") != std::string::npos);
+        RN_CHECK_EQ(failed["errorType"].get<int>(), static_cast<int>(RN_ERROR_INVALID_PARAM));
+    }
+    RN_CHECK(r["after"]["success"].get<bool>());
+    RN_CHECK(!r["after"].contains("error"));
 }
 
 RN_TEST(js_embedding_of_several_texts) {

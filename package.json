@@ -1,6 +1,6 @@
 {
   "name": "@novastera-oss/llamarn",
-  "version": "0.12.1",
+  "version": "0.13.0",
   "description": "React Native library for on-device LLM inference using llama.cpp. Part of Novastera CRM/ERP platform ecosystem.",
   "source": "./src/index.tsx",
   "main": "./lib/module/index.js",

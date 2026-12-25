@@ -1,23 +1,30 @@
 """Real phones at BrowserStack App Automate, for perf/run.py browserstack.
 
-Presses "Phone Check" in the example app and waits until it is done. Screenshots, the lines on the screen and
-the phone's own log are kept in build/browserstack/. Phones run side by side, one session each. Every session
+Presses "Phone Check", "Phone Dialogs", "Phone Talk" or "Phone Tuning" in the example app and waits until it is done. Screenshots, the lines on the screen and
+the phone's own log are kept in build/browserstack/, in a folder for each app. Phones run side by side, one session each. Every session
 is billed until it ends, so each one stops as soon as the check is done, and after MAX_SECONDS at the latest.
-Needs bs_username and bs_key in .env, and the app uploaded beforehand.
+Needs bs_username and bs_key in .env.
 """
 import base64
 import json
+import os
 import re
-import threading
+import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ElementTree
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+from build_app import sha256
 
 ROOT = Path(__file__).resolve().parent.parent
 HUB = "https://hub-cloud.browserstack.com/wd/hub"
+UPLOAD = "https://api-cloud.browserstack.com/app-automate/upload"
 MAX_SECONDS = 600
+MAX_PHONES = 3  # at a time
 OUT = ROOT / "build" / "browserstack"
 
 
@@ -45,6 +52,26 @@ def call(method, path, body=None, timeout=240):
         raise RuntimeError(f"{error.code} {text[:400]}") from None
 
 
+def upload(app):
+    """The address BrowserStack gave this very file. A file it already has is not sent again."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    known_file, content = OUT / "uploads.json", sha256(app)
+    read = lambda: json.loads(known_file.read_text()) if known_file.exists() else {}
+    known = read()
+    if content not in known:
+        print(f"uploading {Path(app).name}", flush=True)
+        # The key goes in through the standard input, a command line is visible to others.
+        done = subprocess.run(["curl", "-sS", "-K", "-", "-F", f"file=@{app}", UPLOAD], capture_output=True, text=True,
+                              input=f'header = "Authorization: {AUTH}"\n')
+        try:
+            address = json.loads(done.stdout)["app_url"]
+        except (ValueError, KeyError):
+            raise SystemExit(f"upload failed: {(done.stdout or done.stderr)[:400]}") from None
+        known = {**read(), content: address}  # another upload may have ended in the meantime
+        known_file.write_text(json.dumps(known, indent=1) + "\n")
+    return known[content]
+
+
 def find(session, xpath):
     try:
         found = call("POST", f"/session/{session}/element", {"using": "xpath", "value": xpath})
@@ -64,14 +91,14 @@ def shown_lines(session, ios):
     return [line for text in texts for line in text.split("\n") if line.strip()]
 
 
-def run_check(session, ios, started):
+def run_check(session, ios, started, title):
     """Presses the button and waits for the end. Returns the lines on the screen."""
     button, until = None, time.time() + 40
     while not button and time.time() < until:
-        button = find(session, "//*[translate(@label,'PHONECK','phoneck')='phone check']" if ios
-                      else "//*[translate(@text,'PHONECK','phoneck')='phone check']")
+        # Android shows the titles of buttons in capitals.
+        button = find(session, f"//*[@{'label' if ios else 'text'}='{title}' or @{'label' if ios else 'text'}='{title.upper()}']")
     if not button:
-        raise RuntimeError("no Phone Check button: " + " | ".join(shown_lines(session, ios))[:300])
+        raise RuntimeError(f"no {title} button: " + " | ".join(shown_lines(session, ios))[:300])
     call("POST", f"/session/{session}/element/{button}/click", {})
     lines = []
     while time.time() - started < MAX_SECONDS:
@@ -94,7 +121,7 @@ def file_name(device, version):
     return re.sub(r"\W+", "-", f"{device}-{version}").lower()
 
 
-def check(app, device, version, results):
+def check(app, title, folder, device, version, results):
     ios = device.startswith(("iPhone", "iPad"))
     log = []
     session = None
@@ -106,24 +133,23 @@ def check(app, device, version, results):
             "appium:automationName": "XCUITest" if ios else "UiAutomator2",
             "appium:autoGrantPermissions": True,
             "bstack:options": {"deviceName": device, "osVersion": version, "appiumVersion": "3.2.0", "projectName": "phone-check",
-                               "buildName": "phone-check", "sessionName": device, "video": False, "deviceLogs": True},
+                               "buildName": title.lower().replace(" ", "-"), "sessionName": device, "video": False, "deviceLogs": True},
         }}})
         if "sessionId" not in value:
             raise RuntimeError(json.dumps(value)[:400])
         session = value["sessionId"]
         started = time.time()
         log.append(f"(phone ready after {started - began:.0f} s)")
-        lines = run_check(session, ios, started)
+        lines = run_check(session, ios, started, title)
         log += lines
-        OUT.mkdir(parents=True, exist_ok=True)
         name = file_name(device, version)
-        (OUT / f"{name}.png").write_bytes(base64.b64decode(call("GET", f"/session/{session}/screenshot")))
-        (OUT / f"{name}.txt").write_text("\n".join(lines) + "\n")
+        (folder / f"{name}.png").write_bytes(base64.b64decode(call("GET", f"/session/{session}/screenshot")))
+        (folder / f"{name}.txt").write_text("\n".join(lines) + "\n")
         try:
             messages = device_log(session, ios)
             if ios:  # there the PERF lines are only on the screen
                 messages += lines
-            (OUT / f"{name}.log").write_text("\n".join(messages) + "\n")
+            (folder / f"{name}.log").write_text("\n".join(messages) + "\n")
             wanted = re.compile(r" [EF]/|has died|not loaded")
             log += [m for m in messages if m not in lines and wanted.search(m) and re.search("RNLlamaCpp|libc |llama", m) and ".none" not in m][-12:]
         except RuntimeError as error:
@@ -140,18 +166,26 @@ def check(app, device, version, results):
     results[(device, version)] = log
 
 
-def logs(app, phones):
-    """Runs all phones ("Samsung Galaxy S24 Ultra:14.0") side by side and returns the log of each."""
+def logs(app, phones, title, folder):
+    """Runs the phones ("Samsung Galaxy S24 Ultra:14.0"), MAX_PHONES at a time, keeps what they said in the folder, and returns the log of each."""
     names = [phone.rsplit(":", 1) for phone in phones]
+    folder.mkdir(parents=True, exist_ok=True)
     for name in names:
-        (OUT / f"{file_name(*name)}.log").unlink(missing_ok=True)  # never read an older run's
+        (folder / f"{file_name(*name)}.log").unlink(missing_ok=True)  # never read an older run's
     results = {}
-    threads = [threading.Thread(target=check, args=(app, device, version, results)) for device, version in names]
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join()
+    if sys.platform == "darwin":  # a Mac that falls asleep loses the phones
+        subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
+    with ThreadPoolExecutor(MAX_PHONES) as pool:
+        list(pool.map(lambda name: check(app, title, folder, *name, results), names))
     for (device, version), log in results.items():
         print(f"\n=== {device}, {version}")
         print("\n".join(log))
-    return [(OUT / f"{file_name(*name)}.log").read_text() if (OUT / f"{file_name(*name)}.log").exists() else "" for name in names]
+    return [read(folder / f"{file_name(*name)}.log") for name in names]
+
+
+def read(log):
+    """A phone's log and what was on its screen, or nothing when the phone did not get that far."""
+    if not log.exists():
+        return ""
+    screen = log.with_suffix(".txt").read_text().splitlines()
+    return "\n".join([log.read_text(), *(line for line in screen if not line.startswith("PERF "))])

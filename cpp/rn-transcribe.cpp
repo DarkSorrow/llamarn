@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <cmath>
 #include <stdexcept>
 #include <thread>
 
@@ -84,6 +85,22 @@ bool needs_space(const std::string & before, const std::string & after) {
     return !before.empty() && !after.empty() && !cjk(after, 0) && !(before.size() >= 3 && cjk(before, before.size() - 3));
 }
 
+// For each tenth of a second of the recording, whether it holds any sound. Over nothing at all, as from a muted microphone,
+// speech models make up sentences. The faintest noise of a real room is enough to prevent it.
+std::vector<bool> tenths_with_sound(const mtmd_bitmap * audio, size_t rate) {
+    const size_t  n       = mtmd_bitmap_get_nx(audio);
+    const auto *  samples = reinterpret_cast<const float *>(mtmd_bitmap_get_data(audio));
+    constexpr float FAINTEST = 1.5f / 32768; // the last bit of a 16-bit recording
+    const size_t  step    = std::max<size_t>(1, rate / 10);
+    std::vector<bool> result(n / step + 1, false);
+    for (size_t i = 0; i < n; i++) {
+        if (std::fabs(samples[i]) > FAINTEST) {
+            result[i / step] = true;
+        }
+    }
+    return result;
+}
+
 // The encoder does most of the work, and its threads are fixed when the model loads. So when the app asked
 // for fewer threads (setNThreads, on a hot phone), rest between parts: 1 thread of 4 = work a quarter of the time.
 void rest_if_slowed_down(const rn_llama_context * rn_ctx, std::chrono::steady_clock::duration worked) {
@@ -128,6 +145,7 @@ rn_transcript run_transcription(
     if (mtmd_tokenize(mtmd, chunks.ptr.get(), &text, &bitmap, 1) != 0) {
         throw std::runtime_error("the recording could not be prepared: " + options.path);
     }
+    const std::vector<bool> has_sound = tenths_with_sound(audio.ptr.get(), mtmd_get_audio_sample_rate(mtmd));
     audio.ptr.reset(); // a minute of sound takes 4 MB
 
     // One prompt per part of the recording. A model with a separate encoder holds the sound of one part
@@ -145,6 +163,12 @@ rn_transcript run_transcription(
     }
     const size_t part_size = llama_model_has_encoder(rn_ctx->model) ? 1 : std::max<size_t>(1, sound.size());
 
+    // The chat must not continue on what is left of a recording.
+    struct forget_at_end {
+        rn_llama_context * rn_ctx;
+        ~forget_at_end() { rn_ctx->forget_kv(); }
+    } forget{ rn_ctx };
+
     rn_transcript result;
     double start_s = 0;
     for (size_t first = 0; first < sound.size() && !rn_ctx->abort_generation; first += part_size) {
@@ -160,9 +184,15 @@ rn_transcript run_transcription(
         part.insert(part.end(), after.begin(), after.end());
         const double end_s = last == sound.size() ? seconds : start_s + seconds * n_tokens / n_sound_tokens;
 
+        const auto from = has_sound.begin() + std::min(has_sound.size(), static_cast<size_t>(start_s * 10));
+        const auto to   = has_sound.begin() + std::min(has_sound.size(), static_cast<size_t>(end_s * 10) + 1);
+        if (std::find(from, to, true) == to) {
+            start_s = end_s;
+            continue;
+        }
+
         llama_memory_clear(llama_get_memory(rn_ctx->ctx), true);
         rn_ctx->forget_kv();
-        rn_ctx->kv_render_identity.clear();
 
         llama_pos n_past = 0;
         const int32_t status = rn_eval_chunks(rn_ctx, part, &n_past);

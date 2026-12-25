@@ -260,15 +260,20 @@ static CompletionResult runCompletion(rn_llama_context& model, const CompletionO
     }
     return !model.abort_generation.load();
   };
+  const auto failed = [](const std::string& reason) {
+    CompletionResult result;
+    result.success    = false;
+    result.error_msg  = "Completion failed: " + reason;
+    result.error_type = RN_ERROR_INFERENCE;
+    return result;
+  };
   try {
     return options.messages.empty() ? run_completion(&model, options, callback)
                                     : run_chat_completion(&model, options, callback);
   } catch (const std::exception& e) {
-    CompletionResult result;
-    result.success    = false;
-    result.error_msg  = std::string("Completion failed: ") + e.what();
-    result.error_type = RN_ERROR_INFERENCE;
-    return result;
+    return failed(e.what());
+  } catch (...) {
+    return failed("unknown native error");
   }
 }
 
@@ -299,6 +304,7 @@ jsi::Object LlamaCppModel::completionResultToJsi(jsi::Runtime& rt, const Complet
         ? message["content"].get<std::string>() : "";
     chatResponse.setProperty(rt, "text", jsi::String::createFromUtf8(rt, text));
     chatResponse.setProperty(rt, "tokens_predicted", jsi::Value(result.n_predicted_tokens));
+    chatResponse.setProperty(rt, "success", jsi::Value(result.success));
     return chatResponse;
   }
 
@@ -445,7 +451,7 @@ namespace {
 // gets an app stopped for memory on iOS.
 class ChunkStream {
  public:
-  explicit ChunkStream(AsyncCallback<> callback) : callback_(std::move(callback)) {}
+  explicit ChunkStream(rn_js_function callback) : callback_(std::move(callback)) {}
 
   void add(const rn_stream_chunk& chunk) {
     batch_.text              += chunk.text;
@@ -475,7 +481,7 @@ class ChunkStream {
   }
 
  private:
-  AsyncCallback<>                       callback_;
+  rn_js_function                        callback_;
   rn_stream_chunk                       batch_;
   std::chrono::steady_clock::time_point last_flush_ = std::chrono::steady_clock::now();
   std::shared_ptr<std::atomic<int>>     n_waiting_  = std::make_shared<std::atomic<int>>(0);
@@ -493,7 +499,7 @@ jsi::Value LlamaCppModel::completionAsyncJsi(jsi::Runtime& rt, const jsi::Value*
   try {
     options = parseCompletionOptions(rt, args[0].getObject(rt));
     if (count > 1 && args[1].isObject() && args[1].getObject(rt).isFunction(rt)) {
-      stream = std::make_shared<ChunkStream>(AsyncCallback<>(rt, args[1].getObject(rt).getFunction(rt), jsInvoker_));
+      stream = std::make_shared<ChunkStream>(rn_js_function(rt, args[1].getObject(rt).getFunction(rt), jsInvoker_));
       options.stream = true;
     }
   } catch (const jsi::JSError&) {
@@ -680,7 +686,6 @@ static TextEmbedding embedText(rn_llama_context& model, const std::string& text,
   // reuse it as its prefix.
   llama_memory_clear(llama_get_memory(model.ctx), true);
   model.forget_kv();
-  model.kv_render_identity.clear();
 
   llama_set_embeddings(model.ctx, true);
 
@@ -976,7 +981,7 @@ jsi::Value LlamaCppModel::transcribeAudioJsi(jsi::Runtime& rt, const jsi::Value*
   }
   std::function<void(const rn_transcript_segment&)> onSegment;
   if (count > 2 && args[2].isObject() && args[2].getObject(rt).isFunction(rt)) {
-    onSegment = [callback = AsyncCallback<>(rt, args[2].getObject(rt).getFunction(rt), jsInvoker_)](
+    onSegment = [callback = rn_js_function(rt, args[2].getObject(rt).getFunction(rt), jsInvoker_)](
                     const rn_transcript_segment& segment) {
       callback.call([segment](jsi::Runtime& rt, jsi::Function& fn) {
         try {
@@ -1161,6 +1166,17 @@ jsi::Value LlamaCppModel::get(jsi::Runtime& rt, const jsi::PropNameID& name) {
   else if (nameStr == "n_embd") {
     return jsi::Value(getEmbeddingSize());
   }
+  else if (nameStr == "backend") {
+    return jsi::String::createFromUtf8(rt, loadedModel().backend);
+  }
+  else if (nameStr == "n_gpu_layers") {
+    return jsi::Value(loadedModel().params.n_gpu_layers);
+  }
+  else if (nameStr == "n_threads") {
+    // A new number from setNThreads() is used from the next piece of work on.
+    const int requested = loadedModel().requested_n_threads.load();
+    return jsi::Value(requested > 0 ? requested : static_cast<int>(llama_n_threads_batch(loadedModel().ctx)));
+  }
 
   return jsi::Value::undefined();
 }
@@ -1188,6 +1204,9 @@ std::vector<jsi::PropNameID> LlamaCppModel::getPropertyNames(jsi::Runtime& rt) {
   result.push_back(jsi::PropNameID::forAscii(rt, "n_vocab"));
   result.push_back(jsi::PropNameID::forAscii(rt, "n_ctx"));
   result.push_back(jsi::PropNameID::forAscii(rt, "n_embd"));
+  result.push_back(jsi::PropNameID::forAscii(rt, "backend"));
+  result.push_back(jsi::PropNameID::forAscii(rt, "n_gpu_layers"));
+  result.push_back(jsi::PropNameID::forAscii(rt, "n_threads"));
   result.push_back(jsi::PropNameID::forAscii(rt, "setNThreads"));
   return result;
 }

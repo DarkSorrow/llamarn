@@ -57,7 +57,7 @@ Any new Turbo Module method must be added in **both** the TypeScript spec and th
   - `rn-utils.h` (and related): `CompletionOptions`, `CompletionResult`, and helpers; JSON via `nlohmann/json`; must stay compatible with `common/sampling.h`, `chat.h`, etc.
   - `rn-completion.cpp`: Implements the completion logic that uses `rn_llama_context` and llama.cpp APIs.
   - `rn-transcribe.h` / `rn-transcribe.cpp`: Speech to text (`run_transcription`).
-  - `rn-async.h`: `rn_run_async`, the one way to run work in the background and settle a Promise on the JS thread.
+  - `rn-async.h`: `rn_run_async`, the one way to run work in the background and settle a Promise on the JS thread, and `rn_js_function`, the one way to call a JS function from there (not `AsyncCallback`: it can crash on a reload).
   - `tests/`: Native tests. `test-js-*.cpp` run the real module from JavaScript, with Hermes, on a Mac.
   - `SystemUtils.h` / `SystemUtils.cpp`: Platform utilities (e.g. optimal GPU layers, model info).
   - `build-info.cpp`: Build/version info used by the native module.

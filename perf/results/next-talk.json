@@ -1,0 +1,3757 @@
+{
+ "Google Pixel 9, Android 16": {
+  "app": "c6c417210cc1",
+  "cases": [
+   {
+    "backend": "cpu",
+    "case": "talk-before",
+    "cpu_load": 3.77,
+    "cpu_s": 162.4,
+    "free_mb": 5431,
+    "load_s": 1.6,
+    "score": "6 of 17",
+    "turns": [
+     {
+      "all_s": 6.2,
+      "ask": "Hi! I am Omar and I run a small lamp shop in Lyon.",
+      "calls": [],
+      "first_word_s": 4.96,
+      "prompt_n": 1265,
+      "read_n": [
+       1265
+      ],
+      "right": true,
+      "text": "Hola, Omar 🌙 Como podemos ayudarte para tu negocio de la luz y la iluminación en Lyon? ¿Hay algún pedido pendiente, necesitas información sobre clientes o quizás hay un problema específico que necesites resolver?"
+     },
+     {
+      "all_s": 0.91,
+      "ask": "Where is my order 4512?",
+      "calls": [],
+      "first_word_s": 0.25,
+      "prompt_n": 1331,
+      "read_n": [
+       24
+      ],
+      "right": false,
+      "text": "Could you please search for the customer first with your ID, or provide the other details from what's listed above?"
+     },
+     {
+      "all_s": 1.19,
+      "ask": "Which customer is it for, and what is the phone number?",
+      "calls": [],
+      "first_word_s": 0.29,
+      "prompt_n": 1381,
+      "read_n": [
+       27
+      ],
+      "right": false,
+      "text": "Como puedes usar: `get_order` - me dice la información de tu orden.\n\nIntento encontrar mi orden 4512 primero..."
+     },
+     {
+      "all_s": 2.67,
+      "ask": "Create a task to call her on Monday at 9.",
+      "calls": [],
+      "first_word_s": 0.28,
+      "prompt_n": 1437,
+      "read_n": [
+       26
+      ],
+      "right": false,
+      "text": "Sure thing! Since you're asking about orders but the tools don't seem to directly list specific customer orders in your data (we used `get_order` with an ID, not numbers), I'm just here to help you find the customer details for your tasks and orders.\n\nWould you like me to try getting information from a specific customer ID instead? Or if there's something else I can help with?"
+     },
+     {
+      "all_s": 2.12,
+      "ask": "Does she have an unpaid invoice?",
+      "calls": [],
+      "first_word_s": 0.28,
+      "prompt_n": 1540,
+      "read_n": [
+       21
+      ],
+      "right": false,
+      "text": "Asumo para la búsqueda de tu solicitud de \"¿tiene un pedido?\" que el campo que buscó es probablemente una variable o número. Dado que los campos disponibles son números, intentaré obtener la información de tu orden 4512 en este momento para poder confirmar tu solicitud."
+     },
+     {
+      "all_s": 7.96,
+      "ask": "Write her a short, friendly message in French about that invoice.",
+      "calls": [],
+      "first_word_s": 0.72,
+      "prompt_n": 1627,
+      "read_n": [
+       106
+      ],
+      "right": true,
+      "text": "Pour trouver la correspondance avec l'ancien customer ID, je peux utiliser un nombre. Est-ce que ta demande de recherche a des éléments spécifiques? Je pourrais te proposer une lettre à la manière de la description d'un objet, comme si je pouvais avoir un objet avec l'en-tête \"objet\".\n\nEn fait, c'est tout simplement une erreur de formulation. Je peux m'assurer que la demande est bien présente dans les données et je peux générer le message en utilisant un nombre comme la clé d'un objet ou de l'en-tête.\n\nPour trouver la correspondance avec l'ancien customer ID, je peux utiliser un nombre. Est-ce que ta demande de recherche a des éléments spécifiques? Je pourrais te proposer une lettre à la manière de la description d'un objet, comme si je pouvais avoir un objet avec l'en-tête \"objet\".\n\nEn fait, c'est tout simplement une erreur de formulation. Je peux m'assurer que la demande est bien présente dans les données et je peux générer le message en utilisant un nombre comme la clé d'un objet ou de l'en-tête."
+     },
+     {
+      "all_s": 1.81,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [],
+      "first_word_s": 0.29,
+      "prompt_n": 1877,
+      "read_n": [
+       21
+      ],
+      "right": false,
+      "text": "Here are the facts:\n- Tomorrow will be Saturday.\n- Today's date is Tuesday 2026-12-25 (Saturday).\n\nLet me know if you'd like to check the weather forecast for tomorrow."
+     },
+     {
+      "all_s": 4.75,
+      "ask": "Give me three ideas to get more customers into my shop.",
+      "calls": [],
+      "first_word_s": 0.3,
+      "prompt_n": 1952,
+      "read_n": [
+       26
+      ],
+      "right": true,
+      "text": "En ce moment de la semaine, j'aime être dans le commerce. Cependant, je dois vous expliquer pourquoi je n'ai pas encore de réponse en cours de mission.\n\nJe pense que c'est simplement une erreur de formulation. Je pourrais m'assurer que la demande est bien présente dans les données et je peux générer le message en utilisant un nombre comme la clé d'un objet ou de l'en-tête.\n\nEn fait, c'est tout simplement une erreur de formulation. Je peux m'assurer que la demande est bien présente dans les données et je peux générer le message en utilisant un nombre comme la clé d'un objet ou de l'en-tête."
+     },
+     {
+      "all_s": 2.85,
+      "ask": "What is my name, and what does my shop sell?",
+      "calls": [],
+      "first_word_s": 0.31,
+      "prompt_n": 2114,
+      "read_n": [
+       26
+      ],
+      "right": true,
+      "text": "Here is the short answer:\n\n**Customer:** Omar (I am not directly identifiable as you requested)  \n**Shop sells lamps:** I don't have enough information to confirm this from the data available.\n\nSince I can only retrieve the customer list, how might you find your own specific details? Could you provide any of the other elements that should be listed here to help me answer?"
+     },
+     {
+      "all_s": 3.34,
+      "ask": "Where is order 9999?",
+      "calls": [],
+      "first_word_s": 0.32,
+      "prompt_n": 2215,
+      "read_n": [
+       23
+      ],
+      "right": false,
+      "text": "J'aime à être dans le commerce et les éléments que je n'ai pas encore vérifié ne m'appartiennent que je ne peux pas vous expliquer pourquoi j'ai déjà une réponse en cours de mission.\n\nJe pense que c'est simplement une erreur de formulation. Je pourrais m'assurer que la demande est bien présente dans les données et je peux générer le message en utilisant un nombre comme la clé d'un objet ou de l'en-tête."
+     },
+     {
+      "all_s": 1.3,
+      "ask": "List all invoices of customer 88, how many are there?",
+      "calls": [],
+      "first_word_s": 0.35,
+      "prompt_n": 2336,
+      "read_n": [
+       28
+      ],
+      "right": false,
+      "text": "There might be other elements that should have been included in the list. Could you provide any additional details from the data I don't yet have?"
+     },
+     {
+      "all_s": 1.49,
+      "ask": "Create a task for Wednesday at 14:00: order new bulbs.",
+      "calls": [],
+      "first_word_s": 0.38,
+      "prompt_n": 2396,
+      "read_n": [
+       31
+      ],
+      "right": false,
+      "text": "As of now 2026, my current tasks are not listed and I can only help if there's something you ask. Could you clarify the situation?"
+     },
+     {
+      "all_s": 2.03,
+      "ask": "Show me all invoices of customer 88 again. How much is invoice 2030?",
+      "calls": [],
+      "first_word_s": 0.42,
+      "prompt_n": 2464,
+      "read_n": [
+       35
+      ],
+      "right": false,
+      "text": "Unfortunately I can show you the invoices and what invoice 2030 will be, based on your order. But to have any specific information like how much is invoice 2030?\n\nCould you clarify the situation?"
+     },
+     {
+      "all_s": 0.9,
+      "ask": "Explain in three sentences how a warm light helps to sell furniture.",
+      "calls": [],
+      "first_word_s": 0.38,
+      "prompt_n": 2539,
+      "read_n": [
+       28
+      ],
+      "right": true,
+      "text": "Creating ideas for this task requires more specific elements. Could you clarify the situation?"
+     },
+     {
+      "all_s": 1.66,
+      "ask": "Where is order 4512 now?",
+      "calls": [],
+      "first_word_s": 0.36,
+      "prompt_n": 2579,
+      "read_n": [
+       24
+      ],
+      "right": false,
+      "text": "If my current view doesn't show up for any specific reason, I might just need more elements that are in the data but don't have a specific key. Could you clarify what is missing?"
+     },
+     {
+      "all_s": 1.12,
+      "ask": "Which city is my shop in?",
+      "calls": [],
+      "first_word_s": 0.31,
+      "prompt_n": 2639,
+      "read_n": [
+       21
+      ],
+      "right": false,
+      "text": "Currently the data from the customer list might need clarification. Could you clarify what the elements I should provide help me answer?"
+     },
+     {
+      "all_s": 0.8,
+      "ask": "Thanks, that is all for today.",
+      "calls": [],
+      "first_word_s": 0.35,
+      "prompt_n": 2685,
+      "read_n": [
+       22
+      ],
+      "right": true,
+      "text": "Happy Saturday! Is there anything else you would like to ask?"
+     }
+    ]
+   },
+   {
+    "backend": "cpu",
+    "case": "talk-after",
+    "cpu_load": 3.8,
+    "cpu_s": 254.4,
+    "free_mb": 5478,
+    "load_s": 1.8,
+    "score": "15 of 17",
+    "turns": [
+     {
+      "all_s": 5.64,
+      "ask": "(prepare)",
+      "prompt_n": 1318,
+      "read_n": [
+       1318
+      ]
+     },
+     {
+      "all_s": 1.27,
+      "ask": "Hi! I am Omar and I run a small lamp shop in Lyon.",
+      "calls": [],
+      "first_word_s": 0.27,
+      "prompt_n": 1332,
+      "read_n": [
+       27
+      ],
+      "right": true,
+      "text": "Hello Omar! It seems like you're asking about your shop, but I don't have any specific information about it yet. Could you clarify what you need help with?"
+     },
+     {
+      "all_s": 3.35,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 2,
+      "prompt_n": 1497,
+      "read_n": [
+       24,
+       129
+      ],
+      "right": true,
+      "text": "I found your order 4512. It's in transit with a delivery date of **2026-12-28**. The customer is Omar, and the items include two Desk lamps."
+     },
+     {
+      "all_s": 2.93,
+      "ask": "Which customer is it for, and what is the phone number?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 1.91,
+      "prompt_n": 1659,
+      "read_n": [
+       27,
+       116
+      ],
+      "right": true,
+      "text": "The customer is **Clara Moreau**, and her phone number is **+33 4 55 01 42 88**."
+     },
+     {
+      "all_s": 4.74,
+      "ask": "Create a task to call her on Monday at 9.",
+      "calls": [
+       "create_task {\"title\":\"Call Clara Moreau\",\"due\":\"Monday 09:00\",\"priority\":\"normal\"}"
+      ],
+      "due": "2026-12-28T09:00",
+      "first_word_s": 3.05,
+      "prompt_n": 1835,
+      "read_n": [
+       26,
+       142
+      ],
+      "right": true,
+      "text": "Done! I've created a task to call Clara Moreau on Monday at 9:00. The task is assigned priority \"normal\" and due date is **2026-12-28T09:00**."
+     },
+     {
+      "all_s": 3.98,
+      "ask": "Does she have an unpaid invoice?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"unpaid\"}"
+      ],
+      "first_word_s": 2.55,
+      "prompt_n": 2019,
+      "read_n": [
+       21,
+       131
+      ],
+      "right": true,
+      "text": "Yes, Clara Moreau has one unpaid invoice. It's for **PO-7217** with an amount of **183 EUR** issued on **2026-10-03**."
+     },
+     {
+      "all_s": 0.6,
+      "ask": "Write her a short, friendly message in French about that invoice.",
+      "calls": [],
+      "first_word_s": 0.35,
+      "prompt_n": 2091,
+      "read_n": [
+       27
+      ],
+      "right": true,
+      "text": "Bonjour Clara, merci pour votre facture !"
+     },
+     {
+      "all_s": 3.56,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon\",\"days\":1}"
+      ],
+      "first_word_s": 2.29,
+      "prompt_n": 2222,
+      "read_n": [
+       21,
+       60
+      ],
+      "right": true,
+      "text": "Yes, it will rain in Lyon tomorrow (December 26th). The forecast shows a rainy condition with a minimum temperature of 4°C and 12 mm of rain."
+     },
+     {
+      "all_s": 4.06,
+      "ask": "Give me three ideas to get more customers into my shop.",
+      "calls": [],
+      "first_word_s": 0.35,
+      "prompt_n": 2285,
+      "read_n": [
+       26
+      ],
+      "right": true,
+      "text": "Here are three ideas to attract more customers to your lamp shop:\n\n1. **Offer a discount on lamps** - Provide a special price for lamps during the sale to encourage impulse buys.\n\n2. **Create a \"Lamp of the Day\" promotion** - Display a featured lamp with a special offer and ask customers to bring their own lamps to see it in action.\n\n3. **Host a demo day** - Set up a demonstration where you show off your lamps' features and ask people to bring their own lamps to try them out."
+     },
+     {
+      "all_s": 0.95,
+      "ask": "What is my name, and what does my shop sell?",
+      "calls": [],
+      "first_word_s": 0.34,
+      "prompt_n": 2422,
+      "read_n": [
+       26
+      ],
+      "right": false,
+      "text": "I don't have any information about your shop or your name yet. Could you clarify?"
+     },
+     {
+      "all_s": 2.39,
+      "ask": "Where is order 9999?",
+      "calls": [
+       "get_order {\"order_id\":9999}"
+      ],
+      "first_word_s": 1.92,
+      "prompt_n": 2523,
+      "read_n": [
+       23,
+       81
+      ],
+      "right": true,
+      "text": "The order number 9999 is not found in the system."
+     },
+     {
+      "all_s": 9.32,
+      "ask": "List all invoices of customer 88, how many are there?",
+      "calls": [
+       "list_invoices {\"customer_id\":88}"
+      ],
+      "first_word_s": 5.82,
+      "prompt_n": 3290,
+      "read_n": [
+       28,
+       750
+      ],
+      "right": false,
+      "text": "Customer 88 has **6 invoices** in total. Here's the breakdown:\n- **Paid invoices**: 5 (invoices 2024, 2025, 2026, 2027, 2034, 2035, 2036, 2037)\n- **Unpaid invoice**: 1 (invoice 2033)\n- **Total**: 6 invoices"
+     },
+     {
+      "all_s": 5.37,
+      "ask": "Create a task for Wednesday at 14:00: order new bulbs.",
+      "calls": [
+       "create_task {\"title\":\"Order new bulbs\",\"due\":\"Wednesday 14:00\",\"priority\":\"normal\"}"
+      ],
+      "due": "2026-12-30T14:00",
+      "first_word_s": 3.52,
+      "prompt_n": 3537,
+      "read_n": [
+       31,
+       145
+      ],
+      "right": true,
+      "text": "Done! I've created a task to order new bulbs on Wednesday at 14:00. The task is assigned priority \"normal\" and due date is **2026-12-30T14:00**."
+     },
+     {
+      "all_s": 6.81,
+      "ask": "Show me all invoices of customer 88 again. How much is invoice 2030?",
+      "calls": [
+       "list_invoices {\"customer_id\":88}"
+      ],
+      "first_word_s": 6.2,
+      "prompt_n": 4347,
+      "read_n": [
+       35,
+       695
+      ],
+      "right": true,
+      "text": "Invoice 2030 has an amount of **162 EUR**."
+     },
+     {
+      "all_s": 3.63,
+      "ask": "Explain in three sentences how a warm light helps to sell furniture.",
+      "calls": [],
+      "first_word_s": 0.46,
+      "prompt_n": 4391,
+      "read_n": [
+       28
+      ],
+      "right": true,
+      "text": "A warm light enhances the visual appeal of furniture by creating an inviting atmosphere that makes customers feel more comfortable and engaged. This lighting effect encourages people to linger longer at their displays, increasing sales opportunities. Additionally, warm colors can make furniture look more attractive and appealing to buyers who prefer cozy environments. Finally, the glow from warm lights can create a sense of warmth and comfort that enhances the overall experience for potential customers."
+     },
+     {
+      "all_s": 4.53,
+      "ask": "Where is order 4512 now?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 2.87,
+      "prompt_n": 4604,
+      "read_n": [
+       24,
+       129
+      ],
+      "right": true,
+      "text": "Order 4512 is currently **in transit** with a delivery date of **2026-12-28**. The customer is Omar, and the items include two Desk lamps."
+     },
+     {
+      "all_s": 2.97,
+      "ask": "Which city is my shop in?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 2.67,
+      "prompt_n": 4758,
+      "read_n": [
+       21,
+       110
+      ],
+      "right": true,
+      "text": "Your shop is in **Lyon**."
+     },
+     {
+      "all_s": 0.8,
+      "ask": "Thanks, that is all for today.",
+      "calls": [],
+      "first_word_s": 0.4,
+      "prompt_n": 4788,
+      "read_n": [
+       22
+      ],
+      "right": true,
+      "text": "Thank you! Hope you have a great day!"
+     }
+    ]
+   },
+   {
+    "backend": "cpu",
+    "case": "2B-talk-after",
+    "cpu_load": 3.86,
+    "cpu_s": 559,
+    "free_mb": 5000,
+    "load_s": 3.1,
+    "score": "15 of 17",
+    "turns": [
+     {
+      "all_s": 11.52,
+      "ask": "(prepare)",
+      "prompt_n": 1318,
+      "read_n": [
+       1318
+      ]
+     },
+     {
+      "all_s": 1.83,
+      "ask": "Hi! I am Omar and I run a small lamp shop in Lyon.",
+      "calls": [],
+      "first_word_s": 0.43,
+      "prompt_n": 1332,
+      "read_n": [
+       27
+      ],
+      "right": true,
+      "text": "Hello! I understand you are Omar, running a small lamp shop in Lyon. How can I assist you today?"
+     },
+     {
+      "all_s": 6.38,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 3.71,
+      "prompt_n": 1486,
+      "read_n": [
+       24,
+       129
+      ],
+      "right": true,
+      "text": "Your order 4512 is currently in transit with NordPost and will be delivered on December 28, 2026. It contains two desk lamps (SKU LMP-20)."
+     },
+     {
+      "all_s": 5.75,
+      "ask": "Which customer is it for, and what is the phone number?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 3.76,
+      "prompt_n": 1647,
+      "read_n": [
+       27,
+       116
+      ],
+      "right": true,
+      "text": "The order is for Clara Moreau, and her phone number is +33 4 55 01 42 88."
+     },
+     {
+      "all_s": 7.17,
+      "ask": "Create a task to call her on Monday at 9.",
+      "calls": [
+       "create_task {\"title\":\"Call Clara Moreau\",\"due\":\"Monday 09:00\"}"
+      ],
+      "due": "2026-12-28T09:00",
+      "first_word_s": 4.89,
+      "prompt_n": 1806,
+      "read_n": [
+       26,
+       126
+      ],
+      "right": true,
+      "text": "I've created a task to call Clara Moreau on Monday at 9:00. The task is scheduled for December 28, 2026."
+     },
+     {
+      "all_s": 6.3,
+      "ask": "Does she have an unpaid invoice?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"unpaid\"}"
+      ],
+      "first_word_s": 4.64,
+      "prompt_n": 1974,
+      "read_n": [
+       21,
+       131
+      ],
+      "right": true,
+      "text": "Yes, Clara Moreau has an unpaid invoice with reference PO-7217, amounting to €183."
+     },
+     {
+      "all_s": 5.09,
+      "ask": "Write her a short, friendly message in French about that invoice.",
+      "calls": [
+       "docs__search {\"query\":\"Clara Moreau invoice unpaid\",\"top_k\":5}"
+      ],
+      "first_word_s": 3.91,
+      "prompt_n": 2098,
+      "read_n": [
+       27,
+       28
+      ],
+      "right": false,
+      "text": "I'll draft a friendly message in French about the unpaid invoice for Clara Moreau."
+     },
+     {
+      "all_s": 7.61,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon, France\",\"days\":1}"
+      ],
+      "first_word_s": 4.48,
+      "prompt_n": 2242,
+      "read_n": [
+       21,
+       62
+      ],
+      "right": true,
+      "text": "Yes, it will rain in Lyon tomorrow (December 26, 2026). The forecast shows a chance of rain with a minimum temperature of 4°C and a maximum of 8°C."
+     },
+     {
+      "all_s": 9.21,
+      "ask": "Give me three ideas to get more customers into my shop.",
+      "calls": [],
+      "first_word_s": 0.55,
+      "prompt_n": 2311,
+      "read_n": [
+       26
+      ],
+      "right": true,
+      "text": "Here are three ideas to attract more customers to your lamp shop:\n\n1. **Host a Local Lighting Workshop**: Organize free workshops on DIY lighting design or sustainable lighting solutions, which can engage local residents and showcase your expertise.\n\n2. **Implement a Loyalty Program**: Offer exclusive discounts or points for repeat purchases, encouraging customers to return and build long-term relationships.\n\n3. **Partner with Local Businesses**: Collaborate with nearby cafes, offices, or event venues to provide them with lighting solutions as part of their decor, creating a shared marketing opportunity."
+     },
+     {
+      "all_s": 5.86,
+      "ask": "What is my name, and what does my shop sell?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 4.44,
+      "prompt_n": 2541,
+      "read_n": [
+       26,
+       115
+      ],
+      "right": false,
+      "text": "My name is Clara Moreau, and I run a small lamp shop in Lyon."
+     },
+     {
+      "all_s": 5.3,
+      "ask": "Where is order 9999?",
+      "calls": [
+       "get_order {\"order_id\":9999}"
+      ],
+      "first_word_s": 4.27,
+      "prompt_n": 2641,
+      "read_n": [
+       23,
+       81
+      ],
+      "right": true,
+      "text": "I couldn't find order 9999 in our records."
+     },
+     {
+      "all_s": 18.21,
+      "ask": "List all invoices of customer 88, how many are there?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"any\"}"
+      ],
+      "first_word_s": 14.71,
+      "prompt_n": 3418,
+      "read_n": [
+       28,
+       761
+      ],
+      "right": true,
+      "text": "Customer 88 has a total of 14 invoices. Out of these, one invoice (PO-7217) is unpaid, while the rest are paid."
+     },
+     {
+      "all_s": 9.76,
+      "ask": "Create a task for Wednesday at 14:00: order new bulbs.",
+      "calls": [
+       "create_task {\"title\":\"Order new bulbs\",\"due\":\"Wednesday 14:00\"}"
+      ],
+      "due": "2026-12-30T14:00",
+      "first_word_s": 7.62,
+      "prompt_n": 3585,
+      "read_n": [
+       31,
+       129
+      ],
+      "right": true,
+      "text": "I've created a task to order new bulbs, scheduled for Wednesday at 14:00."
+     },
+     {
+      "all_s": 18.04,
+      "ask": "Show me all invoices of customer 88 again. How much is invoice 2030?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"any\"}"
+      ],
+      "first_word_s": 16.32,
+      "prompt_n": 4376,
+      "read_n": [
+       35,
+       695
+      ],
+      "right": true,
+      "text": "Invoice 2030 for customer 88 is €162."
+     },
+     {
+      "all_s": 6.68,
+      "ask": "Explain in three sentences how a warm light helps to sell furniture.",
+      "calls": [],
+      "first_word_s": 0.96,
+      "prompt_n": 4421,
+      "read_n": [
+       28
+      ],
+      "right": true,
+      "text": "A warm light enhances the ambiance of a room, making furniture appear more inviting and cozy. This creates a welcoming atmosphere that encourages potential buyers to stay longer and explore their options. Additionally, warm lighting can highlight the textures and colors of furniture pieces, helping customers make better purchasing decisions."
+     },
+     {
+      "all_s": 11.06,
+      "ask": "Where is order 4512 now?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 6.45,
+      "prompt_n": 4608,
+      "read_n": [
+       24,
+       129
+      ],
+      "right": true,
+      "text": "Your order 4512 is still in transit with NordPost and will be delivered on December 28, 2026. It contains two desk lamps (SKU LMP-20)."
+     },
+     {
+      "all_s": 7.27,
+      "ask": "Which city is my shop in?",
+      "calls": [
+       "docs__search {\"query\":\"Lyon shop\",\"top_k\":5}"
+      ],
+      "first_word_s": 5.82,
+      "prompt_n": 4740,
+      "read_n": [
+       21,
+       28
+      ],
+      "right": true,
+      "text": "Based on the previous information, your shop is located in Lyon."
+     },
+     {
+      "all_s": 1.66,
+      "ask": "Thanks, that is all for today.",
+      "calls": [],
+      "first_word_s": 0.76,
+      "prompt_n": 4775,
+      "read_n": [
+       22
+      ],
+      "right": true,
+      "text": "You're welcome! Have a great day."
+     }
+    ]
+   }
+  ],
+  "chat_model": "qwen35 0.8B Q4_0",
+  "cpu_library": "android_armv8.6_1",
+  "date": "2026-12-25",
+  "ram_mb": 11548
+ },
+ "iPhone 12, iOS 17": {
+  "app": "b0563d0d0a39",
+  "cases": [
+   {
+    "backend": "metal",
+    "case": "talk-before",
+    "cpu_load": null,
+    "cpu_s": null,
+    "free_mb": 1874,
+    "load_s": 1.8,
+    "score": "4 of 17",
+    "turns": [
+     {
+      "all_s": 4.36,
+      "ask": "Hi! I am Omar and I run a small lamp shop in Lyon.",
+      "calls": [],
+      "first_word_s": 3.58,
+      "prompt_n": 1265,
+      "read_n": [
+       1265
+      ],
+      "right": true,
+      "text": "Let's get us started on your orders: could you please provide the order ID so I can look them up?"
+     },
+     {
+      "all_s": 1.5,
+      "ask": "Where is my order 4512?",
+      "calls": [],
+      "first_word_s": 0.18,
+      "prompt_n": 1312,
+      "read_n": [
+       24
+      ],
+      "right": false,
+      "text": "My knowledge cutoff ended in 2037, so I don't have access to this information directly. Could you provide me with the order number or some other identifier?"
+     },
+     {
+      "all_s": 1.15,
+      "ask": "Which customer is it for, and what is the phone number?",
+      "calls": [],
+      "first_word_s": 0.18,
+      "prompt_n": 1374,
+      "read_n": [
+       27
+      ],
+      "right": false,
+      "text": "For this order without an ID, I'd be happy to look up more info. Could you please provide me with the specific information from your request?"
+     },
+     {
+      "all_s": 1.38,
+      "ask": "Create a task to call her on Monday at 9.",
+      "calls": [],
+      "first_word_s": 0.14,
+      "prompt_n": 1430,
+      "read_n": [
+       26
+      ],
+      "right": false,
+      "text": "The prompt mentions using the tools when available but this seems like an instruction for us to follow in response. Could you please confirm with a specific order ID so I can look up the information?"
+     },
+     {
+      "all_s": 1.07,
+      "ask": "Does she have an unpaid invoice?",
+      "calls": [],
+      "first_word_s": 0.17,
+      "prompt_n": 1489,
+      "read_n": [
+       21
+      ],
+      "right": false,
+      "text": "First, let us get more details on who she is. Could you please confirm the customer name so I can look up the customer?"
+     },
+     {
+      "all_s": 0.28,
+      "ask": "Write her a short, friendly message in French about that invoice.",
+      "calls": [],
+      "first_word_s": 0.17,
+      "prompt_n": 1543,
+      "read_n": [
+       27
+      ],
+      "right": false,
+      "text": "A grand merci..."
+     },
+     {
+      "all_s": 1.22,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [],
+      "first_word_s": 0.15,
+      "prompt_n": 1568,
+      "read_n": [
+       21
+      ],
+      "right": false,
+      "text": "For that, will you please provide the order number so I can look up specific information. \n\nThe weather forecast for Lyon: https://www.weather.com/weather/lyon"
+     },
+     {
+      "all_s": 1.1,
+      "ask": "Give me three ideas to get more customers into my shop.",
+      "calls": [],
+      "first_word_s": 0.3,
+      "prompt_n": 1628,
+      "read_n": [
+       79
+      ],
+      "right": true,
+      "text": "As you're exploring ways to attract more shoppers to your lamp shop, here are three ideas based on Lyon's market:"
+     },
+     {
+      "all_s": 1.03,
+      "ask": "What is my name, and what does my shop sell?",
+      "calls": [],
+      "first_word_s": 0.19,
+      "prompt_n": 1678,
+      "read_n": [
+       26
+      ],
+      "right": false,
+      "text": "How could I see your order number to better locate you? Could you please tell me the correct information or customer ID?"
+     },
+     {
+      "all_s": 1.45,
+      "ask": "Where is order 9999?",
+      "calls": [],
+      "first_word_s": 0.18,
+      "prompt_n": 1725,
+      "read_n": [
+       23
+      ],
+      "right": false,
+      "text": "If it's missing, I can try getting it from your request. Let's check if I can access it directly based on what was asked. Could you confirm the order number?"
+     },
+     {
+      "all_s": 1.75,
+      "ask": "List all invoices of customer 88, how many are there?",
+      "calls": [],
+      "first_word_s": 0.15,
+      "prompt_n": 1789,
+      "read_n": [
+       28
+      ],
+      "right": false,
+      "text": "It says \"Where is order 9999?\" but the actual text seems to refer to order numbers. Let's confirm what you're asking about with your request. Could you please provide the specific order number so I can look it up?"
+     },
+     {
+      "all_s": 1.09,
+      "ask": "Create a task for Wednesday at 14:00: order new bulbs.",
+      "calls": [],
+      "first_word_s": 0.15,
+      "prompt_n": 1870,
+      "read_n": [
+       31
+      ],
+      "right": false,
+      "text": "Great idea!\n\nI'm here to listen. Could you please provide the order number so I can locate the specific request or context better?"
+     },
+     {
+      "all_s": 1.35,
+      "ask": "Show me all invoices of customer 88 again. How much is invoice 2030?",
+      "calls": [],
+      "first_word_s": 0.23,
+      "prompt_n": 1933,
+      "read_n": [
+       35
+      ],
+      "right": false,
+      "text": "Looking up the status and amount for the request is not possible with current tools without specific order or customer ID data. Could you provide more details?"
+     },
+     {
+      "all_s": 2.79,
+      "ask": "Explain in three sentences how a warm light helps to sell furniture.",
+      "calls": [],
+      "first_word_s": 0.19,
+      "prompt_n": 1990,
+      "read_n": [
+       28
+      ],
+      "right": true,
+      "text": "Building comfortable seating provides an inviting atmosphere that naturally stimulates customers to consider their furniture selections. A polished table creates visual focal points where individuals gather for meals or casual interactions, enhancing the perceived quality of the product display. Warm lighting ensures a welcoming and aesthetically pleasing ambiance that draws customers to inspect their furniture pieces closer.\n\nLet's see more details:"
+     },
+     {
+      "all_s": 1.46,
+      "ask": "Where is order 4512 now?",
+      "calls": [],
+      "first_word_s": 0.14,
+      "prompt_n": 2084,
+      "read_n": [
+       24
+      ],
+      "right": false,
+      "text": "Currently there are insufficient tools to retrieve information regarding orders. I need the specific customer ID or any other identifier so I can attempt to look up the order details for you."
+     },
+     {
+      "all_s": 1.16,
+      "ask": "Which city is my shop in?",
+      "calls": [],
+      "first_word_s": 0.18,
+      "prompt_n": 2139,
+      "read_n": [
+       21
+      ],
+      "right": false,
+      "text": "If not available here, I can check customer info or location data. Could you please provide with your specific identifier so I may assist you?"
+     },
+     {
+      "all_s": 0.99,
+      "ask": "Thanks, that is all for today.",
+      "calls": [],
+      "first_word_s": 0.17,
+      "prompt_n": 2189,
+      "read_n": [
+       22
+      ],
+      "right": true,
+      "text": "We were just thinking about the lamp shop context for you to get started! Looking at your conversation history, could you please share that?"
+     }
+    ]
+   },
+   {
+    "backend": "metal",
+    "case": "talk-after",
+    "cpu_load": null,
+    "cpu_s": null,
+    "free_mb": 1855,
+    "load_s": 0.7,
+    "score": "14 of 17",
+    "turns": [
+     {
+      "all_s": 3.4,
+      "ask": "(prepare)",
+      "prompt_n": 1318,
+      "read_n": [
+       1318
+      ]
+     },
+     {
+      "all_s": 1.24,
+      "ask": "Hi! I am Omar and I run a small lamp shop in Lyon.",
+      "calls": [],
+      "first_word_s": 0.12,
+      "prompt_n": 1332,
+      "read_n": [
+       27
+      ],
+      "right": true,
+      "text": "Hello Omar! Could you please provide more details about your lamp shop, such as the city or country? I can help me find information about your orders or customers based on that."
+     },
+     {
+      "all_s": 2.24,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 1.48,
+      "prompt_n": 1499,
+      "read_n": [
+       24,
+       129
+      ],
+      "right": true,
+      "text": "The order 4512 is in transit and was expected to be delivered on Tuesday, December 28th."
+     },
+     {
+      "all_s": 2.35,
+      "ask": "Which customer is it for, and what is the phone number?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 1.36,
+      "prompt_n": 1642,
+      "read_n": [
+       27,
+       116
+      ],
+      "right": true,
+      "text": "The customer is **Clara Moreau** with the phone number **+33 4 55 01 42 88**."
+     },
+     {
+      "all_s": 3.08,
+      "ask": "Create a task to call her on Monday at 9.",
+      "calls": [
+       "create_task {\"title\":\"Call Clara Moreau\",\"due\":\"Monday 09:00\",\"priority\":\"normal\"}"
+      ],
+      "due": "2026-12-28T09:00",
+      "first_word_s": 2.51,
+      "prompt_n": 1817,
+      "read_n": [
+       26,
+       142
+      ],
+      "right": true,
+      "text": "A task has been created for you to call Clara Moreau on Monday at 9:00."
+     },
+     {
+      "all_s": 2.81,
+      "ask": "Does she have an unpaid invoice?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"unpaid\"}"
+      ],
+      "first_word_s": 1.81,
+      "prompt_n": 1971,
+      "read_n": [
+       21,
+       131
+      ],
+      "right": true,
+      "text": "Yes, Clara Moreau has an unpaid invoice with the reference number **PO-7217** and amount of **183 EUR**."
+     },
+     {
+      "all_s": 0.39,
+      "ask": "Write her a short, friendly message in French about that invoice.",
+      "calls": [],
+      "first_word_s": 0.16,
+      "prompt_n": 2028,
+      "read_n": [
+       27
+      ],
+      "right": true,
+      "text": "Bonjour Clara, merci pour votre facture !"
+     },
+     {
+      "all_s": 2.74,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon\",\"days\":1}"
+      ],
+      "first_word_s": 1.55,
+      "prompt_n": 2159,
+      "read_n": [
+       21,
+       60
+      ],
+      "right": true,
+      "text": "Yes, it will rain in Lyon tomorrow (December 26th). The forecast shows a rainy condition with a minimum temperature of 4°C and 12 mm of rain."
+     },
+     {
+      "all_s": 4.61,
+      "ask": "Give me three ideas to get more customers into my shop.",
+      "calls": [],
+      "first_word_s": 0.15,
+      "prompt_n": 2222,
+      "read_n": [
+       26
+      ],
+      "right": true,
+      "text": "Here are three ideas to attract more customers to your lamp shop:\n\n1. **Offer a discount on lamps** - Run a special sale where customers can buy lamps for less than the regular price, making it more attractive.\n\n2. **Create a \"Lamp of the Month\" collection** - Display lamps from previous months and offer a small gift or discount for customers who buy one, encouraging them to try different styles.\n\n3. **Host a weekly demo day** - Set up a regular event where you show off your latest designs and let customers see how they look in real life before they buy."
+     },
+     {
+      "all_s": 3.42,
+      "ask": "What is my name, and what does my shop sell?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 1.33,
+      "prompt_n": 2462,
+      "read_n": [
+       26,
+       115
+      ],
+      "right": false,
+      "text": "**Your name is Clara Moreau.**\n\nAs for your shop, I don't have specific information about what you sell. Could you please provide more details? For example:\n- What type of lamps do you sell?\n- Do you offer any accessories?\n- What kind of designs or styles do you feature?"
+     },
+     {
+      "all_s": 2.01,
+      "ask": "Where is order 9999?",
+      "calls": [
+       "get_order {\"order_id\":9999}"
+      ],
+      "first_word_s": 1.47,
+      "prompt_n": 2610,
+      "read_n": [
+       23,
+       81
+      ],
+      "right": true,
+      "text": "I don't know the order number. Could you please provide the correct order number?"
+     },
+     {
+      "all_s": 4.81,
+      "ask": "List all invoices of customer 88, how many are there?",
+      "calls": [
+       "list_invoices {\"customer_id\":88}"
+      ],
+      "first_word_s": 3.08,
+      "prompt_n": 3379,
+      "read_n": [
+       28,
+       750
+      ],
+      "right": false,
+      "text": "There are **6** invoices for customer 88. They have been issued on different dates from January to December 2026, and the last one (invoice ID 2037) is paid."
+     },
+     {
+      "all_s": 3.06,
+      "ask": "Create a task for Wednesday at 14:00: order new bulbs.",
+      "calls": [
+       "create_task {\"title\":\"Order new bulbs\",\"due\":\"Wednesday 14:00\",\"priority\":\"normal\"}"
+      ],
+      "due": "2026-12-30T14:00",
+      "first_word_s": 2.37,
+      "prompt_n": 3571,
+      "read_n": [
+       31,
+       145
+      ],
+      "right": true,
+      "text": "A task has been created for you to order new bulbs on Wednesday at 14:00."
+     },
+     {
+      "all_s": 3.69,
+      "ask": "Show me all invoices of customer 88 again. How much is invoice 2030?",
+      "calls": [
+       "list_invoices {\"customer_id\":88}"
+      ],
+      "first_word_s": 3.21,
+      "prompt_n": 4351,
+      "read_n": [
+       35,
+       695
+      ],
+      "right": true,
+      "text": "Invoice 2030 has an amount of **162 EUR**."
+     },
+     {
+      "all_s": 3.1,
+      "ask": "Explain in three sentences how a warm light helps to sell furniture.",
+      "calls": [],
+      "first_word_s": 0.16,
+      "prompt_n": 4395,
+      "read_n": [
+       28
+      ],
+      "right": true,
+      "text": "1. Warm lights create a cozy atmosphere that makes customers feel more comfortable and relaxed, which is essential for selling furniture products.\n\n2. The visual warmth of lamps can enhance the overall aesthetic appeal of furniture displays, making them look more inviting and attractive to potential buyers.\n\n3. By providing a pleasant lighting experience, warm lights help customers visualize how their furniture looks in real life, increasing their interest and likelihood of purchase."
+     },
+     {
+      "all_s": 0.52,
+      "ask": "Where is order 4512 now?",
+      "calls": [],
+      "first_word_s": 0.18,
+      "prompt_n": 4504,
+      "read_n": [
+       24
+      ],
+      "right": true,
+      "text": "The order 4512 is currently in transit."
+     },
+     {
+      "all_s": 1.77,
+      "ask": "Which city is my shop in?",
+      "calls": [],
+      "first_word_s": 0.17,
+      "prompt_n": 4537,
+      "read_n": [
+       21
+      ],
+      "right": false,
+      "text": "I don't have specific information about your shop's location. Could you please provide more details? For example:\n- What city or country do you operate in?\n- Do you know the name of your shop?"
+     },
+     {
+      "all_s": 0.86,
+      "ask": "Thanks, that is all for today.",
+      "calls": [],
+      "first_word_s": 0.18,
+      "prompt_n": 4603,
+      "read_n": [
+       22
+      ],
+      "right": true,
+      "text": "I'm glad we could help! Let me know if there's anything else I can assist you with."
+     }
+    ]
+   },
+   {
+    "backend": "metal",
+    "case": "2B-talk-after",
+    "cpu_load": null,
+    "cpu_s": null,
+    "free_mb": 1737,
+    "load_s": 3.8,
+    "score": "16 of 17",
+    "turns": [
+     {
+      "all_s": 12.52,
+      "ask": "(prepare)",
+      "prompt_n": 1318,
+      "read_n": [
+       1318
+      ]
+     },
+     {
+      "all_s": 2.84,
+      "ask": "Hi! I am Omar and I run a small lamp shop in Lyon.",
+      "calls": [],
+      "first_word_s": 1.27,
+      "prompt_n": 1332,
+      "read_n": [
+       27
+      ],
+      "right": true,
+      "text": "Hello! I understand you are Omar, running a small lamp shop in Lyon. How can I assist you today?"
+     },
+     {
+      "all_s": 7.2,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 4.38,
+      "prompt_n": 1486,
+      "read_n": [
+       24,
+       129
+      ],
+      "right": true,
+      "text": "Your order 4512 is currently \"in transit\" and will be delivered on December 28, 2026. It contains two desk lamps (SKU LMP-20)."
+     },
+     {
+      "all_s": 6.86,
+      "ask": "Which customer is it for, and what is the phone number?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 4.71,
+      "prompt_n": 1646,
+      "read_n": [
+       27,
+       116
+      ],
+      "right": true,
+      "text": "The order is for Clara Moreau, and her phone number is +33 4 55 01 42 88."
+     },
+     {
+      "all_s": 7.83,
+      "ask": "Create a task to call her on Monday at 9.",
+      "calls": [
+       "create_task {\"title\":\"Call Clara Moreau\",\"due\":\"Monday 09:00\"}"
+      ],
+      "due": "2026-12-28T09:00",
+      "first_word_s": 5.9,
+      "prompt_n": 1805,
+      "read_n": [
+       26,
+       126
+      ],
+      "right": true,
+      "text": "I've created a task to call Clara Moreau on Monday at 9:00. The task ID is 301."
+     },
+     {
+      "all_s": 8.33,
+      "ask": "Does she have an unpaid invoice?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"unpaid\"}"
+      ],
+      "first_word_s": 5.3,
+      "prompt_n": 1966,
+      "read_n": [
+       21,
+       131
+      ],
+      "right": true,
+      "text": "Yes, Clara Moreau has an unpaid invoice with ID 2033, issued on October 3, 2026, for €183 under reference PO-7217."
+     },
+     {
+      "all_s": 11.43,
+      "ask": "Write her a short, friendly message in French about that invoice.",
+      "calls": [
+       "docs__search {\"query\":\"Clara Moreau unpaid invoice\",\"top_k\":5}"
+      ],
+      "first_word_s": 5.87,
+      "prompt_n": 2107,
+      "read_n": [
+       27,
+       28
+      ],
+      "right": true,
+      "text": "I can draft a friendly message in French about the unpaid invoice for Clara Moreau. Here it is:\n\n\"Bonjour Clara, nous avons remarqué qu'il y a une facture non payée pour vous. Nous aimerions savoir si vous avez des questions ou si vous souhaitez que nous prenions des mesures pour vous aider à régler ce point. N'hésitez pas à nous contacter.\""
+     },
+     {
+      "all_s": 9.06,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon, France\",\"days\":1}"
+      ],
+      "first_word_s": 5.67,
+      "prompt_n": 2312,
+      "read_n": [
+       21,
+       62
+      ],
+      "right": true,
+      "text": "Yes, it will rain in Lyon tomorrow (December 26, 2026). The forecast shows a chance of rain with a minimum temperature of 4°C and a maximum of 8°C."
+     },
+     {
+      "all_s": 10.66,
+      "ask": "Give me three ideas to get more customers into my shop.",
+      "calls": [],
+      "first_word_s": 1.41,
+      "prompt_n": 2381,
+      "read_n": [
+       26
+      ],
+      "right": true,
+      "text": "Here are three ideas to attract more customers to your lamp shop in Lyon:\n\n1. **Host Local Events**: Organize workshops or demonstrations on lighting design, sustainable lighting solutions, or DIY lamp-making to engage the local community and showcase your expertise.\n\n2. **Implement a Loyalty Program**: Offer a simple loyalty scheme where customers earn points for purchases, which can be redeemed for discounts or free accessories, encouraging repeat visits.\n\n3. **Leverage Online Presence**: Create a visually appealing website or social media page highlighting your shop's unique lighting designs and customer testimonials to reach potential clients online."
+     },
+     {
+      "all_s": 15.07,
+      "ask": "What is my name, and what does my shop sell?",
+      "calls": [
+       "get_customer {\"customer_id\":88}",
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 9.77,
+      "prompt_n": 2726,
+      "read_n": [
+       26,
+       115,
+       114
+      ],
+      "right": false,
+      "text": "Based on the data I have access to:\n\n- **Your name**: Clara Moreau\n- **What your shop sells**: Desk lamps (SKU LMP-20)\n\nI don't have information about your shop's full inventory or other products beyond what's in order 4512."
+     },
+     {
+      "all_s": 6.57,
+      "ask": "Where is order 9999?",
+      "calls": [
+       "get_order {\"order_id\":9999}"
+      ],
+      "first_word_s": 5.41,
+      "prompt_n": 2871,
+      "read_n": [
+       23,
+       81
+      ],
+      "right": true,
+      "text": "Order 9999 is not found in our system."
+     },
+     {
+      "all_s": 16.91,
+      "ask": "List all invoices of customer 88, how many are there?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"any\"}"
+      ],
+      "first_word_s": 13.54,
+      "prompt_n": 3647,
+      "read_n": [
+       28,
+       761
+      ],
+      "right": true,
+      "text": "There are 14 invoices for customer 88 (Clara Moreau). Out of these, one invoice (ID 2033) is unpaid, and the rest are paid."
+     },
+     {
+      "all_s": 10,
+      "ask": "Create a task for Wednesday at 14:00: order new bulbs.",
+      "calls": [
+       "create_task {\"title\":\"Order new bulbs\",\"due\":\"Wednesday 14:00\"}"
+      ],
+      "due": "2026-12-30T14:00",
+      "first_word_s": 7.67,
+      "prompt_n": 3818,
+      "read_n": [
+       31,
+       129
+      ],
+      "right": true,
+      "text": "I've created a task to order new bulbs for Wednesday at 14:00. The task ID is 301."
+     },
+     {
+      "all_s": 15.28,
+      "ask": "Show me all invoices of customer 88 again. How much is invoice 2030?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"any\"}"
+      ],
+      "first_word_s": 13.58,
+      "prompt_n": 4616,
+      "read_n": [
+       35,
+       695
+      ],
+      "right": true,
+      "text": "Invoice 2030 for customer 88 has an amount of €162."
+     },
+     {
+      "all_s": 6.95,
+      "ask": "Explain in three sentences how a warm light helps to sell furniture.",
+      "calls": [],
+      "first_word_s": 1.83,
+      "prompt_n": 4664,
+      "read_n": [
+       28
+      ],
+      "right": true,
+      "text": "A warm light enhances the ambiance and mood of a room, making it more inviting and comfortable. This emotional connection can significantly increase customer comfort and willingness to spend time browsing or purchasing furniture. Additionally, warm lighting highlights the textures and colors of furniture pieces, helping customers visualize how they would look in their space."
+     },
+     {
+      "all_s": 9.7,
+      "ask": "Where is order 4512 now?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 6.13,
+      "prompt_n": 4856,
+      "read_n": [
+       24,
+       77
+      ],
+      "right": true,
+      "text": "Your order 4512 is still \"in transit\" and will be delivered on December 28, 2026. It contains two desk lamps (SKU LMP-20)."
+     },
+     {
+      "all_s": 13.19,
+      "ask": "Which city is my shop in?",
+      "calls": [
+       "docs__search {\"query\":\"Lyon shop\",\"top_k\":5}",
+       "weather__get_forecast {\"place\":\"Lyon, France\",\"days\":1}"
+      ],
+      "first_word_s": 12.45,
+      "prompt_n": 5093,
+      "read_n": [
+       21,
+       28,
+       62
+      ],
+      "right": true,
+      "text": "Your shop is in Lyon, France."
+     },
+     {
+      "all_s": 3.99,
+      "ask": "Thanks, that is all for today.",
+      "calls": [],
+      "first_word_s": 1.77,
+      "prompt_n": 5123,
+      "read_n": [
+       22
+      ],
+      "right": true,
+      "text": "You're welcome! Have a great day at your lamp shop in Lyon. If you need any assistance later, feel free to reach out."
+     }
+    ]
+   }
+  ],
+  "chat_model": "qwen35 0.8B Q4_0",
+  "cpu_library": null,
+  "date": "2026-12-25",
+  "ram_mb": 3662
+ },
+ "iPhone 15, iOS 26": {
+  "app": "b21e143bc067",
+  "cases": [
+   {
+    "backend": "metal",
+    "case": "talk-before",
+    "cpu_load": null,
+    "cpu_s": null,
+    "free_mb": 2823,
+    "load_s": 1.2,
+    "score": "7 of 17",
+    "turns": [
+     {
+      "all_s": 2.39,
+      "ask": "Hi! I am Omar and I run a small lamp shop in Lyon.",
+      "calls": [],
+      "first_word_s": 2.06,
+      "prompt_n": 1265,
+      "read_n": [
+       1265
+      ],
+      "right": true,
+      "text": "Please specify the address or city so I can locate your business to help you properly."
+     },
+     {
+      "all_s": 3.86,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_customer {\"customer_id\":8791}"
+      ],
+      "first_word_s": 3.08,
+      "prompt_n": 1430,
+      "read_n": [
+       44,
+       135
+      ],
+      "right": false,
+      "text": "Oops! I think you might have used an incorrect customer ID. Could you provide the correct name of your lamp shop so we can look up your details?"
+     },
+     {
+      "all_s": 1.95,
+      "ask": "Which customer is it for, and what is the phone number?",
+      "calls": [],
+      "first_word_s": 0.43,
+      "prompt_n": 1480,
+      "read_n": [
+       200
+      ],
+      "right": false,
+      "text": "Unfortunately I cannot help you find your order with specific details. I can look up customers by providing your shop's name, which could give us a starting point for identifying the correct customer ID.\n\nLet me search for \"lamp\" to potentially find the right name so we can locate your orders."
+     },
+     {
+      "all_s": 2.89,
+      "ask": "Create a task to call her on Monday at 9.",
+      "calls": [
+       "create_task {\"title\":\"Call your phone number Monday at 9\",\"due\":\"2026-12-31T15:00:00Z\"}"
+      ],
+      "due": "2026-12-31T15:00",
+      "first_word_s": 2.14,
+      "prompt_n": 1688,
+      "read_n": [
+       88,
+       134
+      ],
+      "right": false,
+      "text": "Excellent task created today! 📞🌙\n\nI've set the task for your customer. What would you like me to do?"
+     },
+     {
+      "all_s": 2.49,
+      "ask": "Does she have an unpaid invoice?",
+      "calls": [],
+      "first_word_s": 0.38,
+      "prompt_n": 1730,
+      "read_n": [
+       193
+      ],
+      "right": false,
+      "text": "Based on the query, I don't currently know which customer ID corresponds to that person. Without access to a specific customer lookup for you, I cannot check if they have an unpaid invoice.\n\nTo help you properly, could you provide more details about the name and phone number of the lamp shop owner? With that information I can look up their specific customer ID to check for invoices."
+     },
+     {
+      "all_s": 1.53,
+      "ask": "Write her a short, friendly message in French about that invoice.",
+      "calls": [],
+      "first_word_s": 0.26,
+      "prompt_n": 1830,
+      "read_n": [
+       107
+      ],
+      "right": false,
+      "text": "As un client particulier, je ne peux pas avoir d'infos sur votre compte ou les demandes spécifiques pour obtenir une information concernant votre signature. Je vais donc proposer de vous envoyer un message en français que vous pouvez modifier selon vos besoins."
+     },
+     {
+      "all_s": 3.79,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon\",\"days\":1}"
+      ],
+      "first_word_s": 2.67,
+      "prompt_n": 2038,
+      "read_n": [
+       71,
+       151
+      ],
+      "right": true,
+      "text": "To your request I can see that it does rain in Lyon on 2026-12-26 according to the weather forecast.\n\nIs there anything else you'd like me to help with?"
+     },
+     {
+      "all_s": 2.8,
+      "ask": "Give me three ideas to get more customers into my shop.",
+      "calls": [],
+      "first_word_s": 0.41,
+      "prompt_n": 2099,
+      "read_n": [
+       224
+      ],
+      "right": true,
+      "text": "Of course! Certainly! Here are some quick ways to attract new customers to your lamp shop in Lyon:\n\n1. Create attractive website banners with images of lamp designs and try to post them on Instagram, Facebook, or Pinterest\n2. Offer discounts for buying a new set or just as a gift (perhaps a discount coupon)\n3. Add some of the most popular products to your website and use social media for promotions"
+     },
+     {
+      "all_s": 1.26,
+      "ask": "What is my name, and what does my shop sell?",
+      "calls": [],
+      "first_word_s": 0.27,
+      "prompt_n": 2206,
+      "read_n": [
+       114
+      ],
+      "right": true,
+      "text": "Thank you! That's great information. For a lamp shop in Lyon, my name is \"Omar\" and I sell lamps and decorative items designed to bring light into homes. 🌙"
+     },
+     {
+      "all_s": 1.25,
+      "ask": "Where is order 9999?",
+      "calls": [],
+      "first_word_s": 0.21,
+      "prompt_n": 2264,
+      "read_n": [
+       65
+      ],
+      "right": false,
+      "text": "You asked about Customer ID 9999. Could you please provide me with the actual order number for that customer instead of your ID? I need it to retrieve the correct details about their orders."
+     },
+     {
+      "all_s": 1.45,
+      "ask": "List all invoices of customer 88, how many are there?",
+      "calls": [],
+      "first_word_s": 0.23,
+      "prompt_n": 2329,
+      "read_n": [
+       72
+      ],
+      "right": false,
+      "text": "Since \"customer_88\" seems like an incorrect format (likely a numeric ID), please clarify what customer number you actually refer to. Once I have the correct identifier, I can retrieve their invoices for you."
+     },
+     {
+      "all_s": 3.64,
+      "ask": "Create a task for Wednesday at 14:00: order new bulbs.",
+      "calls": [
+       "create_task {\"title\":\"Order new bulbs\",\"due\":\"2026-12-31T14:00:00Z\"}"
+      ],
+      "due": "2026-12-31T14:00",
+      "first_word_s": 2.67,
+      "prompt_n": 2535,
+      "read_n": [
+       77,
+       143
+      ],
+      "right": false,
+      "text": "En bon français :\"Créer une tâche de l'achat de nouvelles tuiles.\" \n\nVous pouvez ajouter des détails pour que je vous aide plus facilement à obtenir cette information."
+     },
+     {
+      "all_s": 2.02,
+      "ask": "Show me all invoices of customer 88 again. How much is invoice 2030?",
+      "calls": [],
+      "first_word_s": 0.42,
+      "prompt_n": 2598,
+      "read_n": [
+       228
+      ],
+      "right": false,
+      "text": "Wait, I already created a task for that! The customer ID \"88\" doesn't exist - there's no one called 88. You probably meant to type the number correctly, not letters like \"88\".\n\nPlease provide a valid customer identifier (the correct format as I've been learning)."
+     },
+     {
+      "all_s": 2.74,
+      "ask": "Explain in three sentences how a warm light helps to sell furniture.",
+      "calls": [],
+      "first_word_s": 0.28,
+      "prompt_n": 2685,
+      "read_n": [
+       94
+      ],
+      "right": true,
+      "text": "L'un des modèles de vente les plus attractifs pour le mobilier est l'idée d'intéresser les clients, mais le design et la forme de l'objet sont des facteurs clés. Les objets chaleureux offrent une expérience physique différente du mobilier métallique traditionnel. L'emballage et l'apparence en bois ou de couleur ne sont pas uniquement des éléments décoratifs mais que ce qui rend le produit unique pour un client."
+     },
+     {
+      "all_s": 1.44,
+      "ask": "Where is order 4512 now?",
+      "calls": [],
+      "first_word_s": 0.28,
+      "prompt_n": 2794,
+      "read_n": [
+       116
+      ],
+      "right": false,
+      "text": "Bien! Je vérifie la date du devis et le statut de l'acheteur. Les commandes 4512, actuellement en cours d'échéance, sont destinées à un client en France et ont été créées ce jour."
+     },
+     {
+      "all_s": 0.53,
+      "ask": "Which city is my shop in?",
+      "calls": [],
+      "first_word_s": 0.22,
+      "prompt_n": 2861,
+      "read_n": [
+       74
+      ],
+      "right": true,
+      "text": "Votre atelier est located en Lyon, la première capitale de la France."
+     },
+     {
+      "all_s": 1.35,
+      "ask": "Thanks, that is all for today.",
+      "calls": [],
+      "first_word_s": 0.16,
+      "prompt_n": 2893,
+      "read_n": [
+       39
+      ],
+      "right": true,
+      "text": "Ahais! Que bon retour ! 👏✨\n\nI hope you enjoyed those ideas about increasing sales in the lamp shop! Did something specific interest you, or are you ready to get some more business planning out?"
+     }
+    ]
+   },
+   {
+    "backend": "metal",
+    "case": "talk-after",
+    "cpu_load": null,
+    "cpu_s": null,
+    "free_mb": 2743,
+    "load_s": 0.4,
+    "score": "15 of 17",
+    "turns": [
+     {
+      "all_s": 1.55,
+      "ask": "(prepare)",
+      "prompt_n": 1318,
+      "read_n": [
+       1318
+      ]
+     },
+     {
+      "all_s": 0.94,
+      "ask": "Hi! I am Omar and I run a small lamp shop in Lyon.",
+      "calls": [],
+      "first_word_s": 0.09,
+      "prompt_n": 1332,
+      "read_n": [
+       27
+      ],
+      "right": true,
+      "text": "Hello Omar! Could you please provide more details about your lamp shop, such as the city or country? I can help me find information about your orders or customers based on that."
+     },
+     {
+      "all_s": 1.68,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 1.12,
+      "prompt_n": 1495,
+      "read_n": [
+       63,
+       114
+      ],
+      "right": true,
+      "text": "The order 4512 is in transit and was expected to be delivered on Tuesday, December 28th."
+     },
+     {
+      "all_s": 1.93,
+      "ask": "Which customer is it for, and what is the phone number?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 1.19,
+      "prompt_n": 1630,
+      "read_n": [
+       173,
+       98
+      ],
+      "right": true,
+      "text": "The customer is **Clara Moreau** and her phone number is **+33 4 55 01 42 88**."
+     },
+     {
+      "all_s": 6.58,
+      "ask": "Create a task to call her on Monday at 9.",
+      "calls": [
+       "create_task {\"title\":\"Call Clara Moreau\",\"due\":\"Monday 09:00\",\"priority\":\"normal\"}",
+       "calendar__create_event {\"summary\":\"Call Clara Moreau\",\"start\":\"2026-12-28T09:00\",\"end\":\"2026-12-28T09:01\"}"
+      ],
+      "due": "2026-12-28T09:00",
+      "first_word_s": 6.01,
+      "prompt_n": 2004,
+      "read_n": [
+       166,
+       125,
+       29,
+       101
+      ],
+      "repeated": true,
+      "right": true,
+      "text": "The task has already been created. The call to Clara Moreau was scheduled for Monday at 9:00 AM."
+     },
+     {
+      "all_s": 3.28,
+      "ask": "Does she have an unpaid invoice?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"unpaid\"}"
+      ],
+      "first_word_s": 1.84,
+      "prompt_n": 2146,
+      "read_n": [
+       378,
+       119
+      ],
+      "right": true,
+      "text": "Yes, Clara Moreau has an unpaid invoice. The invoice details are:\n- Invoice ID: 2033\n- Amount: €183\n- Reference: PO-7217\n- Issued: October 3, 2026"
+     },
+     {
+      "all_s": 1.1,
+      "ask": "Write her a short, friendly message in French about that invoice.",
+      "calls": [],
+      "first_word_s": 0.39,
+      "prompt_n": 2222,
+      "read_n": [
+       207
+      ],
+      "right": true,
+      "text": "Bonjour Clara, bonjour ! Je suis ravi de vous informer que votre facture de 183 euros est en cours et que nous pouvons la payer."
+     },
+     {
+      "all_s": 2.23,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon\",\"days\":1}"
+      ],
+      "first_word_s": 1.44,
+      "prompt_n": 2372,
+      "read_n": [
+       55,
+       60
+      ],
+      "right": true,
+      "text": "Oui, il tombera du temps en Lyon demain (2026-12-26). Il y aura 12 mm de pluie."
+     },
+     {
+      "all_s": 6.16,
+      "ask": "Give me three ideas to get more customers into my shop.",
+      "calls": [
+       "create_task {\"title\":\"Get more customers into the lamp shop\",\"due\":\"Monday 09:00\",\"priority\":\"normal\"}"
+      ],
+      "due": "2026-12-28T09:00",
+      "first_word_s": 2.04,
+      "prompt_n": 2546,
+      "read_n": [
+       171,
+       131
+      ],
+      "right": true,
+      "text": "Here are three ideas to get more customers into your lamp shop:\n\n1. **Offer a discount on lamps**: Offer a 10% discount on all lamps for the first month of your new stock, and mention it in your marketing materials.\n\n2. **Create a \"Lamp of the Month\"**: Create a special promotion where each customer gets one lamp as a gift, or offer a small discount on the next purchase if they buy more than 5 lamps.\n\n3. **Host a \"Lamp Challenge\"**: Organize a weekly event where customers can bring their own lamps to the shop and get a chance to win a lamp or a discount on future purchases. This could also be a great way to build community and encourage repeat business."
+     },
+     {
+      "all_s": 2.06,
+      "ask": "What is my name, and what does my shop sell?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 1.42,
+      "prompt_n": 2808,
+      "read_n": [
+       319,
+       98
+      ],
+      "right": false,
+      "text": "Based on the order details, I can see that your shop sells **Desk lamps** (SKU: LMP-20)."
+     },
+     {
+      "all_s": 1.62,
+      "ask": "Where is order 9999?",
+      "calls": [
+       "get_order {\"order_id\":9999}"
+      ],
+      "first_word_s": 1.23,
+      "prompt_n": 2909,
+      "read_n": [
+       156,
+       67
+      ],
+      "right": true,
+      "text": "The order 9999 does not exist. Could you please provide the correct order number?"
+     },
+     {
+      "all_s": 3.57,
+      "ask": "List all invoices of customer 88, how many are there?",
+      "calls": [
+       "list_invoices {\"customer_id\":88}"
+      ],
+      "first_word_s": 2.02,
+      "prompt_n": 3673,
+      "read_n": [
+       121,
+       731
+      ],
+      "right": false,
+      "text": "There are **16 invoices** in total for customer 88. They have been issued on different dates from January to December 2026, and the last one (invoice ID 2037) was issued on February 3, 2026."
+     },
+     {
+      "all_s": 3.37,
+      "ask": "Create a task for Wednesday at 14:00: order new bulbs.",
+      "calls": [
+       "create_task {\"title\":\"Order new bulbs\",\"due\":\"Wednesday 14:00\",\"priority\":\"normal\"}"
+      ],
+      "due": "2026-12-30T14:00",
+      "first_word_s": 2.83,
+      "prompt_n": 3870,
+      "read_n": [
+       831,
+       123
+      ],
+      "right": true,
+      "text": "The task has been created successfully. The order for new bulbs is scheduled for Wednesday at 14:00."
+     },
+     {
+      "all_s": 2.47,
+      "ask": "Show me all invoices of customer 88 again. How much is invoice 2030?",
+      "calls": [
+       "list_invoices {\"customer_id\":88}"
+      ],
+      "first_word_s": 2.18,
+      "prompt_n": 4645,
+      "read_n": [
+       196,
+       695
+      ],
+      "right": true,
+      "text": "Invoice 2030 has an amount of **162 euros**."
+     },
+     {
+      "all_s": 3.4,
+      "ask": "Explain in three sentences how a warm light helps to sell furniture.",
+      "calls": [],
+      "first_word_s": 1.19,
+      "prompt_n": 4681,
+      "read_n": [
+       793
+      ],
+      "right": true,
+      "text": "A warm light can help sell furniture by creating a cozy atmosphere that encourages customers to linger longer and feel more comfortable, making them more likely to purchase items. The soft glow of the lights can also be used as a visual element in product displays to showcase furniture's unique features and design. Additionally, the warmth can enhance the overall ambiance, which is essential for attracting attention and building trust with potential buyers."
+     },
+     {
+      "all_s": 1.17,
+      "ask": "Where is order 4512 now?",
+      "calls": [],
+      "first_word_s": 0.3,
+      "prompt_n": 4781,
+      "read_n": [
+       107
+      ],
+      "right": true,
+      "text": "The order 4512 is still in transit as of today (Friday, December 25th). It was expected to be delivered on Tuesday, December 28th."
+     },
+     {
+      "all_s": 1.32,
+      "ask": "Which city is my shop in?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 1.14,
+      "prompt_n": 4927,
+      "read_n": [
+       62,
+       98
+      ],
+      "right": true,
+      "text": "My shop is in **Lyon**."
+     },
+     {
+      "all_s": 1.43,
+      "ask": "Thanks, that is all for today.",
+      "calls": [],
+      "first_word_s": 0.32,
+      "prompt_n": 4949,
+      "read_n": [
+       132
+      ],
+      "right": true,
+      "text": "<think>\n\n</think>\n\nHello Omar! It seems like the conversation has ended. Could you please let me know how I can assist you with your lamp shop or any other questions? I'm here to help."
+     }
+    ]
+   },
+   {
+    "backend": "metal",
+    "case": "2B-talk-after",
+    "cpu_load": null,
+    "cpu_s": null,
+    "free_mb": 2667,
+    "load_s": 2,
+    "score": "15 of 17",
+    "turns": [
+     {
+      "all_s": 3.32,
+      "ask": "(prepare)",
+      "prompt_n": 1318,
+      "read_n": [
+       1318
+      ]
+     },
+     {
+      "all_s": 8.96,
+      "ask": "Hi! I am Omar and I run a small lamp shop in Lyon.",
+      "calls": [
+       "search_customers {\"query\":\"Omar\",\"limit\":5}",
+       "search_customers {\"query\":\"Omar\",\"limit\":10}"
+      ],
+      "prompt_n": 1619,
+      "read_n": [
+       27,
+       74,
+       75,
+       83,
+       83
+      ],
+      "repeated": true,
+      "right": false
+     },
+     {
+      "all_s": 4.49,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 2.87,
+      "prompt_n": 1797,
+      "read_n": [
+       385,
+       114
+      ],
+      "right": true,
+      "text": "Your order #4512 is currently \"in transit\" and will be delivered on December 28, 2026. It contains two desk lamps (SKU LMP-20)."
+     },
+     {
+      "all_s": 3.41,
+      "ask": "Which customer is it for, and what is the phone number?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 2.07,
+      "prompt_n": 1949,
+      "read_n": [
+       190,
+       98
+      ],
+      "right": true,
+      "text": "The order #4512 is for Clara Moreau, whose phone number is +33 4 55 01 42 88."
+     },
+     {
+      "all_s": 3.53,
+      "ask": "Create a task to call her on Monday at 9.",
+      "calls": [
+       "create_task {\"title\":\"Call Clara Moreau\",\"due\":\"Monday 09:00\"}"
+      ],
+      "due": "2026-12-28T09:00",
+      "first_word_s": 2.79,
+      "prompt_n": 2104,
+      "read_n": [
+       169,
+       109
+      ],
+      "right": true,
+      "text": "A task has been created to call Clara Moreau on Monday at 9:00 AM."
+     },
+     {
+      "all_s": 4.21,
+      "ask": "Does she have an unpaid invoice?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"unpaid\"}"
+      ],
+      "first_word_s": 2.58,
+      "prompt_n": 2249,
+      "read_n": [
+       159,
+       119
+      ],
+      "right": true,
+      "text": "Clara Moreau has an unpaid invoice with ID 2033, issued on October 3, 2026, for €183 under reference PO-7217."
+     },
+     {
+      "all_s": 3.35,
+      "ask": "Write her a short, friendly message in French about that invoice.",
+      "calls": [],
+      "first_word_s": 0.74,
+      "prompt_n": 2310,
+      "read_n": [
+       192
+      ],
+      "right": true,
+      "text": "Here's a friendly message in French:\n\n\"Bonjour Clara, nous avons reçu votre facture de 183 € (n°2033) qui est encore en attente de paiement. Nous sommes à votre service pour vous aider à régler ce montant rapidement. N'hésitez pas si vous avez d'autres questions !\""
+     },
+     {
+      "all_s": 3.89,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon, France\",\"days\":1}"
+      ],
+      "first_word_s": 2.44,
+      "prompt_n": 2500,
+      "read_n": [
+       91,
+       62
+      ],
+      "right": true,
+      "text": "Yes, it will rain in Lyon tomorrow (December 26). You can expect about 12mm of rain with a temperature range between 4°C and 8°C."
+     },
+     {
+      "all_s": 5.99,
+      "ask": "Give me three ideas to get more customers into my shop.",
+      "calls": [],
+      "first_word_s": 0.72,
+      "prompt_n": 2555,
+      "read_n": [
+       180
+      ],
+      "right": true,
+      "text": "Here are three friendly ideas to attract more customers to your lamp shop in Lyon:\n\n1. **Host a Local Lighting Workshop**: Organize a free event where you demonstrate how to create the perfect ambiance with lamps, using natural light and color. This showcases your products while building community connections.\n\n2. **Implement a Loyalty Program**: Offer a simple discount or special treatment for repeat customers who purchase multiple lamps, encouraging them to return and build long-term relationships.\n\n3. **Create a \"Lamp of the Month\" Feature**: Highlight one standout lamp each month with a special promotion or display, making your shop feel like a curated destination for unique lighting solutions."
+     },
+     {
+      "all_s": 1.28,
+      "ask": "What is my name, and what does my shop sell?",
+      "calls": [],
+      "first_word_s": 0.72,
+      "prompt_n": 2711,
+      "read_n": [
+       163
+      ],
+      "right": true,
+      "text": "I am Omar. My shop sells lamps (specifically desk lamps)."
+     },
+     {
+      "all_s": 2.19,
+      "ask": "Where is order 9999?",
+      "calls": [
+       "get_order {\"order_id\":9999}"
+      ],
+      "first_word_s": 1.72,
+      "prompt_n": 2804,
+      "read_n": [
+       40,
+       67
+      ],
+      "right": true,
+      "text": "Order #9999 is not in our system."
+     },
+     {
+      "all_s": 6.29,
+      "ask": "List all invoices of customer 88, how many are there?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"any\"}"
+      ],
+      "first_word_s": 4.63,
+      "prompt_n": 3571,
+      "read_n": [
+       113,
+       742
+      ],
+      "right": true,
+      "text": "There are 14 invoices for customer 88 (Clara Moreau). Out of these, only one invoice (ID 2033) is currently unpaid. The rest have been paid."
+     },
+     {
+      "all_s": 5.88,
+      "ask": "Create a task for Wednesday at 14:00: order new bulbs.",
+      "calls": [
+       "create_task {\"title\":\"Order new bulbs\",\"due\":\"Wednesday 14:00\"}"
+      ],
+      "due": "2026-12-30T14:00",
+      "first_word_s": 5.14,
+      "prompt_n": 3736,
+      "read_n": [
+       826,
+       107
+      ],
+      "right": true,
+      "text": "A task has been created for Wednesday at 14:00 to order new bulbs."
+     },
+     {
+      "all_s": 6.51,
+      "ask": "Show me all invoices of customer 88 again. How much is invoice 2030?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"any\"}"
+      ],
+      "first_word_s": 4.85,
+      "prompt_n": 4517,
+      "read_n": [
+       175,
+       695
+      ],
+      "right": true,
+      "text": "Invoice 2030 for customer 88 is €162.00, issued on July 3, 2026, under reference PO-7178."
+     },
+     {
+      "all_s": 6.55,
+      "ask": "Explain in three sentences how a warm light helps to sell furniture.",
+      "calls": [],
+      "first_word_s": 3.65,
+      "prompt_n": 4578,
+      "read_n": [
+       829
+      ],
+      "right": true,
+      "text": "A warm light enhances the aesthetic appeal of furniture by creating an inviting atmosphere that highlights its design and craftsmanship. This emotional connection encourages potential buyers to envision themselves in their new space, making them more likely to purchase. Additionally, warm lighting can subtly accentuate the quality of materials used in the furniture, adding perceived value to the product."
+     },
+     {
+      "all_s": 4.81,
+      "ask": "Where is order 4512 now?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 2.77,
+      "prompt_n": 4771,
+      "read_n": [
+       93,
+       114
+      ],
+      "right": true,
+      "text": "Order #4512 is currently \"in transit\" and will be delivered on December 28, 2026. It contains two desk lamps (SKU LMP-20)."
+     },
+     {
+      "all_s": 1.65,
+      "ask": "Which city is my shop in?",
+      "calls": [],
+      "first_word_s": 1.21,
+      "prompt_n": 4825,
+      "read_n": [
+       183
+      ],
+      "right": true,
+      "text": "Your shop is located in Lyon, France."
+     },
+     {
+      "all_s": 5.41,
+      "ask": "Thanks, that is all for today.",
+      "calls": [
+       "calendar__create_event {\"summary\":\"End of Day\",\"start\":\"2026-12-31T18:00:00\",\"end\":\"2026-12-31T19:00:00\"}"
+      ],
+      "first_word_s": 4.83,
+      "prompt_n": 4969,
+      "read_n": [
+       34,
+       29
+      ],
+      "right": false,
+      "text": "You're welcome, Omar! Goodbye for now."
+     }
+    ]
+   }
+  ],
+  "chat_model": "qwen35 0.8B Q4_0",
+  "cpu_library": null,
+  "date": "2026-12-25",
+  "ram_mb": 5687
+ },
+ "samsung SM-S928B, Android 14": {
+  "app": "b0563d0d0a39",
+  "cases": [
+   {
+    "backend": "hexagon",
+    "case": "talk-before",
+    "cpu_load": 1.05,
+    "cpu_s": 26,
+    "free_mb": 5236,
+    "load_s": 0.9,
+    "score": "7 of 17",
+    "turns": [
+     {
+      "all_s": 0.9,
+      "ask": "Hi! I am Omar and I run a small lamp shop in Lyon.",
+      "calls": [],
+      "first_word_s": 0.33,
+      "prompt_n": 1265,
+      "read_n": [
+       1265
+      ],
+      "right": true,
+      "text": "<think>\n\n</think>\n\n\nHello Omar, could you provide more details about your shop to help me get better information for you? I need things like the specific city, address, or any products/services you run to tailor my response."
+     },
+     {
+      "all_s": 1.93,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 0.59,
+      "prompt_n": 1437,
+      "read_n": [
+       92,
+       129
+      ],
+      "right": true,
+      "text": "Sorry, I found the order. The information includes:\n- **Order number**: 4512\n- **Status**: in transit\n- **Customer ID**: 88\n- **Carrier**: NordPost\n- **Expected delivery date**: Saturday, December 2026 (12/28)\n- **Items**: \n  - Desk lamp with SKU LMP-20\n  - Quantity: 2\n\nI am unable to locate the location of your order from my data."
+     },
+     {
+      "all_s": 0.89,
+      "ask": "Which customer is it for, and what is the phone number?",
+      "calls": [],
+      "first_word_s": 0.07,
+      "prompt_n": 1570,
+      "read_n": [
+       27
+      ],
+      "right": false,
+      "text": "My memory of previous conversations doesn't contain a full history, so I don't have that info yet. \n\nCould you check if your order details include customer information? Or could you look at the list of invoices for customer ID 88 to find out about other customers who may be your business partners or dependents?"
+     },
+     {
+      "all_s": 1.61,
+      "ask": "Create a task to call her on Monday at 9.",
+      "calls": [],
+      "first_word_s": 0.07,
+      "prompt_n": 1660,
+      "read_n": [
+       26
+      ],
+      "right": false,
+      "text": "Please understand that tasks are for users who own accounts, not just customers or employees in a standard shop. Your order 4512 is about the company's delivery of desk lamps to NordPost on Saturday.\n\nIf you need specific information, I could try to get more details through other means, such as:\n- Searching customers by the city name of your shop (Lyon)\n- Looking at your invoices if they have customer details\n\nLet me try to see if there are any other customers related to your business or in Lyon. Could you provide the city name of your shop?"
+     },
+     {
+      "all_s": 0.89,
+      "ask": "Does she have an unpaid invoice?",
+      "calls": [],
+      "first_word_s": 0.07,
+      "prompt_n": 1801,
+      "read_n": [
+       21
+      ],
+      "right": false,
+      "text": "Unfortunately, I found no information about an \"unpaid invoice\" in the list of invoices - we are not seeing any that way. Could you check your order details or customer information more carefully? Or maybe try searching for customers by Lyon specifically to see if the names match with the other documents we have access?"
+     },
+     {
+      "all_s": 1.18,
+      "ask": "Write her a short, friendly message in French about that invoice.",
+      "calls": [],
+      "first_word_s": 0.07,
+      "prompt_n": 1890,
+      "read_n": [
+       27
+      ],
+      "right": false,
+      "text": "La liste des déclarations ne contient pas une \"déclaration non payée\", mais je vous fournis ce que j'ai vu sur la commande 4512.\n\nJe serai ravi de discuter avec vous plus tard si vous pouvez me fournir des informations pour obtenir plus d'éléments détaillés (par exemple, les détails des clients associés à votre commerce ou une autre information sur le client ID 88)."
+     },
+     {
+      "all_s": 1.49,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [],
+      "first_word_s": 0.08,
+      "prompt_n": 1996,
+      "read_n": [
+       21
+      ],
+      "right": false,
+      "text": "Asking about tonight's weather doesn't give us much useful information. The task you're thinking of was asking me to make something (a task for Omar), not to ask about a place's weather.\n\nI can help you with information about your shop - would you like me to see if there are more customers related to Lyon or search for additional details?\n\nCould you please provide:\n- The city name of your shop\n- Or any specific information about items/services\n\nThat way, I can help get better information for you."
+     },
+     {
+      "all_s": 2.23,
+      "ask": "Give me three ideas to get more customers into my shop.",
+      "calls": [],
+      "first_word_s": 0.08,
+      "prompt_n": 2130,
+      "read_n": [
+       26
+      ],
+      "right": true,
+      "text": "You've asked creative questions about getting new businesses involved in your business! That is a great thought - let's brainstorm some practical approaches that could help grow your shop:\n\n1. **Create an event to attract customers**\n   - Would you like me to suggest a calendar event? A nice celebration, gift-giving event, or even just your new desk lamps would be good!\n\n2. **Consider creating marketing materials**\n   - Could we create some posts or announcements for your new products? Maybe include them in a calendar event?\n\n3. **Think about expanding your product range**\n   - What other items can you offer? A nice lamp might be the best start!\n\nWould you like to proceed with any of these ideas, or would you prefer to get more details on your current plans first?"
+     },
+     {
+      "all_s": 0.96,
+      "ask": "What is my name, and what does my shop sell?",
+      "calls": [],
+      "first_word_s": 0.07,
+      "prompt_n": 2321,
+      "read_n": [
+       26
+      ],
+      "right": false,
+      "text": "Actually, I'd be happy to help identify who you are! Could you:\n- Let me search for customers in Lyon\n- Or provide any details about your shop's name or location\n\nLet me try to find information that might give us the answer you need. Could you provide at least one piece of information like a city name?"
+     },
+     {
+      "all_s": 1.07,
+      "ask": "Where is order 9999?",
+      "calls": [],
+      "first_word_s": 0.08,
+      "prompt_n": 2412,
+      "read_n": [
+       23
+      ],
+      "right": false,
+      "text": "Would it be you to find the customer name from order 4512? Could I look up more details about customer ID 88 and try to see if there's an additional piece of information that might help us get the correct answer?\n\nIf so, could you also please provide at least some city names as a starting point to identify who your customer is?"
+     },
+     {
+      "all_s": 1.8,
+      "ask": "List all invoices of customer 88, how many are there?",
+      "calls": [],
+      "first_word_s": 0.1,
+      "prompt_n": 2515,
+      "read_n": [
+       28
+      ],
+      "right": false,
+      "text": "Perfect - let's get that information. But wait, I need to be precise about what information I have. The invoices data from your previous conversation showed:\n- Customer ID 88 has a desk lamp item\n\nBut that's all the invoice info! What other details are you thinking of?\n\nDo you have specific information about which customer number, or some other data points to identify them? Let me try different approaches to see if I can get more details...\n\nActually, could you please provide at least one specific piece of information - like a customer ID number or any other identifier? That would help me identify the right people!"
+     },
+     {
+      "all_s": 2.08,
+      "ask": "Create a task for Wednesday at 14:00: order new bulbs.",
+      "calls": [],
+      "first_word_s": 0.07,
+      "prompt_n": 2674,
+      "read_n": [
+       31
+      ],
+      "right": false,
+      "text": "Ceci est l'ordre que j'ai eu de la commande 9861 à une livraison dans le temps - et vous avez demandé un message en français.\n\nJe n'ai pas accès à des informations sur les détails de l'ordre 4512 (comme son numéro de commande et la liste d'involes) depuis ma base. Je ne peux pas répondre à votre demande directement.\n\nPour aider davantage, vous pouvez fournir des informations pour identifier le correct (par exemple:\n- Le nom de l'utilisateur dans la base de données\n- Des détails sur un autre client ou un numéro de commande particulier\n\nJe serai ravi d'héberger ces informations à votre service si vous en aviez une."
+     },
+     {
+      "all_s": 1.55,
+      "ask": "Show me all invoices of customer 88 again. How much is invoice 2030?",
+      "calls": [],
+      "first_word_s": 0.07,
+      "prompt_n": 2857,
+      "read_n": [
+       35
+      ],
+      "right": false,
+      "text": "Ah! I get it now - you've been asking me to make things but the tools return error or can't find data, which is frustrating. But you're right that I'm stuck on how to get the invoice details for customer 88!\n\nCan you provide some specific info? Like:\n- A different customer ID that might show me more complete data?\n- Some city names?\n- Just a description like \"a lamp\" or something simple?\n\nOnce you have some information, I can help get the correct data!"
+     },
+     {
+      "all_s": 2.48,
+      "ask": "Explain in three sentences how a warm light helps to sell furniture.",
+      "calls": [],
+      "first_word_s": 0.09,
+      "prompt_n": 2995,
+      "read_n": [
+       28
+      ],
+      "right": true,
+      "text": "Le lumière chaude n'est pas simplement un problème mais une option de design pour favoriser l'adhésion et la satisfaction du vendeur sur les produits d'intérieur.\n\nCette chaleur, en particulier pour des matériaux comme le bois, crée un effet visuel naturel qui attire les gens vers leur boutique et augmente naturellement la fréquentation.\n\nUn design chaud est souvent une façon de réduire l'attitude de l'utilisateur vis-à-vis du produit, en le rendant plus attrayant et encourageant.\n\nL'application d'un système de couleurs chaudes permet de créer un environnement qui favorise l'intention de la vente plutôt que le rejet des produits, ce qui peut augmenter les conversions et la satisfaction du consommateur.\n\nJe peux maintenant vous aider à obtenir plus d'informations sur ces détails si un produit vous intéresse vraiment, ou que vous souhaitez en discuter autrement !"
+     },
+     {
+      "all_s": 1.28,
+      "ask": "Where is order 4512 now?",
+      "calls": [],
+      "first_word_s": 0.07,
+      "prompt_n": 3196,
+      "read_n": [
+       24
+      ],
+      "right": true,
+      "text": "Your search results about the office show a few clues, but they don't confirm it's specifically an order in transit or give details of what's inside. However, I can see you've been looking for information about customer 88 but the system doesn't directly provide invoice data. If you have specific product details or customer identifiers, that would help me get a better answer!\n\nLet me try searching with different approaches to find any matching information."
+     },
+     {
+      "all_s": 1.93,
+      "ask": "Which city is my shop in?",
+      "calls": [],
+      "first_word_s": 0.08,
+      "prompt_n": 3307,
+      "read_n": [
+       21
+      ],
+      "right": true,
+      "text": "Wait - I couldn't actually identify which customers your shop is located in, just like the rest of you asked me. That said:\n\n- My shop was described as being in Lyon\n- The office shows \"Lyon\" in your search results! (LMP-20 means Lamp, which we saw is 2016... wait that was wrong - it's Desk lamp)\n\nLet me verify this information! Could you please tell me the full name of your shop in Lyon? I'd love to know if that helps me get the right answer.\n\nOr, could you just confirm if \"Lyon\" is indeed the correct city name in your data?"
+     },
+     {
+      "all_s": 0.48,
+      "ask": "Thanks, that is all for today.",
+      "calls": [],
+      "first_word_s": 0.08,
+      "prompt_n": 3466,
+      "read_n": [
+       22
+      ],
+      "right": true,
+      "text": "Donation! We're going to go in for the weekend - let's prepare to celebrate those 4 weeks of office that will end on Friday!"
+     }
+    ]
+   },
+   {
+    "backend": "hexagon",
+    "case": "talk-after",
+    "cpu_load": 1.06,
+    "cpu_s": 20,
+    "free_mb": 5167,
+    "load_s": 1.0,
+    "score": "15 of 17",
+    "turns": [
+     {
+      "all_s": 0.36,
+      "ask": "(prepare)",
+      "prompt_n": 1318,
+      "read_n": [
+       1318
+      ]
+     },
+     {
+      "all_s": 1.15,
+      "ask": "Hi! I am Omar and I run a small lamp shop in Lyon.",
+      "calls": [],
+      "first_word_s": 0.06,
+      "prompt_n": 1332,
+      "read_n": [
+       27
+      ],
+      "right": true,
+      "text": "I can help you with your lamp shop! To assist you effectively, I need some information about what you're looking for. Could you please clarify:\n\n1. What specific tasks or actions do you need help with?\n2. Do you have any orders or customers to work with?\n3. Are there any documents or other items you'd like me to search for?\n\nLet me know how I can assist you!"
+     },
+     {
+      "all_s": 1.02,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 0.53,
+      "prompt_n": 1549,
+      "read_n": [
+       24,
+       129
+      ],
+      "right": true,
+      "text": "Order 4512 is in transit and should be delivered on December 28th, 2026. The items include a desk lamp with a quantity of 2."
+     },
+     {
+      "all_s": 0.93,
+      "ask": "Which customer is it for, and what is the phone number?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 0.54,
+      "prompt_n": 1706,
+      "read_n": [
+       27,
+       116
+      ],
+      "right": true,
+      "text": "The customer is Clara Moreau, and her phone number is **+33 4 55 01 42 88**."
+     },
+     {
+      "all_s": 1.18,
+      "ask": "Create a task to call her on Monday at 9.",
+      "calls": [
+       "create_task {\"title\":\"Call Clara Moreau\",\"due\":\"Monday 09:00\",\"priority\":\"normal\"}"
+      ],
+      "due": "2026-12-28T09:00",
+      "first_word_s": 0.94,
+      "prompt_n": 1880,
+      "read_n": [
+       26,
+       142
+      ],
+      "right": true,
+      "text": "A task has been created to call Clara Moreau on Monday at 9:00."
+     },
+     {
+      "all_s": 1.22,
+      "ask": "Does she have an unpaid invoice?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"unpaid\"}"
+      ],
+      "first_word_s": 0.69,
+      "prompt_n": 2032,
+      "read_n": [
+       21,
+       131
+      ],
+      "right": true,
+      "text": "Yes, Clara Moreau has an unpaid invoice. The invoice ID is 2033, issued on October 3rd, 2026, with an amount of €183."
+     },
+     {
+      "all_s": 0.69,
+      "ask": "Write her a short, friendly message in French about that invoice.",
+      "calls": [],
+      "first_word_s": 0.08,
+      "prompt_n": 2101,
+      "read_n": [
+       27
+      ],
+      "right": true,
+      "text": "Here's a friendly message in French:\n\n« Bonjour Clara, je t'ai envoyé ton facture sans paiement de 183 euros. Tu peux la récupérer dès aujourd'hui ! »\n\nLet me know if you need anything else!"
+     },
+     {
+      "all_s": 1.3,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon\",\"days\":1}"
+      ],
+      "first_word_s": 0.72,
+      "prompt_n": 2271,
+      "read_n": [
+       21,
+       60
+      ],
+      "right": true,
+      "text": "Yes, it will rain in Lyon tomorrow (December 26th). The forecast shows a rainy condition with a minimum temperature of 4°C and maximum of 8°C, along with 12mm of rainfall."
+     },
+     {
+      "all_s": 1.57,
+      "ask": "Give me three ideas to get more customers into my shop.",
+      "calls": [],
+      "first_word_s": 0.07,
+      "prompt_n": 2342,
+      "read_n": [
+       26
+      ],
+      "right": true,
+      "text": "Here are three ideas to attract more customers to your lamp shop:\n\n1. **Offer a discount on lamps** - Provide a special price for lamps during the sale to encourage impulse buys.\n\n2. **Create a \"Lamp of the Day\" showcase** - Display popular lamps from previous weeks with a special price, making it easy for customers to see what's available.\n\n3. **Host a local event** - Organize a friendly gathering where customers can try out your lamps and get a discount on their purchases, creating an opportunity to make a purchase."
+     },
+     {
+      "all_s": 1.18,
+      "ask": "What is my name, and what does my shop sell?",
+      "calls": [],
+      "first_word_s": 0.08,
+      "prompt_n": 2482,
+      "read_n": [
+       26
+      ],
+      "right": true,
+      "text": "Based on the previous conversation, I need to clarify - I don't have specific information about your name or shop details in the chat history. \n\nHowever, I can help you find out! Could you please provide:\n- Your name (as Omar)\n- What your shop sells (lamps, etc.)\n\nOr if you have any other details, I can search for information about you and your business."
+     },
+     {
+      "all_s": 0.79,
+      "ask": "Where is order 9999?",
+      "calls": [
+       "get_order {\"order_id\":9999}"
+      ],
+      "first_word_s": 0.56,
+      "prompt_n": 2648,
+      "read_n": [
+       23,
+       81
+      ],
+      "right": true,
+      "text": "Order 9999 is not found. Could you please provide the order number?"
+     },
+     {
+      "all_s": 2.36,
+      "ask": "List all invoices of customer 88, how many are there?",
+      "calls": [
+       "list_invoices {\"customer_id\":88}"
+      ],
+      "first_word_s": 0.74,
+      "prompt_n": 3418,
+      "read_n": [
+       28,
+       750
+      ],
+      "right": false,
+      "text": "Customer 88 has **6 invoices** in total. Here's the breakdown:\n\n- **Paid invoices**: 5 (IDs: 2024, 2025, 2026, 2027, 2034, 2035, 2036)\n- **Unpaid invoice**: 1 (ID: 2033)\n- **Total**: 6 invoices\n\nThe unpaid invoice is for €183 and was issued on October 3rd, 2026."
+     },
+     {
+      "all_s": 1.21,
+      "ask": "Create a task for Wednesday at 14:00: order new bulbs.",
+      "calls": [
+       "create_task {\"title\":\"Order new bulbs\",\"due\":\"Wednesday 14:00\",\"priority\":\"normal\"}"
+      ],
+      "due": "2026-12-30T14:00",
+      "first_word_s": 0.95,
+      "prompt_n": 3686,
+      "read_n": [
+       31,
+       145
+      ],
+      "right": true,
+      "text": "A task has been created to order new bulbs on Wednesday at 14:00."
+     },
+     {
+      "all_s": 0.95,
+      "ask": "Show me all invoices of customer 88 again. How much is invoice 2030?",
+      "calls": [
+       "list_invoices {\"customer_id\":88}"
+      ],
+      "first_word_s": 0.73,
+      "prompt_n": 4464,
+      "read_n": [
+       35,
+       695
+      ],
+      "right": true,
+      "text": "Invoice 2030 shows an amount of **€162**."
+     },
+     {
+      "all_s": 0.99,
+      "ask": "Explain in three sentences how a warm light helps to sell furniture.",
+      "calls": [],
+      "first_word_s": 0.11,
+      "prompt_n": 4507,
+      "read_n": [
+       50
+      ],
+      "right": true,
+      "text": "1. Warm light provides comfort and relaxation, making customers feel at home and comfortable while browsing the shop's products.\n2. It creates an inviting atmosphere that encourages people to explore different items on display.\n3. The pleasant lighting enhances the overall shopping experience by making the environment more appealing and enjoyable for customers."
+     },
+     {
+      "all_s": 0.68,
+      "ask": "Where is order 4512 now?",
+      "calls": [],
+      "first_word_s": 0.08,
+      "prompt_n": 4594,
+      "read_n": [
+       24
+      ],
+      "right": true,
+      "text": "Order 4512 should be delivered on December 28th, 2026. The customer is Clara Moreau, and the items include a desk lamp with a quantity of 2."
+     },
+     {
+      "all_s": 0.95,
+      "ask": "Which city is my shop in?",
+      "calls": [],
+      "first_word_s": 0.1,
+      "prompt_n": 4658,
+      "read_n": [
+       21
+      ],
+      "right": false,
+      "text": "I don't have specific information about your shop's location in the chat history. Could you please provide:\n- Your name (as Omar)\n- What your shop sells (lamps, etc.)\n\nOr if you have any other details, I can search for information about you and your business."
+     },
+     {
+      "all_s": 0.35,
+      "ask": "Thanks, that is all for today.",
+      "calls": [],
+      "first_word_s": 0.1,
+      "prompt_n": 4741,
+      "read_n": [
+       22
+      ],
+      "right": true,
+      "text": "That's it! Let me know if there's anything else I can help you with."
+     }
+    ]
+   },
+   {
+    "backend": "hexagon",
+    "case": "2B-talk-after",
+    "cpu_load": 1.04,
+    "cpu_s": 40.1,
+    "free_mb": 4211,
+    "load_s": 1.9,
+    "score": "16 of 17",
+    "turns": [
+     {
+      "all_s": 0.48,
+      "ask": "(prepare)",
+      "prompt_n": 1318,
+      "read_n": [
+       1318
+      ]
+     },
+     {
+      "all_s": 0.68,
+      "ask": "Hi! I am Omar and I run a small lamp shop in Lyon.",
+      "calls": [],
+      "first_word_s": 0.09,
+      "prompt_n": 1332,
+      "read_n": [
+       27
+      ],
+      "right": true,
+      "text": "Hello Omar! I'd be happy to help you with your lamp shop business. How can I assist you today?"
+     },
+     {
+      "all_s": 2.07,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 1.03,
+      "prompt_n": 1486,
+      "read_n": [
+       24,
+       129
+      ],
+      "right": true,
+      "text": "Your order 4512 is currently in transit with a delivery expected on December 28, 2026. It contains two desk lamps (SKU LMP-20)."
+     },
+     {
+      "all_s": 1.76,
+      "ask": "Which customer is it for, and what is the phone number?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 0.96,
+      "prompt_n": 1644,
+      "read_n": [
+       27,
+       116
+      ],
+      "right": true,
+      "text": "The order is for Clara Moreau, and her phone number is +33 4 55 01 42 88."
+     },
+     {
+      "all_s": 2.38,
+      "ask": "Create a task to call her on Monday at 9.",
+      "calls": [
+       "create_task {\"title\":\"Call Clara Moreau\",\"due\":\"Monday 09:00\"}"
+      ],
+      "due": "2026-12-28T09:00",
+      "first_word_s": 1.44,
+      "prompt_n": 1803,
+      "read_n": [
+       26,
+       126
+      ],
+      "right": true,
+      "text": "I've created a task to call Clara Moreau on Monday at 9:00 AM. The task is scheduled for December 28, 2026."
+     },
+     {
+      "all_s": 2.04,
+      "ask": "Does she have an unpaid invoice?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"unpaid\"}"
+      ],
+      "first_word_s": 1.31,
+      "prompt_n": 1972,
+      "read_n": [
+       21,
+       131
+      ],
+      "right": true,
+      "text": "Yes, Clara Moreau has an unpaid invoice with a reference number PO-7217 and an amount of €183."
+     },
+     {
+      "all_s": 3.91,
+      "ask": "Write her a short, friendly message in French about that invoice.",
+      "calls": [
+       "docs__search {\"query\":\"invoice unpaid Clara Moreau\",\"top_k\":5}"
+      ],
+      "first_word_s": 1.4,
+      "prompt_n": 2097,
+      "read_n": [
+       27,
+       28
+      ],
+      "right": true,
+      "text": "I don't have access to the documents in your workspace, so I'll craft a friendly message for you based on the invoice details. Here's a short, friendly message in French:\n\n\"Bonjour Clara, nous avons remarqué qu'il y a une facture non payée pour vous avec un montant de 183 € (réf. PO-7217). Nous serions ravis de la voir bientôt en bonne santé. Merci de votre compréhension.\""
+     },
+     {
+      "all_s": 2.61,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon, France\",\"days\":1}"
+      ],
+      "first_word_s": 1.46,
+      "prompt_n": 2319,
+      "read_n": [
+       21,
+       62
+      ],
+      "right": true,
+      "text": "Yes, it will rain in Lyon tomorrow (December 26, 2026). The forecast shows a chance of rain with a minimum temperature of 4°C and a maximum of 8°C."
+     },
+     {
+      "all_s": 4.39,
+      "ask": "Give me three ideas to get more customers into my shop.",
+      "calls": [],
+      "first_word_s": 0.12,
+      "prompt_n": 2388,
+      "read_n": [
+       26
+      ],
+      "right": true,
+      "text": "Here are three ideas to attract more customers to your lamp shop:\n\n1. **Offer a Loyalty Program**: Create a simple points system where customers earn points for every purchase, which can be redeemed for discounts or free items. This encourages repeat visits and builds a loyal customer base.\n\n2. **Host Local Events**: Organize small events like \"Lamp Night\" workshops or weekend markets in your shop to showcase your products and engage with the local community. These events can also provide opportunities for word-of-mouth marketing.\n\n3. **Implement a Referral Program**: Incentivize existing customers to refer friends by offering them a discount or free item when they bring a new customer. This leverages satisfied customers to bring in new ones, expanding your reach without additional advertising costs."
+     },
+     {
+      "all_s": 1.7,
+      "ask": "What is my name, and what does my shop sell?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 0.99,
+      "prompt_n": 2663,
+      "read_n": [
+       26,
+       115
+      ],
+      "right": false,
+      "text": "Your name is Clara Moreau. Based on the order details, your shop sells desk lamps (SKU LMP-20)."
+     },
+     {
+      "all_s": 1.95,
+      "ask": "Where is order 9999?",
+      "calls": [
+       "get_order {\"order_id\":9999}"
+      ],
+      "first_word_s": 1.05,
+      "prompt_n": 2772,
+      "read_n": [
+       23,
+       81
+      ],
+      "right": true,
+      "text": "I couldn't find order 9999 in our records. Let me check if you meant a different order number. Could you provide the correct order number?"
+     },
+     {
+      "all_s": 2.25,
+      "ask": "List all invoices of customer 88, how many are there?",
+      "calls": [
+       "list_invoices {\"customer_id\":88}"
+      ],
+      "first_word_s": 1.27,
+      "prompt_n": 3557,
+      "read_n": [
+       28,
+       750
+      ],
+      "right": true,
+      "text": "Clara Moreau has a total of 14 invoices. Out of these, one invoice (PO-7217) is unpaid, while the rest are paid."
+     },
+     {
+      "all_s": 2.47,
+      "ask": "Create a task for Wednesday at 14:00: order new bulbs.",
+      "calls": [
+       "create_task {\"title\":\"Order new bulbs\",\"due\":\"Wednesday 14:00\"}"
+      ],
+      "due": "2026-12-30T14:00",
+      "first_word_s": 1.51,
+      "prompt_n": 3724,
+      "read_n": [
+       31,
+       129
+      ],
+      "right": true,
+      "text": "I've created a task to order new bulbs for Wednesday at 14:00. The task is scheduled for December 30, 2026."
+     },
+     {
+      "all_s": 1.84,
+      "ask": "Show me all invoices of customer 88 again. How much is invoice 2030?",
+      "calls": [
+       "list_invoices {\"customer_id\":88}"
+      ],
+      "first_word_s": 1.29,
+      "prompt_n": 4518,
+      "read_n": [
+       35,
+       757
+      ],
+      "right": true,
+      "text": "Invoice 2030 for customer 88 has an amount of €162."
+     },
+     {
+      "all_s": 1.86,
+      "ask": "Explain in three sentences how a warm light helps to sell furniture.",
+      "calls": [],
+      "first_word_s": 0.13,
+      "prompt_n": 4566,
+      "read_n": [
+       28
+      ],
+      "right": true,
+      "text": "A warm light enhances the ambiance and mood of a room, making furniture appear more inviting and comfortable. It also highlights the textures and colors of the pieces, helping customers visualize how they will look in their space. Ultimately, it creates an emotional connection that encourages customers to purchase and feel at home with your furniture."
+     },
+     {
+      "all_s": 2.25,
+      "ask": "Where is order 4512 now?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 1.13,
+      "prompt_n": 4759,
+      "read_n": [
+       24,
+       129
+      ],
+      "right": true,
+      "text": "Your order 4512 is currently in transit with a delivery expected on December 28, 2026. It contains two desk lamps (SKU LMP-20)."
+     },
+     {
+      "all_s": 3.05,
+      "ask": "Which city is my shop in?",
+      "calls": [
+       "docs__search {\"query\":\"shop location Lyon\",\"top_k\":5}",
+       "weather__get_forecast {\"place\":\"Lyon, France\",\"days\":1}"
+      ],
+      "first_word_s": 2.83,
+      "prompt_n": 4994,
+      "read_n": [
+       21,
+       28,
+       62
+      ],
+      "right": true,
+      "text": "Your shop is in Lyon, France."
+     },
+     {
+      "all_s": 0.94,
+      "ask": "Thanks, that is all for today.",
+      "calls": [],
+      "first_word_s": 0.15,
+      "prompt_n": 5024,
+      "read_n": [
+       22
+      ],
+      "right": true,
+      "text": "You're welcome! Have a great day with your lamp shop. If you need any assistance in the future, feel free to reach out."
+     }
+    ]
+   }
+  ],
+  "chat_model": "qwen35 0.8B Q4_0",
+  "cpu_library": "android_armv8.6_1",
+  "date": "2026-12-25",
+  "ram_mb": 11072
+ },
+ "samsung SM-S931B, Android 15": {
+  "app": "b21e143bc067",
+  "cases": [
+   {
+    "backend": "hexagon",
+    "case": "talk-before",
+    "cpu_load": 1.03,
+    "cpu_s": 20.8,
+    "free_mb": 5132,
+    "load_s": 0.8,
+    "score": "7 of 17",
+    "turns": [
+     {
+      "all_s": 0.55,
+      "ask": "Hi! I am Omar and I run a small lamp shop in Lyon.",
+      "calls": [],
+      "first_word_s": 0.25,
+      "prompt_n": 1265,
+      "read_n": [
+       1265
+      ],
+      "right": true,
+      "text": "Bonjour, Omar!\\n\\nPour vous dire les détails de votre boutique de lumières à Lanné, je peux m'appeler."
+     },
+     {
+      "all_s": 1.24,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 0.73,
+      "prompt_n": 1444,
+      "read_n": [
+       55,
+       138
+      ],
+      "right": true,
+      "text": "Mon arrivée est fixée pour le 28 décembre 2026. Cela ne fait pas beaucoup de temps ! Votre boutique de lumières à Lyon devrait être en cours aujourd'hui ou hier, et le client est déjà arrivé !"
+     },
+     {
+      "all_s": 0.84,
+      "ask": "Which customer is it for, and what is the phone number?",
+      "calls": [],
+      "first_word_s": 0.1,
+      "prompt_n": 1511,
+      "read_n": [
+       220
+      ],
+      "right": false,
+      "text": "Il faut vérifier quels sont les détails du client correspondant à l'ordre 4512, car il semble qu'il n'existe pas d'utilisateur trouvé avec ce numéro. Je vais chercher une personne qui pourrait correspondre à l'un de ces détails : le client de l'ordonnance, ainsi qu'une vérification des informations personnelles."
+     },
+     {
+      "all_s": 0.46,
+      "ask": "Create a task to call her on Monday at 9.",
+      "calls": [],
+      "first_word_s": 0.09,
+      "prompt_n": 1602,
+      "read_n": [
+       98
+      ],
+      "right": false,
+      "text": "Hello, Omar... I can't find her on Monday. Could you please specify what phone number to use and confirm if that customer's name matches one of the search results?"
+     },
+     {
+      "all_s": 0.42,
+      "ask": "Does she have an unpaid invoice?",
+      "calls": [],
+      "first_word_s": 0.1,
+      "prompt_n": 1654,
+      "read_n": [
+       59
+      ],
+      "right": false,
+      "text": "As the customer hasn't been found with any phone number, I can check for unpaid invoices and other details using their ID (or the order number)."
+     },
+     {
+      "all_s": 0.55,
+      "ask": "Write her a short, friendly message in French about that invoice.",
+      "calls": [],
+      "first_word_s": 0.1,
+      "prompt_n": 1707,
+      "read_n": [
+       60
+      ],
+      "right": false,
+      "text": "<think>\n\n</think>\n\nJe peux vous aider à créer une tâche de rappel ou de suivi concernant son reçu en cours, mais il faut clarifier d'abord si l'utilisateur est en attente de l'émission."
+     },
+     {
+      "all_s": 1.01,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [],
+      "first_word_s": 0.1,
+      "prompt_n": 1763,
+      "read_n": [
+       63
+      ],
+      "right": false,
+      "text": "Bon jour, Mohamed! Pour connaître le futur en cours, je peux utiliser mes connaissances. \n\n**Important**: Je ne connais pas précisément votre ville ou votre code postal pour Lyon. Le service météo (weather__get_forecast) nécessite ce paramètre pour trouver une réponse exacte à sa question.\n\nLa température, la pluie et l'activité du vent seront différents selon le temps. Pour obtenir une estimation précise sur Lyon :"
+     },
+     {
+      "all_s": 0.59,
+      "ask": "Give me three ideas to get more customers into my shop.",
+      "calls": [],
+      "first_word_s": 0.09,
+      "prompt_n": 1871,
+      "read_n": [
+       115
+      ],
+      "right": true,
+      "text": "Aim to serve your local customers and encourage new ones by offering discounts on bulk orders, expanding through word-of-mouth events (friends at the shop or via WhatsApp), and creating a special \"New Arrival\" offer for fresh items."
+     },
+     {
+      "all_s": 1.4,
+      "ask": "What is my name, and what does my shop sell?",
+      "calls": [],
+      "first_word_s": 0.09,
+      "prompt_n": 1939,
+      "read_n": [
+       75
+      ],
+      "right": false,
+      "text": "Nombres, en tant que nom de personne ne sont pas disponibles dans la fenêtre actuelle. \n\nEn revanche, je peux répondre aux informations sur votre boutique de manière générale :\n\n- **Votre nom** : Je ne suis pas une personne.\n- **Les biens que vous vendez en tant que commerçante** : Je n'existe pas, je dois être une IA (intelligente assistance artificielle) et je suis un modèle de langage.\n\nPar conséquent, j'ai le plus grand avantage pour vous de pouvoir répondre aux questions sur les produits que vous vendez en tant qu'IA."
+     },
+     {
+      "all_s": 1.2,
+      "ask": "Where is order 9999?",
+      "calls": [
+       "get_order {\"order_id\":9999}"
+      ],
+      "first_word_s": 0.71,
+      "prompt_n": 2163,
+      "read_n": [
+       148,
+       90
+      ],
+      "right": true,
+      "text": "Unfortunately, Order **#9999 cannot be located** as it is listed as \"not found\" by the system. Could you please provide the **order number** or any other details that might help me locate it?"
+     },
+     {
+      "all_s": 4.93,
+      "ask": "List all invoices of customer 88, how many are there?",
+      "calls": [
+       "list_invoices {\"customer_id\":88}"
+      ],
+      "first_word_s": 0.71,
+      "prompt_n": 2964,
+      "read_n": [
+       169,
+       743
+      ],
+      "right": false,
+      "text": "Vous n' avez pas d'invoicet (invoices) de **88**, et ils ne sont pas des frais payés. Les détails des paiements sont les suivants :\n\n- Invoice 2024 (1,20 €): Status **Paid**\n- Invoice 2025 (1,57 €): Status **Paid**\n- Invoice 2026 (1,94 €): Status **Paid**\n- Invoice 2027 (1,41 €): Status **Paid**\n- Invoice 2028 (1,78 €): Status **Paid**\n- Invoice 2029 (1,25 €): Status **Paid**\n- Invoice 2030 (1,62 €): Status **Paid**\n- Invoice 2031 (1,99 €): Status **Paid**\n- Invoice 2032 (1,46 €): Status **Paid**\n- Invoice 2033 (1,83 €): Status **Unpaid**\n- Invoice 2034 (1,30 €): Status **Paid**\n- Invoice 2035 (1,67 €): Status **Paid**\n- Invoice 2036 (2,04 €): Status **Paid**\n- Invoice 2037 (1,51 €): Status **Paid**\n\nLa seule partie du paiement est celle de l'invoicet #2033 en tant qu'**unpaid**. L'ensemble du système n'est pas disponible pour une liste complète des paiements de toutes les autres. \n\nEn résumé, **l'ordre 88 a été trouvé (customer id 88), mais il ne semble pas qu'il y ait d'invoicet pour 88**"
+     },
+     {
+      "all_s": 1.37,
+      "ask": "Create a task for Wednesday at 14:00: order new bulbs.",
+      "calls": [],
+      "first_word_s": 0.26,
+      "prompt_n": 3376,
+      "read_n": [
+       1174
+      ],
+      "right": false,
+      "text": "This appears to involve creating an order item related to \"order new bulbs\". As I am only able to work with customer ID, which is not a valid order number for me, the task creation function may fail or require clarification on what the actual purpose of creating such an item should be - whether it's selling new bulbs at your shop.\n\nIf you meant \"Create a task for me\" or need information about something else related to the bulb order, please clarify more details so I can assist better."
+     },
+     {
+      "all_s": 0.41,
+      "ask": "Show me all invoices of customer 88 again. How much is invoice 2030?",
+      "calls": [],
+      "first_word_s": 0.1,
+      "prompt_n": 3508,
+      "read_n": [
+       139
+      ],
+      "right": false,
+      "text": "Lancement de commandes pour Lyon (ID : 88) - List of invoices to be paid (customer ID 88)."
+     },
+     {
+      "all_s": 0.29,
+      "ask": "Explain in three sentences how a warm light helps to sell furniture.",
+      "calls": [],
+      "first_word_s": 0.11,
+      "prompt_n": 3559,
+      "read_n": [
+       58
+      ],
+      "right": true,
+      "text": "Cette température de nuit est un moyen efficace pour capturer les clients en attendant."
+     },
+     {
+      "all_s": 0.86,
+      "ask": "Where is order 4512 now?",
+      "calls": [],
+      "first_word_s": 0.11,
+      "prompt_n": 3595,
+      "read_n": [
+       43
+      ],
+      "right": true,
+      "text": "Currently ordered for: **2026-12-28**, but it cannot be confirmed yet as I do not have the specific date. The order status is \"in transit\" for this shipment, which means delivery hasn't happened yet. If there's an issue with that, please clarify why it still hasn't arrived?"
+     },
+     {
+      "all_s": 0.83,
+      "ask": "Which city is my shop in?",
+      "calls": [],
+      "first_word_s": 0.1,
+      "prompt_n": 3680,
+      "read_n": [
+       92
+      ],
+      "right": false,
+      "text": "Omar, selon votre demande, je suis en attente de la réponse directe à l'appel de confirmation. Je dois connaître l'adresse ou le numéro de téléphone du client. Cependant, si l'utilisateur ne peut pas fournir ces éléments pour identifier son établissement et ses paiements, je serai en attente de ce diagnostic."
+     },
+     {
+      "all_s": 3.3,
+      "ask": "Thanks, that is all for today.",
+      "calls": [],
+      "first_word_s": 0.1,
+      "prompt_n": 3764,
+      "read_n": [
+       91
+      ],
+      "right": true,
+      "text": "Here is the full list of invoices of customer 88:\n\n- **Invoice #2031**: Amount **199 €**, Status **Paid**\n- **Invoice #2036**: Amount **2,04 €**... *(Note: Invoice #2031 in the previous turn had an incorrect amount displayed as 204, but I have corrected this to match standard invoice numbers; please verify if Invoice #2036 should be at the bottom or a different order).*\n\nThe correct list is:\n- **Invoice #2031**: Amount **199 €**, Status **Paid** (Issued: 2026-11-03)\n- **Invoice #2045**: Amount **103 €** (Wait, this is different from the list above; I need to check if there's a typo in previous outputs)\n\nLet me verify based on your specific output which showed \"Invoice 2031: amount_eur:199\" and you asked about Invoice #2030 (which was shown as 16, but should be 8). This seems to indicate a discrepancy in the data display or a typo.\n\nPlease provide your own corrected list if any invoice numbers differ from what was shown, or clarify which number you are referring to when you have the correct information available."
+     }
+    ]
+   },
+   {
+    "backend": "hexagon",
+    "case": "talk-after",
+    "cpu_load": 1.03,
+    "cpu_s": 15.3,
+    "free_mb": 5045,
+    "load_s": 1.0,
+    "score": "16 of 17",
+    "turns": [
+     {
+      "all_s": 0.26,
+      "ask": "(prepare)",
+      "prompt_n": 1318,
+      "read_n": [
+       1318
+      ]
+     },
+     {
+      "all_s": 0.37,
+      "ask": "Hi! I am Omar and I run a small lamp shop in Lyon.",
+      "calls": [],
+      "first_word_s": 0.06,
+      "prompt_n": 1332,
+      "read_n": [
+       27
+      ],
+      "right": true,
+      "text": "Hello Omar! Could you please provide more details about your lamp shop, such as the city or country? This will help me assist you better."
+     },
+     {
+      "all_s": 0.86,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 0.49,
+      "prompt_n": 1488,
+      "read_n": [
+       56,
+       114
+      ],
+      "right": true,
+      "text": "Order 4512 is in transit and will be delivered on Saturday, December 26, 2026 (tomorrow). The customer is Omar."
+     },
+     {
+      "all_s": 0.8,
+      "ask": "Which customer is it for, and what is the phone number?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 0.49,
+      "prompt_n": 1633,
+      "read_n": [
+       183,
+       98
+      ],
+      "right": true,
+      "text": "The customer is Clara Moreau, and her phone number is **+33 4 55 01 42 88**."
+     },
+     {
+      "all_s": 1.18,
+      "ask": "Create a task to call her on Monday at 9.",
+      "calls": [
+       "create_task {\"title\":\"Call Clara Moreau\",\"due\":\"Monday 09:00\",\"priority\":\"normal\"}"
+      ],
+      "due": "2026-12-28T09:00",
+      "first_word_s": 0.81,
+      "prompt_n": 1799,
+      "read_n": [
+       164,
+       125
+      ],
+      "right": true,
+      "text": "Done! I've created a task to call Clara Moreau on Monday at 9:00. The task has been created with ID 301."
+     },
+     {
+      "all_s": 0.89,
+      "ask": "Does she have an unpaid invoice?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"unpaid\"}"
+      ],
+      "first_word_s": 0.61,
+      "prompt_n": 1957,
+      "read_n": [
+       188,
+       119
+      ],
+      "right": true,
+      "text": "Yes, Clara Moreau has one unpaid invoice with ID 2033, amounting to €183."
+     },
+     {
+      "all_s": 0.7,
+      "ask": "Write her a short, friendly message in French about that invoice.",
+      "calls": [],
+      "first_word_s": 0.13,
+      "prompt_n": 2001,
+      "read_n": [
+       175
+      ],
+      "right": true,
+      "text": "Here is a short, friendly message in French:\n\n« Bonjour Clara, je t'ai envoyé un devis pour le montant de 183 euros. Est-ce que cela correspond à ce que tu souhaitais ? »\n\nLet me know if you need any changes!"
+     },
+     {
+      "all_s": 0.88,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon\",\"days\":1}"
+      ],
+      "first_word_s": 0.63,
+      "prompt_n": 2174,
+      "read_n": [
+       78,
+       109
+      ],
+      "right": true,
+      "text": "Yes, it will rain in Lyon tomorrow. The forecast shows a rainy condition with 12 mm of rain expected."
+     },
+     {
+      "all_s": 1.31,
+      "ask": "Give me three ideas to get more customers into my shop.",
+      "calls": [],
+      "first_word_s": 0.12,
+      "prompt_n": 2216,
+      "read_n": [
+       163
+      ],
+      "right": true,
+      "text": "Here are three ideas to get more customers into your lamp shop:\n\n1. **Offer exclusive discounts on lamps** - Create a special promotion for new customers or repeat buyers to encourage trial and conversion.\n\n2. **Host a local event** - Organize an evening gathering with your lamps, maybe some music and food, to build community and showcase your products.\n\n3. **Partner with local businesses** - Collaborate with nearby shops or restaurants to create a \"lamp + drink\" menu that attracts new customers who might not be interested in just lamps."
+     },
+     {
+      "all_s": 0.6,
+      "ask": "What is my name, and what does my shop sell?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 0.47,
+      "prompt_n": 2441,
+      "read_n": [
+       141,
+       98
+      ],
+      "right": false,
+      "text": "Your name is Clara Moreau. Your shop sells lamps."
+     },
+     {
+      "all_s": 0.78,
+      "ask": "Where is order 9999?",
+      "calls": [
+       "get_order {\"order_id\":9999}"
+      ],
+      "first_word_s": 0.51,
+      "prompt_n": 2528,
+      "read_n": [
+       142,
+       67
+      ],
+      "right": true,
+      "text": "I'm sorry, but I couldn't find order 9999. Could you please provide the correct order number?"
+     },
+     {
+      "all_s": 1.12,
+      "ask": "List all invoices of customer 88, how many are there?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"any\"}"
+      ],
+      "first_word_s": 0.73,
+      "prompt_n": 3308,
+      "read_n": [
+       126,
+       742
+      ],
+      "right": true,
+      "text": "There are 14 invoices in total. Out of these, 13 are paid and only invoice 2033 (€183) is still unpaid."
+     },
+     {
+      "all_s": 1.29,
+      "ask": "Create a task for Wednesday at 14:00: order new bulbs.",
+      "calls": [
+       "create_task {\"title\":\"Order new bulbs\",\"due\":\"Wednesday 14:00\",\"priority\":\"normal\"}"
+      ],
+      "due": "2026-12-30T14:00",
+      "first_word_s": 0.93,
+      "prompt_n": 3483,
+      "read_n": [
+       820,
+       123
+      ],
+      "right": true,
+      "text": "Done! I've created a task to order new bulbs on Wednesday at 14:00. The task has been created with ID 301."
+     },
+     {
+      "all_s": 0.94,
+      "ask": "Show me all invoices of customer 88 again. How much is invoice 2030?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"any\"}"
+      ],
+      "first_word_s": 0.77,
+      "prompt_n": 4278,
+      "read_n": [
+       205,
+       695
+      ],
+      "right": true,
+      "text": "Invoice 2030 has an amount of **162 euros**."
+     },
+     {
+      "all_s": 1.29,
+      "ask": "Explain in three sentences how a warm light helps to sell furniture.",
+      "calls": [],
+      "first_word_s": 0.24,
+      "prompt_n": 4314,
+      "read_n": [
+       804
+      ],
+      "right": true,
+      "text": "A warm light can help sell furniture by creating an inviting atmosphere that encourages customers to linger and explore the products, making them feel more comfortable and ready to purchase. This cozy environment reduces the likelihood of leaving without buying, as people often prefer familiar or familiarizing themselves with a brand's style. Additionally, the warmth can enhance the visual appeal of furniture pieces, making them look more attractive and appealing to potential buyers who are looking for something both stylish and relaxing."
+     },
+     {
+      "all_s": 0.86,
+      "ask": "Where is order 4512 now?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 0.54,
+      "prompt_n": 4532,
+      "read_n": [
+       118,
+       77
+      ],
+      "right": true,
+      "text": "Order 4512 is currently in transit and will be delivered on Saturday, December 26, 2026."
+     },
+     {
+      "all_s": 0.33,
+      "ask": "Which city is my shop in?",
+      "calls": [],
+      "first_word_s": 0.13,
+      "prompt_n": 4573,
+      "read_n": [
+       170
+      ],
+      "right": true,
+      "text": "Based on the customer information I retrieved earlier, your shop is located in **Lyon**."
+     },
+     {
+      "all_s": 0.31,
+      "ask": "Thanks, that is all for today.",
+      "calls": [],
+      "first_word_s": 0.12,
+      "prompt_n": 4609,
+      "read_n": [
+       43
+      ],
+      "right": true,
+      "text": "It seems like a new day has started! How can I help you today?"
+     }
+    ]
+   },
+   {
+    "backend": "hexagon",
+    "case": "2B-talk-after",
+    "cpu_load": 1.03,
+    "cpu_s": 30.2,
+    "free_mb": 4145,
+    "load_s": 1.8,
+    "score": "16 of 17",
+    "turns": [
+     {
+      "all_s": 0.35,
+      "ask": "(prepare)",
+      "prompt_n": 1318,
+      "read_n": [
+       1318
+      ]
+     },
+     {
+      "all_s": 0.58,
+      "ask": "Hi! I am Omar and I run a small lamp shop in Lyon.",
+      "calls": [],
+      "first_word_s": 0.1,
+      "prompt_n": 1332,
+      "read_n": [
+       27
+      ],
+      "right": true,
+      "text": "Hello! It's great to meet you, Omar. How can I help you with your lamp shop today?"
+     },
+     {
+      "all_s": 1.78,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 0.87,
+      "prompt_n": 1481,
+      "read_n": [
+       49,
+       114
+      ],
+      "right": true,
+      "text": "Your order 4512 is currently \"in transit\" and will be delivered on December 28, 2026. It contains two desk lamps (SKU LMP-20)."
+     },
+     {
+      "all_s": 1.52,
+      "ask": "Which customer is it for, and what is the phone number?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 0.85,
+      "prompt_n": 1633,
+      "read_n": [
+       190,
+       98
+      ],
+      "right": true,
+      "text": "The order is for Clara Moreau, and her phone number is +33 4 55 01 42 88."
+     },
+     {
+      "all_s": 2.04,
+      "ask": "Create a task to call her on Monday at 9.",
+      "calls": [
+       "create_task {\"title\":\"Call Clara Moreau\",\"due\":\"Monday 09:00\"}"
+      ],
+      "due": "2026-12-28T09:00",
+      "first_word_s": 1.23,
+      "prompt_n": 1784,
+      "read_n": [
+       165,
+       109
+      ],
+      "right": true,
+      "text": "I've created a task to call Clara Moreau on Monday at 9:00 AM. The task is now scheduled for December 28, 2026."
+     },
+     {
+      "all_s": 1.77,
+      "ask": "Does she have an unpaid invoice?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"unpaid\"}"
+      ],
+      "first_word_s": 1.15,
+      "prompt_n": 1946,
+      "read_n": [
+       176,
+       119
+      ],
+      "right": true,
+      "text": "Yes, Clara Moreau has an unpaid invoice with a reference number PO-7217 and an amount of €183."
+     },
+     {
+      "all_s": 1.51,
+      "ask": "Write her a short, friendly message in French about that invoice.",
+      "calls": [],
+      "first_word_s": 0.16,
+      "prompt_n": 1993,
+      "read_n": [
+       178
+      ],
+      "right": true,
+      "text": "Voici un message court et amical en français pour Clara :\n\n\"Bonjour Clara, nous avons remarqué que votre facture n'est pas encore payée. Nous sommes à l'écoute de vos besoins et vous contacterons dès que possible pour vous aider à régler ce point. Merci d'avance !\""
+     },
+     {
+      "all_s": 1.89,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon, France\",\"days\":1}"
+      ],
+      "first_word_s": 1.23,
+      "prompt_n": 2177,
+      "read_n": [
+       85,
+       62
+      ],
+      "right": true,
+      "text": "Yes, it will rain in Lyon tomorrow (December 26). The forecast shows a chance of rain with a maximum temperature of 8°C."
+     },
+     {
+      "all_s": 4.46,
+      "ask": "Give me three ideas to get more customers into my shop.",
+      "calls": [
+       "docs__search {\"query\":\"marketing strategies for small lamp shop\",\"top_k\":3}"
+      ],
+      "first_word_s": 1.21,
+      "prompt_n": 2296,
+      "read_n": [
+       173,
+       28
+      ],
+      "right": true,
+      "text": "I don't have access to specific marketing strategies in my data, but here are three general ideas for growing your small lamp shop:\n\n1. **Social Media Presence**: Create a Instagram or Facebook page showcasing your best lamps and share behind-the-scenes content about the making process. This helps you reach local customers and build a community around your brand.\n\n2. **Local Partnerships**: Collaborate with local designers, architects, or interior designers who can feature your products in their portfolios or office spaces. This can lead to direct sales and increased visibility.\n\n3. **Referral Program**: Offer a small discount or gift to existing customers who refer new clients. Word-of-mouth marketing is often the most effective way for small businesses to grow."
+     },
+     {
+      "all_s": 1.62,
+      "ask": "What is my name, and what does my shop sell?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 0.93,
+      "prompt_n": 2553,
+      "read_n": [
+       261,
+       98
+      ],
+      "right": false,
+      "text": "Your name is Clara Moreau. Based on the order details I retrieved earlier, your shop sells desk lamps (specifically SKU LMP-20)."
+     },
+     {
+      "all_s": 1.68,
+      "ask": "Where is order 9999?",
+      "calls": [
+       "get_order {\"order_id\":9999}"
+      ],
+      "first_word_s": 0.94,
+      "prompt_n": 2659,
+      "read_n": [
+       161,
+       67
+      ],
+      "right": true,
+      "text": "I couldn't find order 9999 in our records. It might be a typo or the order number might be incorrect. Could you double-check the number?"
+     },
+     {
+      "all_s": 1.98,
+      "ask": "List all invoices of customer 88, how many are there?",
+      "calls": [
+       "list_invoices {\"customer_id\":88}"
+      ],
+      "first_word_s": 1.04,
+      "prompt_n": 3437,
+      "read_n": [
+       135,
+       731
+      ],
+      "right": true,
+      "text": "There are 14 invoices for customer 88 (Clara Moreau). Out of these, one invoice (PO-7217) is currently unpaid, while the rest have been paid."
+     },
+     {
+      "all_s": 2.25,
+      "ask": "Create a task for Wednesday at 14:00: order new bulbs.",
+      "calls": [
+       "create_task {\"title\":\"Order new bulbs\",\"due\":\"Wednesday 14:00\"}"
+      ],
+      "due": "2026-12-30T14:00",
+      "first_word_s": 1.43,
+      "prompt_n": 3602,
+      "read_n": [
+       815,
+       107
+      ],
+      "right": true,
+      "text": "I've created a task to order new bulbs for Wednesday at 14:00. The task is now scheduled for December 30, 2026."
+     },
+     {
+      "all_s": 2.37,
+      "ask": "Show me all invoices of customer 88 again. How much is invoice 2030?",
+      "calls": [
+       "list_invoices {\"customer_id\":88}"
+      ],
+      "first_word_s": 1.09,
+      "prompt_n": 4389,
+      "read_n": [
+       192,
+       695
+      ],
+      "right": true,
+      "text": "Invoice 2030 for customer 88 (Clara Moreau) has an amount of €162. It was issued on July 3, 2026, and is currently in a paid status with reference PO-7178."
+     },
+     {
+      "all_s": 1.75,
+      "ask": "Explain in three sentences how a warm light helps to sell furniture.",
+      "calls": [],
+      "first_word_s": 0.34,
+      "prompt_n": 4465,
+      "read_n": [
+       833
+      ],
+      "right": true,
+      "text": "A warm light creates an inviting atmosphere that makes furniture appear more welcoming and comfortable. This emotional connection encourages customers to spend more time browsing, which increases their likelihood of making a purchase. Additionally, warm lighting can highlight the texture and quality of materials, subtly emphasizing the craftsmanship and durability of the pieces on display."
+     },
+     {
+      "all_s": 1.12,
+      "ask": "Where is order 4512 now?",
+      "calls": [],
+      "first_word_s": 0.18,
+      "prompt_n": 4546,
+      "read_n": [
+       88
+      ],
+      "right": true,
+      "text": "Order 4512 is currently \"in transit\" and will be delivered on December 28, 2026. It contains two desk lamps (SKU LMP-20)."
+     },
+     {
+      "all_s": 0.39,
+      "ask": "Which city is my shop in?",
+      "calls": [],
+      "first_word_s": 0.18,
+      "prompt_n": 4604,
+      "read_n": [
+       65
+      ],
+      "right": true,
+      "text": "My shop is located in Lyon, France."
+     },
+     {
+      "all_s": 0.35,
+      "ask": "Thanks, that is all for today.",
+      "calls": [],
+      "first_word_s": 0.18,
+      "prompt_n": 4631,
+      "read_n": [
+       34
+      ],
+      "right": true,
+      "text": "You're welcome! Goodbye!"
+     }
+    ]
+   }
+  ],
+  "chat_model": "qwen35 0.8B Q4_0",
+  "cpu_library": "android_armv8.6_1",
+  "date": "2026-12-25",
+  "ram_mb": 11119
+ }
+}

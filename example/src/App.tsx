@@ -25,7 +25,7 @@ LogBox.ignoreLogs(['SafeAreaView has been deprecated']);
 // </View>
 // );
 
-type Screen = 'menu' | 'consolidatedTest' | 'modelChatTest' | 'visionChat' | 'phoneCheck';
+type Screen = 'menu' | 'consolidatedTest' | 'modelChatTest' | 'visionChat' | 'phoneCheck' | 'phoneDialogs' | 'phoneTalk' | 'phoneTuning';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<Screen>('menu');
@@ -44,6 +44,12 @@ export default function App() {
               <VisionChatScreen />
             ) : currentScreen === 'phoneCheck' ? (
               <PhoneCheckScreen />
+            ) : currentScreen === 'phoneTuning' ? (
+              <PhoneCheckScreen check="tuning" />
+            ) : currentScreen === 'phoneTalk' ? (
+              <PhoneCheckScreen check="talk" />
+            ) : currentScreen === 'phoneDialogs' ? (
+              <PhoneCheckScreen check="dialogs" />
             ) : (
               <ModelChatTestScreen />
             )}
@@ -80,6 +86,24 @@ export default function App() {
             <Button
               title="Phone Check"
               onPress={() => setCurrentScreen('phoneCheck')}
+            />
+          </View>
+          <View style={styles.buttonWrapper}>
+            <Button
+              title="Phone Dialogs"
+              onPress={() => setCurrentScreen('phoneDialogs')}
+            />
+          </View>
+          <View style={styles.buttonWrapper}>
+            <Button
+              title="Phone Talk"
+              onPress={() => setCurrentScreen('phoneTalk')}
+            />
+          </View>
+          <View style={styles.buttonWrapper}>
+            <Button
+              title="Phone Tuning"
+              onPress={() => setCurrentScreen('phoneTuning')}
             />
           </View>
         </View>

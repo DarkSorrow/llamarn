@@ -4,11 +4,11 @@
 
 # The specific llama.cpp commit hash we want to use
 # Using a specific commit hash ensures a consistent build
-LLAMA_CPP_COMMIT="868803eb50d0c014f8c68a6ab94a877e90920416"  # Commit as specified by user
+LLAMA_CPP_COMMIT="5090ef2882aa8c665218b633b840ef48afd186c0"  # Commit as specified by user
 
 # The tag to use for prebuilt binaries
 # This might differ from the commit hash format
-LLAMA_CPP_TAG="b13665"  # Tag format for binary downloads
+LLAMA_CPP_TAG="b13710"  # Tag format for binary downloads
 
 # Vulkan and OpenCL versions
 # Note: Vulkan loader ships with the NDK, but ggml-vulkan needs the C++ headers (vulkan.hpp)

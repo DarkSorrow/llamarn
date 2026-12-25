@@ -82,6 +82,9 @@ int rn_pick_gpu_layers(int n_layers_all, int64_t need_all, int64_t need_one, int
 // Empty means the CPU is the better or the only safe choice. The reasons are in the table in rn-device.cpp.
 std::vector<std::string> rn_pick_gpu_backends(const std::string & gpu_name);
 
+// Prompt tokens to read at a time on a processor named as in rn_backend_name(), for apps that do not choose.
+int rn_pick_chunk_size(const std::string & backend, bool iphone);
+
 // Environment switches ggml's OpenCL backend needs to run on this phone GPU, set before it is loaded.
 std::vector<std::pair<std::string, std::string>> rn_opencl_switches(const std::string & gpu_name);
 
@@ -189,6 +192,9 @@ void rn_load_android_backends();
 // What loadLlamaModelInfo reports about the file itself, under the same names. Reads the header only: no
 // weights, no GPU. Kept in rn_notes(), so a known file is not opened again. Throws when it cannot be opened.
 nlohmann::ordered_json rn_model_facts(const std::string & path);
+
+// What a model runs on, as apps see it: "cpu" (also for null), "metal", "opencl" or "hexagon".
+std::string rn_backend_name(ggml_backend_dev_t dev);
 
 // Decodes n_tokens as one batch, as a real prompt does (upstream's warm-up only decodes two tokens), and
 // checks the result. False when the decode fails or gives no usable numbers. Leaves the context empty.

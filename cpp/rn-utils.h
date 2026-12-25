@@ -102,8 +102,8 @@ struct CompletionOptions {
     // prompt, or -1. A context shift with n_keep == 0 keeps it instead of half the context.
     int32_t kv_prefix_end = -1;
 
-    // Set by run_chat_completion after mtmd_helper_eval_chunks so run_completion
-    // skips its own encode step (prompt + images already in KV cache, logits ready).
+    // Set after rn_eval_chunks so run_completion skips its own encode step (prompt + images
+    // already in KV cache, logits ready).
     int32_t mtmd_encoded_n_past = -1;
 
     // Optional. A change from the previous non-empty value clears KV. Empty does not.

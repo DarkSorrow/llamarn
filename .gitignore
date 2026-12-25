@@ -45,6 +45,10 @@ yarn-error.log
 # Bundle artifact
 *.jsbundle
 
+# Which code an app of perf/build_app.py was built from
+/example/src/app-id.json
+__pycache__/
+
 # Ruby / CocoaPods
 /ios/Pods/
 /vendor/bundle/

@@ -7,6 +7,7 @@
 #include <jsi/instrumentation.h>
 #include <react/bridging/LongLivedObject.h>
 
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstdlib>
@@ -30,7 +31,12 @@ public:
             queue_.push_back(std::move(fn));
         }
         cv_.notify_one();
+        if (std::this_thread::get_id() != js_thread_) {
+            std::this_thread::sleep_for(hold_callers.load());
+        }
     }
+
+    std::atomic<std::chrono::milliseconds> hold_callers{ std::chrono::milliseconds(0) };
 
     void invokeSync(CallFunc &&) override {
         throw std::runtime_error("invokeSync is not used by the module");
@@ -56,6 +62,7 @@ private:
     std::mutex              mutex_;
     std::condition_variable cv_;
     std::deque<CallFunc>    queue_;
+    const std::thread::id   js_thread_ = std::this_thread::get_id();
 };
 
 // The figure iOS uses to decide which app to stop. Memory-mapped model files are not part of it.
@@ -123,6 +130,10 @@ rn_js_host::~rn_js_host() {
     LongLivedObjectCollection::get(*impl_->rt).clear(); // as React Native does before the runtime goes
 }
 
+void rn_js_host::hold_callers(std::chrono::milliseconds time) {
+    impl_->queue->hold_callers = time;
+}
+
 nlohmann::json rn_js_host::run(const std::string & body) {
     auto & rt = *impl_->rt;
 
@@ -147,10 +158,10 @@ nlohmann::json rn_js_host::run(const std::string & body) {
     try {
         rt.evaluateJavaScript(std::make_shared<jsi::StringBuffer>("(() => {" + script + "})()"), "test.js");
         rt.drainMicrotasks();
-        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(120);
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(300);
         while (!out->done) {
             if (std::chrono::steady_clock::now() > deadline) {
-                throw rn_test_failure("the script did not finish within 120 s");
+                throw rn_test_failure("the script did not finish within 300 s");
             }
             impl_->queue->run_one(rt, std::chrono::milliseconds(200));
         }

@@ -121,15 +121,21 @@ RN_TEST(js_transcribe_bad_input) {
         out << std::string(n_bytes, '\0');
     };
     wav("rn-silence.wav", 16000 * 3);
+    wav("rn-long-silence.wav", 16000 * 70);
     wav("rn-empty.wav", 0);
     wav("rn-click.wav", 20);
     std::ofstream(dir + "rn-damaged.flac", std::ios::binary) << "fLaC this is not a recording";
 
     const auto r = run_asr("const DIR = '" + dir + "';" + R"js(
         const model = await load();
-        const quiet = async (name) => (await model.transcribeAudio(DIR + name)).text;
+        // A muted microphone. The model would make up a sentence in the language it is told to expect.
+        const quiet = [];
+        for (const language of [undefined, 'fr', 'en', 'es', 'ja', 'ar']) {
+            quiet.push(await model.transcribeAudio(DIR + 'rn-silence.wav', { language }));
+        }
+        quiet.push(await model.transcribeAudio(DIR + 'rn-long-silence.wav', { language: 'fr' }));
         const out = {
-            silence: await quiet('rn-silence.wav'),
+            silence: quiet.map(({ text, segments }) => text + segments.length),
             empty:    await settle(() => model.transcribeAudio(DIR + 'rn-empty.wav')),
             click:    await settle(() => model.transcribeAudio(DIR + 'rn-click.wav')),
             damaged:  await settle(() => model.transcribeAudio(DIR + 'rn-damaged.flac')),
@@ -142,12 +148,43 @@ RN_TEST(js_transcribe_bad_input) {
         return out;
     )js");
     printf("     %s\n", r.dump().c_str());
-    RN_CHECK(r["silence"].get<std::string>().size() < 40);
+    for (const auto & heard : r["silence"]) {
+        RN_CHECK_EQ(heard.get<std::string>(), std::string("0"));
+    }
     RN_CHECK(r["damaged"].get<std::string>().find("Failed to load audio") != std::string::npos);
     RN_CHECK(r["missing"].get<std::string>().find("Failed to load audio") != std::string::npos);
     RN_CHECK(r["language"].get<std::string>().find("language") != std::string::npos);
     RN_CHECK(r["unknown"].get<std::string>().find("language") != std::string::npos);
     RN_CHECK(r["after"].get<std::string>().find("satellite") != std::string::npos);
+}
+
+RN_TEST(js_transcribe_skips_silence_around_speech) {
+    // 45 s of nothing, a French sentence, and 45 s of nothing again.
+    const std::string dir = std::string(getenv("TMPDIR") ? getenv("TMPDIR") : "/tmp") + "/";
+    const std::string plain = dir + "rn-fr-0.wav", mixed = dir + "rn-mixed.wav";
+    RN_CHECK_EQ(system(("afconvert -f WAVE -d LEI16@16000 -c 1 '" + AUDIO + "fr-0.flac' '" + plain + "'").c_str()), 0);
+    std::stringstream file;
+    file << std::ifstream(plain, std::ios::binary).rdbuf();
+    const std::string wav = file.str(), nothing(45 * 32000, '\0');
+    const size_t data = wav.find("data") + 8;
+    RN_CHECK(data > 8 && data < wav.size());
+    const std::string sound = nothing + wav.substr(data) + nothing;
+    const uint32_t n_bytes = static_cast<uint32_t>(sound.size()), riff = n_bytes + static_cast<uint32_t>(data) - 8;
+    std::string head = wav.substr(0, data);
+    head.replace(4, 4, reinterpret_cast<const char *>(&riff), 4);
+    head.replace(data - 4, 4, reinterpret_cast<const char *>(&n_bytes), 4);
+    std::ofstream(mixed, std::ios::binary) << head << sound;
+
+    const auto r = run_asr("const FILE = '" + mixed + "';" + R"js(
+        const model = await load();
+        const { text, segments } = await model.transcribeAudio(FILE, { language: 'fr' });
+        await model.release();
+        return { text, wrong: wrong(text, 'fr-0'), start: segments[0].start_s, n: segments.length };
+    )js");
+    printf("     %s\n", r.dump().c_str());
+    RN_CHECK(r["wrong"].get<double>() < 0.1);
+    RN_CHECK_EQ(r["n"].get<int>(), 1);
+    RN_CHECK(r["start"].get<double>() > 20);
 }
 
 RN_TEST(js_transcribe_slows_down_with_fewer_threads) {

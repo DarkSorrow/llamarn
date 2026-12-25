@@ -515,8 +515,9 @@ build_for_abi() {
   # - Emulators get baseline variant (no crashes)
   # - Real devices get optimized variants (best performance)
   # For Android, this builds: android_armv8.0_1, android_armv8.2_1, android_armv8.2_2, android_armv8.6_1,
-  # android_armv9.0_1, android_armv9.2_1, android_armv9.2_2 (ggml/src/CMakeLists.txt). All seven are
-  # copied below and listed in load_android_cpu_backends() (cpp/PureCppImpl.cpp), best first.
+  # android_armv9.0_1, android_armv9.2_1, android_armv9.2_2 (ggml/src/CMakeLists.txt). The four armv8
+  # ones are copied below and listed in load_android_cpu_backends() (cpp/rn-device.cpp), best first.
+  # The armv9 ones are slower on phones, the reason is there too.
   # NOTE: CPU variants are independent of Hexagon - both can be built together
   # Hexagon is for NPU acceleration, CPU variants are for different CPU instruction sets
   if [ "$ENABLE_CPU_VARIANTS" = true ]; then
@@ -850,13 +851,14 @@ SPIRVCMAKE
   # With GGML_CPU_ALL_VARIANTS, multiple variant libraries are built (e.g., libggml-cpu-android_armv8.0_1.so)
   # The runtime loader will select the best variant based on CPU capabilities
   local CPU_LIBS_COPIED=0
+  rm -f "$ANDROID_JNI_DIR/$ABI"/libggml-cpu-android_armv9*.so # from a build of an older version
   # Check all possible locations for CPU variant libraries
   # CMAKE_LIBRARY_OUTPUT_DIRECTORY is set to $PREBUILT_BUILD_DIR/$ABI/lib, which is $BUILD_DIR/lib
   for search_dir in "$BUILD_DIR/lib" "$BUILD_DIR/bin" "$BUILD_DIR"; do
     if [ -d "$search_dir" ]; then
       # Copy all CPU variant libraries (libggml-cpu-*.so)
       for cpu_lib in "$search_dir"/libggml-cpu*.so; do
-        if [ -f "$cpu_lib" ]; then
+        if [ -f "$cpu_lib" ] && [[ "$cpu_lib" != *android_armv9* ]]; then
           cp "$cpu_lib" "$ANDROID_JNI_DIR/$ABI/"
           CPU_LIBS_COPIED=$((CPU_LIBS_COPIED + 1))
           echo -e "${GREEN}✓ Copied $(basename "$cpu_lib") for $ABI from $(basename "$search_dir")${NC}"

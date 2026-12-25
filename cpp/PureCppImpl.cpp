@@ -88,6 +88,16 @@ PureCppImpl::~PureCppImpl() {
   }
 }
 
+// null = the CPU
+static int default_chunk_size(ggml_backend_dev_t dev) {
+#if defined(__APPLE__)
+  constexpr bool iphone = true;
+#else
+  constexpr bool iphone = false;
+#endif
+  return rn_pick_chunk_size(rn_backend_name(dev), iphone);
+}
+
 jsi::Value PureCppImpl::loadLlamaModelInfo(jsi::Runtime &runtime, jsi::String modelPath,
                                             std::optional<jsi::String> mmprojPath) {
   std::string path = modelPath.utf8(runtime);
@@ -130,7 +140,7 @@ jsi::Value PureCppImpl::loadLlamaModelInfo(jsi::Runtime &runtime, jsi::String mo
         info["optimalGpuLayers"]   = plan.n_gpu_layers;
         info["availableMemoryMB"]  = available_bytes / mb;
         info["estimatedVramMB"]    = plan.need_bytes / mb;
-        info["suggestedChunkSize"] = is_cpu_only ? 64 : 128;
+        info["suggestedChunkSize"] = default_chunk_size(is_cpu_only ? nullptr : plan.dev);
         info["isCpuOnly"]          = is_cpu_only;
         info["totalMemoryBytes"]   = static_cast<double>(total_bytes);
         if (mmproj_bytes > 0) {
@@ -162,23 +172,29 @@ static bool progress_trampoline(float progress, void* user_data) {
     return true; // returning false would abort loading
 }
 
-// Whether a model that loaded on the GPU can be used there. Android only: a driver can fail on a
-// prompt-sized batch, or give garbage. Remembered as the most layers that worked for a model and batch size.
+// Whether a model that loaded on the GPU can be used there. Upstream's warm-up does not look at its own result.
 static bool gpu_decodes(const common_init_result_ptr & r, const common_params & params, int chunk_size) {
-#if defined(__ANDROID__)
     if (params.n_gpu_layers == 0 || params.embedding || llama_model_has_encoder(r->model())) {
         return true;
     }
-    const std::string note = "decodes " + rn_model_id(params.model.path) + " batch " + std::to_string(chunk_size);
+#if defined(__ANDROID__)
+    // A driver can fail on a prompt-sized batch, or give garbage, and has its own kernels for a few tokens.
+    // Remembered as the most layers that worked for a model and batch size.
+    const std::string note = "decodes " + rn_model_id(params.model.path) + " batch 3 and " + std::to_string(chunk_size);
     if (std::atoi(rn_notes().get(note).value_or("0").c_str()) >= params.n_gpu_layers) {
         return true;
     }
-    if (!rn_check_decode(r->context(), chunk_size)) {
+    if (!rn_check_decode(r->context(), chunk_size) || !rn_check_decode(r->context(), 3)) {
         return false;
     }
     rn_notes().set(note, std::to_string(params.n_gpu_layers));
-#endif
     return true;
+#else
+    // Metal can run out of memory on the first batch, and then every later one fails too, so one token shows it.
+    // Not remembered: the free memory is different at each load. Decoding a full chunk here would prepare the first
+    // answer, but costs more than it saves: 0.8 s for 0.3 s on an iPhone 12, 0.5 s for 0.3 s on an iPhone 15.
+    return rn_check_decode(r->context(), 1);
+#endif
 }
 
 // Loads the model with the planned GPU layers, then half of them, then on the CPU.
@@ -191,7 +207,7 @@ static common_init_result_ptr try_init_with_gpu_fallback(common_params & params,
     bool gpu_works = true;
     for (const int n_gpu_layers : rn_gpu_layer_attempts(plan.n_gpu_layers)) {
         if (n_gpu_layers > 0 && !gpu_works) {
-            continue; // fewer layers do not mend a driver
+            continue; // fewer layers do not mend an Android driver
         }
         // A failed attempt leaves its own values behind (sampling defaults, context size).
         params = requested;
@@ -213,7 +229,12 @@ static common_init_result_ptr try_init_with_gpu_fallback(common_params & params,
                     }
                     return r;
                 }
+#if defined(__ANDROID__)
                 guard.keep();
+#else
+                gpu_works = true; // most likely too little memory: try with fewer layers
+                error = "the GPU could not read a prompt";
+#endif
             }
             if (const std::string reason = errors.reason(); !reason.empty()) {
                 error = reason;
@@ -226,8 +247,36 @@ static common_init_result_ptr try_init_with_gpu_fallback(common_params & params,
     throw std::runtime_error("model initialization failed: " + error);
 }
 
+// Without thinking, Qwen3.5 writes an empty thinking mark in front of a reply, and drops it from the prompt
+// once the user asks again. Everything after it is then read a second time: the reply, and the results of tools.
+// The mark stays with this template: the one of the model, with the variable newer Qwen templates have for it.
+// Empty when the model has no such line. Qwen3 and MiniCPM5 have it too, but write no empty marks: nothing changes there.
+static std::string template_that_keeps_marks(const llama_model * model) {
+    const char * source = llama_model_chat_template(model, nullptr);
+    if (!source || llama_model_chat_template(model, "tool_use")) {
+        return "";
+    }
+    static const std::string line = "{%- if loop.index0 > ns.last_query_index %}";
+    std::string text = source;
+    const size_t at = text.find(line);
+    if (at == std::string::npos || text.find(line, at + 1) != std::string::npos) {
+        return "";
+    }
+    return text.replace(at, line.size(), "{%- if preserve_thinking or loop.index0 > ns.last_query_index %}");
+}
+
 // Initializes chat templates with automatic chatml fallback; never throws.
 static void init_chat_templates_safe(rn_llama_context* ctx, const rn_common_params& params) {
+    const auto keeps = params.default_template_kwargs.find("preserve_reasoning");
+    if (params.chat_template.empty() && keeps != params.default_template_kwargs.end() && keeps->second == "true") {
+        try {
+            const std::string text = template_that_keeps_marks(ctx->model);
+            if (!text.empty()) {
+                ctx->chat_templates = common_chat_templates_init(ctx->model, text);
+                return;
+            }
+        } catch (...) {}  // then the model's own
+    }
     try {
         ctx->chat_templates = common_chat_templates_init(ctx->model, params.chat_template);
         try {
@@ -263,7 +312,8 @@ struct InitLlamaParams {
   std::string image_marker;
   uint32_t    declared_capabilities = 0;
   // Cooperative ingestion loop
-  int  chunk_size  = 128;
+  // nullopt = caller omitted it: default_chunk_size() of what the model runs on.
+  std::optional<int> chunk_size;
   bool is_cpu_only = false;
   int  prompt_chunk_gap_ms = 5;
 };
@@ -363,6 +413,11 @@ static std::shared_ptr<rn_llama_context> do_init_llama(
     // too, but no upstream code reads them as kwargs; they only leaked into the Jinja
     // context. parallel_tool_calls now goes to common_chat_templates_inputs on each call.
     params.default_template_kwargs["enable_thinking"] = (p.reasoning_budget != 0) ? "true" : "false";
+    // Without thinking there is nothing to drop from earlier turns, so the prompt only grows, and only the new
+    // part is read. With thinking the template decides: old thoughts would fill the context of a phone.
+    if (p.reasoning_budget == 0) {
+        params.default_template_kwargs["preserve_reasoning"] = "true";
+    }
 
     // rn_params is now copied AFTER all kwargs are set → kwargs are preserved
     rn_common_params rn_params;
@@ -371,7 +426,6 @@ static std::shared_ptr<rn_llama_context> do_init_llama(
     rn_params.reasoning_format    = p.reasoning_format;
     rn_params.reasoning_budget    = p.reasoning_budget;
     rn_params.parallel_tool_calls = p.parallel_tool_calls.value_or(false);
-    rn_params.chunk_size          = p.chunk_size;
     rn_params.is_cpu_only         = p.is_cpu_only;
     rn_params.prompt_chunk_gap_ms = p.prompt_chunk_gap_ms;
 
@@ -393,7 +447,8 @@ static std::shared_ptr<rn_llama_context> do_init_llama(
     ProgressCallbackCtx model_progress_ctx{on_progress, "model"};
     params.load_progress_callback           = &progress_trampoline;
     params.load_progress_callback_user_data = &model_progress_ctx;
-    auto init_result = try_init_with_gpu_fallback(params, gpu_plan, p.chunk_size, guard_scope);
+    const int gpu_chunk_size = p.chunk_size.value_or(default_chunk_size(gpu_plan.dev));
+    auto init_result = try_init_with_gpu_fallback(params, gpu_plan, gpu_chunk_size, guard_scope);
 
     // params.sampling was updated by common_init_sampler_from_model inside
     // common_init_result's constructor — it now contains GGUF-embedded values.
@@ -402,12 +457,14 @@ static std::shared_ptr<rn_llama_context> do_init_llama(
     // rn_ctx->params.sampling reflects the model author's recommendations.
     rn_params.sampling     = params.sampling;
     rn_params.n_gpu_layers = params.n_gpu_layers;
+    rn_params.chunk_size   = p.chunk_size.value_or(default_chunk_size(params.devices.front()));
 
     // ── 3. Build rn_llama_context ──────────────────────────────────────────
     auto rn_ctx = std::make_shared<rn_llama_context>();
     if (params.n_gpu_layers > 0) {
         rn_ctx->gpu_use = gpu_plan.use;
     }
+    rn_ctx->backend      = rn_backend_name(params.devices.front());
     rn_ctx->model        = init_result->model();
     rn_ctx->ctx          = init_result->context();
     rn_ctx->init_result  = std::move(init_result);
@@ -628,10 +685,12 @@ jsi::Value PureCppImpl::initLlama(jsi::Runtime &runtime, jsi::Object options) {
   }
 
   // Cooperative ingestion loop settings
-  int  chunk_size  = 128;
+  std::optional<int> chunk_size;
   bool is_cpu_only = false;
   int  prompt_chunk_gap_ms = 5;
-  SystemUtils::setIfExists(runtime, options, "chunk_size",  chunk_size);
+  if (int v = 0; SystemUtils::setIfExists(runtime, options, "chunk_size", v)) {
+    chunk_size = std::clamp(v, 8, 512);
+  }
   SystemUtils::setIfExists(runtime, options, "is_cpu_only", is_cpu_only);
   SystemUtils::setIfExists(runtime, options, "prompt_chunk_gap_ms", prompt_chunk_gap_ms);
 
@@ -665,7 +724,7 @@ jsi::Value PureCppImpl::initLlama(jsi::Runtime &runtime, jsi::Object options) {
   p->mmproj_path           = mmproj_path;
   p->image_marker          = image_marker;
   p->declared_capabilities = declared_capabilities;
-  p->chunk_size            = std::clamp(chunk_size, 8, 512);
+  p->chunk_size            = chunk_size;
   p->is_cpu_only           = is_cpu_only;
   p->prompt_chunk_gap_ms   = std::max(0, prompt_chunk_gap_ms);
 

@@ -1,6 +1,6 @@
 # Configuring models: text, thinking, vision, audio, and devices
 
-This guide is for app developers who load GGUF models with `@novastera-oss/llamarn`. It covers what each option actually does in the native bridge (llama.cpp `b13665`), recipes for each model type, and per-device settings.
+This guide is for app developers who load GGUF models with `@novastera-oss/llamarn`. It covers what each option actually does in the native bridge (llama.cpp `b13710`), recipes for each model type, and per-device settings.
 
 Every default below comes from the bridge source (`cpp/PureCppImpl.cpp`, `cpp/rn-completion.cpp`, `cpp/LlamaCppModel.cpp`). Where the TypeScript types allow more than native reads, this guide says so.
 
@@ -41,7 +41,7 @@ What `loadLlamaModelInfo` returns that matters for configuration:
 | Field | Meaning |
 | --- | --- |
 | `optimalGpuLayers` | How many layers fit on the GPU right now: all of them, some, or 0. It measures what the model needs (weights, context cache for `n_ctx` 4096 and work buffers, plus the mmproj file when you pass `mmprojPath`) and compares that with the free memory, minus a margin of 768 MB or 12 % of RAM, whichever is larger. 0 when there is no usable GPU, when memory is short, while an Android phone prepares its GPU after an install or update, and always on the iOS Simulator and Android emulator. Ask before every load, do not store it. |
-| `suggestedChunkSize` | 64 when `optimalGpuLayers` is 0, else 128. Pass it as `chunk_size`. |
+| `suggestedChunkSize` | The `chunk_size` measured best for the processor the model will run on, see [section 5](#5-prompt-pacing-and-thermal-control). `initLlama` uses the same one when you leave `chunk_size` out. |
 | `isCpuOnly` | `optimalGpuLayers == 0`. Pass it as `is_cpu_only`. |
 | `n_context` | The model's training context. `n_ctx` above this needs RoPE scaling the model was built for. |
 | `kvBytesPerToken` | f16 K+V bytes for one token (absent for hybrid / MLA models). `n_ctx × kvBytesPerToken` is the KV cache size. `initLlama` does not clamp `n_ctx` for you. |
@@ -85,8 +85,8 @@ What `loadLlamaModelInfo` returns that matters for configuration:
 | Key | Default | What it does |
 | --- | --- | --- |
 | `use_jinja` | `false` | Render the model's Jinja chat template. **Required for tool calls and for the reasoning parser.** Turn it on for every modern chat model. |
-| `chat_template` | GGUF template | Override with Jinja template source (the full template text). If the template throws, the bridge falls back to plain-content rendering, then to the non-Jinja path. |
-| `reasoning_budget` | `0` | `0` (or omitted) renders the template with `enable_thinking = false`. `-1` turns thinking on with no limit. `> 0` turns it on and caps thinking tokens with the reasoning-budget sampler. Thinking can only be turned on at init. |
+| `chat_template` | GGUF template | Override with Jinja template source (the full template text). Yours is used as it is; without one, the template of Qwen3.5 is changed in one place, see `reasoning_budget`. If the template throws, the bridge falls back to plain-content rendering, then to the non-Jinja path. |
+| `reasoning_budget` | `0` | `0` (or omitted) renders the template with `enable_thinking = false`. `-1` turns thinking on with no limit. `> 0` turns it on and caps thinking tokens with the reasoning-budget sampler. Thinking can only be turned on at init. With `0`, the template of Qwen3.5 keeps the empty thinking mark on earlier replies, so that a new question reads only itself. |
 | `reasoning_format` | `'auto'` | `'auto'` (same as `'deepseek'`): thinking goes to `message.reasoning_content` and `content` holds only the answer. `'deepseek-legacy'`: the same split in the final message. It differs only in how llama-server streams, so use `'auto'`. `'none'`: no split, so the raw `…</think>` ends up in `content`. Any other string makes `initLlama` throw. |
 | `parallel_tool_calls` | template | Allow more than one tool call per reply. Omitted = what the chat template supports (llama-server's default). `false` limits the grammar to one call. |
 
@@ -202,7 +202,9 @@ const r = await ctx.completion({
   | Pixel 9, CPU | not measured | 7.5 s |
 
 - **Make pictures small before you send them.** Qwen3.5 makes one token of every 32 x 32 pixels: 300 for 640 x 480, 1,200 for 1280 x 960. The wait grows at least as fast. Send a large picture only when small print has to be read.
-- A turn with media clears the KV cache (`kv_cleared_reason: 'media'`), and the context window does not shift on that turn. Budget `n_ctx` for the image tokens plus the reply.
+- **Save phone photos again as JPEG before you send them.** HEIC and WebP cannot be read. A camera often stores a photo sideways with a note on how to turn it (EXIF). That note is ignored, so the model would see the photo sideways. Resizing it with an image library, such as `expo-image-manipulator`, solves both.
+- **A picture is read once.** As long as a picture stays at the same place in `messages`, the next calls continue after it: a tool round, or a second question about it. The file's content counts, not its name. A picture you replace by text once its turn is over costs only the messages from there on.
+- The context window does not shift on a turn with media. Budget `n_ctx` for the image tokens plus the reply.
 - `mmproj` must come from the same model release as the text weights. A mismatched projector fails to load, and `isMultimodalEnabled()` returns `false`.
 - Vision with thinking (e.g. Qwen3.5 VL thinking): combine this recipe with 3.2.
 
@@ -232,7 +234,8 @@ const { text, segments, stopped } = await speech.transcribeAudio(
 ```
 
 - **Files:** WAV, MP3 or FLAC. Phones record M4A by default, so record WAV, 16 kHz, one channel.
-- **`language`:** set it when you know it. `fr-FR` works too. A language the model does not have is an error.
+- **`language`:** may be left out. On our recordings in French, Spanish, German and Japanese the text was the same with it, without it, and with the wrong one. The result does not say which language it was. `fr-FR` works too.
+- **Languages of Cohere Transcribe 2.0:** Arabic, Chinese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish, Portuguese, Spanish and Vietnamese. Check the user's choice against this list: some other codes give no error.
 - **Long recordings** are read in parts. Each part is reported with its place in the recording, and `stopCompletion()` ends after the current word: you get what is done so far, with `stopped: true`.
 - **Heat:** the audio part of the model always uses all its threads. When the phone gets hot, call `setNThreads` with a lower number: the library then rests between the parts.
 - **Battery:** keep the default number of threads. On a Pixel 8 Pro 71 s of speech take about 75 J, a thousandth of a full battery. Two threads keep the phone cooler, but take twice as long and a quarter more energy.
@@ -273,16 +276,16 @@ These are starting points. Measure on your target devices.
 
 | Device class | Settings |
 | --- | --- |
-| **iOS (Metal), A14 and newer / M-series** | `n_gpu_layers: info.optimalGpuLayers`, `chunk_size: 128`. Up to 4B Q4 at `n_ctx` 8192 is comfortable on 8 GB devices. |
-| **iPhone 8 to 11, SE 2 (A11 to A13)** | Runs on the CPU: llama.cpp's fast Metal kernels need an A14. `optimalGpuLayers` is 0. Use `is_cpu_only: true`, `chunk_size: 64` and models up to 1B Q4. Not measured on a device: the oldest one measured is the iPhone 12. |
+| **iOS (Metal), A14 and newer / M-series** | `n_gpu_layers: info.optimalGpuLayers`. Up to 4B Q4 at `n_ctx` 8192 is comfortable on 8 GB devices. |
+| **iPhone 8 to 11, SE 2 (A11 to A13)** | Runs on the CPU: llama.cpp's fast Metal kernels need an A14. `optimalGpuLayers` is 0. Use `is_cpu_only: true` and models up to 1B Q4. Not measured on a device: the oldest one measured is the iPhone 12. |
 | **iOS Simulator** | Always CPU (`optimalGpuLayers` is 0). Use a small model and `n_ctx` ≤ 2048. |
-| **Android Snapdragon 8 Gen 3, 8 Elite and newer (NPU)** | `n_gpu_layers: info.optimalGpuLayers`, `chunk_size: 128`, leave `use_mmap` unset. The NPU counts as the GPU in every option and result. Take Q4_0 models. Release the model when the app goes to the background: a loaded one keeps the NPU awake. |
+| **Android Snapdragon 8 Gen 3, 8 Elite and newer (NPU)** | `n_gpu_layers: info.optimalGpuLayers`, leave `use_mmap` unset. The NPU counts as the GPU in every option and result. Take Q4_0 models. Release the model when the app goes to the background: a loaded one keeps the NPU awake. |
 | **The same from Adreno 830, when the NPU does not open (OpenCL)** | Same settings. On the first start after an install or update the GPU is prepared in the background for 21 to 26 s. `optimalGpuLayers` is 0 until then, so call `loadLlamaModelInfo` before every load. |
-| **Android Mali, PowerVR, Xclipse, Adreno 8xx below 830, 740 and older** | Runs on the fast CPU cores, the best choice measured or published for them; the table is at the top of [GPU.md](../GPU.md). Use `is_cpu_only: true`, `chunk_size: 64` and small models (≤ 2B Q4). |
+| **Android Mali, PowerVR, Xclipse, Adreno 8xx below 830, 740 and older** | Runs on the fast CPU cores, the best choice measured or published for them; the table is at the top of [GPU.md](../GPU.md). Use `is_cpu_only: true` and small models (≤ 2B Q4). |
 | **Low RAM (< 6 GB)** | Keep `n_ctx` ≤ 4096, prefer 0.5–2B models, `n_ubatch: 256`. `optimalGpuLayers` is often 0 here. When memory is that short, the bridge also skips llama.cpp's second, CPU-optimized copy of the weights. They are then only memory-mapped, so the system can drop and reload them instead of closing the app. Replies are somewhat slower. |
 | **Android emulator** | CPU, baseline `armv8.0` / x86_64 library. Use for functional tests only. |
 
-**CPU variants (Android arm64):** the loader scores `armv9.2_2`, `armv9.2_1`, `armv9.0_1`, `armv8.6_1`, `armv8.2_2`, `armv8.2_1`, and `armv8.0_1`, and keeps the best one the CPU supports. Arm v9 phones (e.g. Snapdragon 8 Elite) now get the v9 builds. Older phones score them 0 and stay on v8.
+**CPU variants (Android arm64):** the loader scores `armv8.6_1`, `armv8.2_2`, `armv8.2_1` and `armv8.0_1`, and keeps the best one the CPU supports. Arm v9 phones use `armv8.6_1` too: llama.cpp's v9 libraries were slower on the three phones that picked them, 2.2 to 3 times slower for pictures, so they are not shipped.
 
 ### Snapdragon NPU
 
@@ -292,11 +295,11 @@ Nothing to set up, `useLegacyPackaging` included. Which phones use it and how it
 
 ## 5. Prompt pacing and thermal control
 
-The prompt is encoded in chunks of `chunk_size` tokens. This pacing was added after app crashes on real Android devices (GPU fence timeouts), and it stays as it is until it can be re-validated on hardware. Here is exactly what it does:
+The prompt is encoded in chunks of `chunk_size` tokens. This pacing was added after app crashes on real Android devices (GPU fence timeouts). The sizes were measured on phones with b13710 and a prompt of 1,200 tokens; the numbers are at `rn_pick_chunk_size` in `cpp/rn-device.cpp`. Here is exactly what it does:
 
 | Key | Default | Behavior |
 | --- | --- | --- |
-| `chunk_size` | `128` | Tokens per `llama_process` call while encoding the prompt. Clamped to 8–512 and to `n_batch`. Smaller chunks mean shorter GPU submissions, and that is the setting that matters for fence timeouts. Results do not depend on it. |
+| `chunk_size` | By processor: 256 on an iPhone CPU, 64 on an Android CPU, 128 on Metal and OpenCL, 512 on the Snapdragon NPU | Tokens per `llama_process` call while encoding the prompt. Clamped to 8–512 and to `n_batch`. Smaller chunks mean shorter GPU submissions, and that is the setting that matters for fence timeouts. A different size can change the wording of an answer on a GPU or NPU, not its quality. |
 | `is_cpu_only` | `false` | Your declaration, not a detection. When `true`, a fixed **2 ms sleep follows every chunk** and the GPU rule below is skipped. It does not change `n_gpu_layers`. |
 | `prompt_chunk_gap_ms` | `5` | GPU path only. A minimum time per chunk, measured from the chunk's start, plus 1 ms for every 2048 prompt tokens. The loop sleeps only for the part of the minimum the chunk did not already use. A chunk that takes longer gets no sleep. |
 
@@ -316,7 +319,7 @@ Idle CPU threads sleep almost at once instead of spinning, so a model that runs 
 | Key | Default | Notes |
 | --- | --- | --- |
 | `messages` | none | OpenAI format. Content can be a string or parts (`text`, `image_url`, `audio_url`). `prompt` is the raw-text alternative (no template). |
-| `temperature`, `top_p`, `top_k`, `min_p`, `repeat_penalty`, `repeat_last_n`, `presence_penalty`, `frequency_penalty` | the model's | Omitted = the GGUF's `samplingDefaults` if present, else llama.cpp's (`0.8 / 0.95 / 40 / 0.05`, repeat 1.0 over 64, presence 0, frequency 0). Sampling is not part of the cache key. |
+| `temperature`, `top_p`, `top_k`, `min_p`, `repeat_penalty`, `repeat_last_n`, `presence_penalty`, `frequency_penalty` | the model's | Omitted = the GGUF's `samplingDefaults` if present, else llama.cpp's (`0.8 / 0.95 / 40 / 0.05`, repeat 1.0 over 64, presence 0, frequency 0). A small model remembers a chat and fills in tool calls better with calm values: for Qwen3.5 0.8B and 2B without thinking we measured `0.2 / 0.8 / 20 / 0`, `repeat_penalty: 1.05` over 64, `presence_penalty: 0`. A strong penalty makes it avoid names and numbers that were already said. For translations and reading text, leave penalties off. Sampling is not part of the cache key. |
 | `n_predict` / `max_tokens` | `-1` | `-1` = until EOS or a stop string. Capped to the free context. |
 | `stop` | template stops | Added to the template's own stop strings. |
 | `seed` | init seed | |
@@ -335,7 +338,14 @@ KV reuse is by tokens, as llama-server's `cache_prompt`: the cache keeps the lon
 
 This matters most with thinking off, the default: Qwen3.5's template then rewrites the end of the previous turn, so no follow-up question continues the old prompt exactly. On a Pixel 8 Pro the second question of a chat with a 1,840-token prompt starts after 2.2 s; reading everything takes 15 s. What an app has to do for it: [Getting the most from the KV cache](../README.md#getting-the-most-from-the-kv-cache).
 
-The result's `kv_cleared_reason` says why a call re-encoded from the start: `none`, `reset`, `media`, `prompt_id`, `render_identity` (Jinja, reasoning format, template, tools, `tool_choice`, `parallel_tool_calls`, grammar, or `enable_thinking` changed), `no_prefix`, or `seq_rm`.
+**A failed call does not reject.** `completion` and `completionSync` give a result with `success: false`, and `error` says why, for example `Prompt too long`. `errorType` is 0 for an invalid parameter and 3 for a problem while the model was running. A call that `stopCompletion()` ends while the prompt is still being read counts as failed too, with `Generation aborted`. So check `success` before you use the text:
+
+```ts
+const r = await ctx.completion({ messages });
+if (!r.success) throw new Error(r.error);
+```
+
+The result's `kv_cleared_reason` says why a call re-encoded from the start: `none`, `reset`, `media`, `prompt_id`, `no_prefix`, or `seq_rm`.
 
 ---
 
@@ -373,5 +383,6 @@ const r = await ctx.completion({ messages }, (chunk) => {
 | Tool calls come back as text | `use_jinja` is off, or the template has no tool support. Check `finish_reason`: `tool_call_parse_error` carries the parser message. |
 | `Invalid tool_choice: …` | The named function is not in `tools`, or the name is empty. |
 | `initLlama` throws on `reasoning_format` | The value must be `'none'`, `'auto'`, `'deepseek'`, or `'deepseek-legacy'`. |
-| Android: GPU or NPU never used | Only Snapdragon 8 Gen 3 and newer use them, see the table in [GPU.md](../GPU.md). If it stays on the CPU, `adb logcat -s RNLlamaCpp` says why the library was not loaded. |
+| Android: GPU or NPU never used | Only Snapdragon 8 Gen 3 and newer use them, see the table in [GPU.md](../GPU.md). The loaded model's `backend` says what it runs on. If it stays on the CPU, `adb logcat -s RNLlamaCpp` says why the library was not loaded. |
+| The answer is empty | Look at `success` and `error` in the result: a failed call does not reject. |
 | Long prompts crash or freeze the display on Android GPU | Lower `chunk_size` (64 or 32). Keep `prompt_chunk_gap_ms` at 5 or higher. |

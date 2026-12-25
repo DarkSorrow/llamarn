@@ -38,10 +38,11 @@ struct rn_common_params : common_params {
     bool parallel_tool_calls = false;
 
     // Cooperative prompt-ingestion loop settings (set at initLlama time).
-    // Added after app crashes (GPU fence timeouts) on real Android devices; keep as is until
-    // it can be re-validated on hardware. See docs/CONFIGURATION.md "Prompt pacing".
+    // Added after app crashes (GPU fence timeouts) on real Android devices. See
+    // docs/CONFIGURATION.md "Prompt pacing".
     // chunk_size: tokens per llama_process call during prompt encoding, clamped to [8, 512]
-    //   and to n_batch. Smaller chunks mean shorter GPU submissions.
+    //   and to n_batch. Smaller chunks mean shorter GPU submissions. initLlama sets it, by
+    //   default to rn_pick_chunk_size().
     // is_cpu_only: caller-declared. When true, a fixed 2 ms sleep follows every chunk and the
     //   GPU gap below is not used. It does not change n_gpu_layers.
     // prompt_chunk_gap_ms: GPU path only. A floor measured from the start of each chunk, plus
@@ -88,21 +89,22 @@ struct rn_llama_context {
     // and calls rn_set_threads before the next llama_decode. -1 = no change pending.
     std::atomic<int> requested_n_threads{-1};
 
+    // What the model runs on after any fallback, see rn_backend_name().
+    std::string backend = "cpu";
+
     // The core kept free for the thread that decodes, see rn_pin_threads(). -1 = any.
     int calling_core = -1;
 
     // KV cache prefix reuse state.
     // The tokens in seq 0, in position order: the prompt and every decoded token. The next chat
     // call keeps the longest common prefix with its own prompt tokens and encodes the rest, as
-    // llama-server's cache_prompt does. Empty when the cache holds nothing this list can describe
-    // (cleared, media embeddings, an embedding call): the next call then encodes from 0.
+    // llama-server's cache_prompt does. Pictures and sound are in it too, see rn_append_media().
+    // Empty when the cache holds nothing this list can describe (cleared, an embedding call, a
+    // transcription): the next call then encodes from 0.
     std::vector<llama_token> kv_tokens;
-    // Render settings of the call that filled kv_tokens. A change clears the cache (reported as
-    // render_identity), even where the tokens would still match.
-    std::string              kv_render_identity;
 
-    // Snapshots of the memory that cannot be rolled back (recurrent state, sliding window), each taken where
-    // a user message starts: the oldest, which ends the instructions, and the newest. When a prompt changes
+    // Snapshots of the memory that cannot be rolled back (recurrent state, sliding window), oldest first: the
+    // end of the instructions, the start of the question, and the end of the last message. When a prompt changes
     // after one, reading continues there instead of at 0, as with llama-server's context checkpoints.
     // They belong to the tokens in kv_tokens, so both go together.
     std::vector<common_prompt_checkpoint> kv_checkpoints;
@@ -113,7 +115,7 @@ struct rn_llama_context {
     }
 
     // prompt_id of the last chat call. A change from a previous non-empty value clears KV.
-    // An empty prompt_id does not. Tools are compared in kv_render_identity, not here.
+    // An empty prompt_id does not.
     std::string last_prompt_id;
 
     // Result of common_context_can_seq_rm, taken once when the context is created.
@@ -132,9 +134,12 @@ struct rn_llama_context {
 
 void rn_init_batches(rn_llama_context* rn_ctx);
 
-// Reads a prompt of text, image and audio chunks into the empty cache, and returns 0 when the next token can
-// be sampled. new_n_past gets its length.
-int32_t rn_eval_chunks(rn_llama_context* rn_ctx, const std::vector<const mtmd_input_chunk*>& chunks, llama_pos* new_n_past);
+// Reads a prompt of text, image and audio chunks, and returns 0 when the next token can be sampled.
+// new_n_past is where the cache ends: at the start, which is 0 or the start of a chunk or a place in a text
+// (what comes before is left out), and after the call. checkpoint_pos: see CompletionOptions::kv_checkpoint_pos.
+// n_read, when given, gets the number of tokens read.
+int32_t rn_eval_chunks(rn_llama_context* rn_ctx, const std::vector<const mtmd_input_chunk*>& chunks, llama_pos* new_n_past,
+                       const std::vector<int32_t>& checkpoint_pos = {}, int32_t* n_read = nullptr);
 
 // Builds the chat session, falling back to force_pure_content and then to the non-jinja
 // template path when the model's jinja template throws. On return, `inputs` holds the

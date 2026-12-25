@@ -39,7 +39,6 @@ module.exports = async function runCases({ initLlama, chat, speech, vision, gpuL
     n_ctx: 2048,
     n_batch: 512,
     n_gpu_layers,
-    chunk_size: n_gpu_layers > 0 ? 128 : 64,
     is_cpu_only: n_gpu_layers === 0,
     use_jinja: true,
   });
@@ -57,7 +56,7 @@ module.exports = async function runCases({ initLlama, chat, speech, vision, gpuL
     const load = await measured(() => loadChat(layers));
     const model = load.result;
     const messages = [{ role: 'system', content: SYSTEM }];
-    const row = { case: name, load_s: round(load.seconds), turns: [] };
+    const row = { case: name, backend: model.backend, load_s: round(load.seconds), turns: [] };
     const talk = await measured(async () => {
       for (const question of QUESTIONS) {
         messages.push({ role: 'user', content: question });
@@ -93,7 +92,7 @@ module.exports = async function runCases({ initLlama, chat, speech, vision, gpuL
   const speechCase = async (name, layers) => {
     const load = await measured(() => loadSpeech(layers));
     const model = load.result;
-    const row = { case: name, load_s: round(load.seconds), texts: {} };
+    const row = { case: name, backend: model.backend, load_s: round(load.seconds), texts: {} };
     const total = speech.clips.reduce((sum, clip) => sum + clip.seconds, 0);
     for (const key of ['first_round', 'times_real_time']) {
       const all = await measured(async () => {
@@ -124,6 +123,7 @@ module.exports = async function runCases({ initLlama, chat, speech, vision, gpuL
       () => { first = first || Date.now() - start; });
     const row = {
       case: name,
+      backend: model.backend,
       first_word_s: round(first / 1000, 2),
       free_mb: Math.round(await freeMB()),
       text: (reply.choices[0].message.content || '').trim(),
@@ -143,13 +143,12 @@ module.exports = async function runCases({ initLlama, chat, speech, vision, gpuL
       n_ctx: 2048,
       n_batch: 512,
       n_gpu_layers: layers,
-      chunk_size: layers > 0 ? 128 : 64,
       is_cpu_only: layers === 0,
       use_jinja: true,
       capabilities: ['vision-chat'],
     }));
     const model = load.result;
-    const row = { case: name, load_s: round(load.seconds), turns: [] };
+    const row = { case: name, backend: model.backend, load_s: round(load.seconds), turns: [] };
     const talk = await measured(async () => {
       for (const question of ['Which newspaper is this? Answer with its name only.', 'What is the main headline?']) {
         const content = [{ type: 'image_url', image_url: { url: `file://${vision.path}` } }, { type: 'text', text: question }];

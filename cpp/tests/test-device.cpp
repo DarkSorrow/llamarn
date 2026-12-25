@@ -290,10 +290,13 @@ RN_TEST(device_npu_opens_again) {
 RN_TEST(device_opencl_switches) {
     // The 830 allows 192 work items in a kernel that llama.cpp starts with 256, which ends the app.
     using switches = std::vector<std::pair<std::string, std::string>>;
-    RN_CHECK((rn_opencl_switches("Adreno (TM) 830") == switches{ { "GGML_OPENCL_Q6K_GEMV_TILED", "0" } }));
-    // Faster with the kernel, and it runs there.
-    RN_CHECK(rn_opencl_switches("Adreno (TM) 840").empty());
-    RN_CHECK(rn_opencl_switches("Adreno (TM) 850").empty());
+    // All of them get wrong numbers from the Q4_K kernel for 2 to 4 tokens.
+    RN_CHECK((rn_opencl_switches("Adreno (TM) 830") ==
+              switches{ { "GGML_OPENCL_COOPK_DP4A", "0" }, { "GGML_OPENCL_Q6K_GEMV_TILED", "0" } }));
+    // Faster with the tiled kernel, and it runs there.
+    RN_CHECK((rn_opencl_switches("Adreno (TM) 840") == switches{ { "GGML_OPENCL_COOPK_DP4A", "0" } }));
+    RN_CHECK((rn_opencl_switches("Adreno (TM) 850") == switches{ { "GGML_OPENCL_COOPK_DP4A", "0" } }));
+    RN_CHECK(rn_opencl_switches("Adreno (TM) 750").empty());
     RN_CHECK(rn_opencl_switches("Mali-G715").empty());
 }
 
@@ -538,6 +541,33 @@ RN_TEST(device_check_decode) {
     RN_CHECK(rn_check_decode(m->rn->ctx, 128));
     RN_CHECK_EQ(llama_memory_seq_pos_max(llama_get_memory(m->rn->ctx), 0), -1); // nothing left behind
     RN_CHECK(rn_check_decode(m->rn->ctx, 4096)); // never more than the context takes
+    RN_CHECK(rn_check_decode(m->rn->ctx, 3));
+    RN_CHECK(rn_check_decode(m->rn->ctx, 1));
+}
+
+RN_TEST(device_check_decode_reports_failure) {
+    auto m = rn_test_load_model(512, 128, 128);
+    if (!m) {
+        RN_SKIP("RN_TEST_MODEL not set");
+    }
+    llama_set_abort_callback(m->rn->ctx, [](void *) { return true; }, nullptr);
+    RN_CHECK(!rn_check_decode(m->rn->ctx, 128));
+    RN_CHECK(!rn_check_decode(m->rn->ctx, 1));
+    llama_set_abort_callback(m->rn->ctx, nullptr, nullptr);
+    RN_CHECK(rn_check_decode(m->rn->ctx, 128));
+}
+
+RN_TEST(device_backend_name) {
+    RN_CHECK_EQ(rn_backend_name(nullptr), std::string("cpu"));
+    RN_CHECK_EQ(rn_backend_name(ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU)), std::string("cpu"));
+}
+
+RN_TEST(device_chunk_size) {
+    RN_CHECK_EQ(rn_pick_chunk_size("cpu", true), 256);
+    RN_CHECK_EQ(rn_pick_chunk_size("cpu", false), 64);
+    RN_CHECK_EQ(rn_pick_chunk_size("metal", true), 128);
+    RN_CHECK_EQ(rn_pick_chunk_size("opencl", false), 128); // larger ones ended apps on some drivers
+    RN_CHECK_EQ(rn_pick_chunk_size("hexagon", false), 512);
 }
 
 RN_TEST(device_plan_measures_the_model) {

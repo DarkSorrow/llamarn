@@ -3,10 +3,12 @@ import { Image, Platform, ScrollView, StyleSheet, Text } from 'react-native';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import { initLlama, loadLlamaModelInfo } from '@novastera-oss/llamarn';
 
-// Runs the measurements of perf/cases.js by itself, for phones that are only available for a moment.
+// Runs the measurements of perf/cases.js, of perf/dialogs.js or of perf/tuning.js by itself, for phones that are only available for a moment.
 // Every line stays on the screen, and perf/run.py reads the PERF lines from the phone's log.
 
 const runCases = require('../../perf/cases.js');
+const runDialogs = require('../../perf/dialogs.js');
+const runTuning = require('../../perf/tuning.js');
 const REFS: Record<string, { language: string; seconds: number }> = require('../../perf/audio/refs.json');
 const CLIPS: Record<string, number> = {
   'en-0': require('../../perf/audio/en-0.flac'),
@@ -20,11 +22,27 @@ const CLIPS: Record<string, number> = {
 
 const PICTURE: number = require('../../cpp/llama.cpp/tools/mtmd/test-1.jpeg');
 
+const PHOTOS: Record<string, number> = {
+  sign_fr_640: require('../../perf/pictures/sign_fr_640.jpeg'),
+  sign_fr_1024: require('../../perf/pictures/sign_fr_1024.jpeg'),
+  menu_ja_640: require('../../perf/pictures/menu_ja_640.jpeg'),
+};
+
 const HUGGING_FACE = 'https://huggingface.co/ggml-org/cohere-transcribe-2.0-nano-GGUF/resolve/main';
 const IMAGE_PART = 'https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF/resolve/main/mmproj-Qwen3.5-0.8B-Q8_0.gguf';
+const LARGER = 'https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_0.gguf';
 const SPEECH = 'cohere-transcribe-2.0-nano-Q8_0.gguf';
-// The small model first: hosted phones take apps up to 1 GB.
-const MODELS = ['Qwen3.5-0.8B-Q4_K_M.gguf', 'Qwen3.5-2B-Q4_K_M.gguf'];
+// perf/build_app.py packs one of the first two. The 2B one is what a normal iPhone build carries.
+const MODELS = ['Qwen3.5-0.8B-Q4_0.gguf', 'Qwen3.5-0.8B-Q4_K_M.gguf', 'Qwen3.5-2B-Q4_K_M.gguf'];
+
+/** Says which code this app was built from. Written by perf/build_app.py, missing in any other build. */
+function appId(): string {
+  try {
+    return (require('./app-id.json') as { id: string }).id.replace('llamarn-app-', '');
+  } catch {
+    return 'unknown';
+  }
+}
 
 async function findModel(): Promise<string> {
   if (Platform.OS === 'ios') {
@@ -34,9 +52,13 @@ async function findModel(): Promise<string> {
     }
     throw new Error('no model in the app');
   }
-  const path = `${RNFS.CachesDirectoryPath}/${MODELS[0]}`;
-  if (!(await RNFS.exists(path))) await RNFS.copyFileAssets(MODELS[0]!, path);
-  return path;
+  for (const name of MODELS) {
+    if (!(await RNFS.existsAssets(name))) continue;
+    const path = `${RNFS.CachesDirectoryPath}/${name}`;
+    if (!(await RNFS.exists(path))) await RNFS.copyFileAssets(name, path);
+    return path;
+  }
+  throw new Error('no model in the app');
 }
 
 async function download(url: string, path: string) {
@@ -81,13 +103,31 @@ async function cpuMs(): Promise<number | null> {
 
 const seconds = (since: number) => ((Date.now() - since) / 1000).toFixed(1);
 
-async function runCheck(log: (line: string) => void) {
+/** Watches the screen's frames. The returned function stops it and gives the longest time between two in ms. */
+function gapMs(): () => number {
+  let [longest, last, running] = [0, Date.now(), true];
+  const frame = () => {
+    const now = Date.now();
+    longest = Math.max(longest, now - last);
+    last = now;
+    if (running) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  return () => {
+    running = false;
+    return Math.max(longest, Date.now() - last);
+  };
+}
+
+export type Check = 'cases' | 'dialogs' | 'talk' | 'tuning';
+
+async function runCheck(log: (line: string) => void, check: Check) {
   const report = (row: object) => {
     const line = `PERF ${JSON.stringify(row)}`;
     console.log(line);
     if (Platform.OS === 'ios') log(line); // a release build's console is not in an iPhone's log
   };
-  log(phoneName());
+  log(`${phoneName()}, app ${appId()}`);
   const path = await findModel();
 
   // A file that does not exist: only what happens once per app start is left to wait for.
@@ -108,7 +148,39 @@ async function runCheck(log: (line: string) => void) {
   const ram = Math.round(info.totalMemoryBytes / 1048576);
   log(`${info.description}, info ${seconds(start)} s`);
   log(`GPU ${info.gpuSupported ? 'yes' : 'no'}, layers ${info.optimalGpuLayers} of ${info.n_layers + 1}, free ${Math.round(info.availableMemoryMB)} MB of ${ram}`);
-  report({ device: phoneName(), ram_mb: ram, chat_model: info.description });
+  report({ device: phoneName(), app: appId(), ram_mb: ram, chat_model: info.description });
+
+  const gpuLayers = async () => {
+    // On its first start an Android phone compiles its GPU kernels, and the library says 0 layers until then.
+    for (start = Date.now(); info.gpuSupported && info.optimalGpuLayers === 0 && Date.now() - start < 60000;) {
+      await new Promise<void>((next) => setTimeout(next, 500));
+      info = await loadLlamaModelInfo(path);
+    }
+    if (info.optimalGpuLayers > 0) log(`GPU ready ${seconds(begin)} s after the start, layers ${info.optimalGpuLayers}`);
+    return info.optimalGpuLayers;
+  };
+  if (check === 'tuning') {
+    const found: object[] = await runTuning({ initLlama, chat: path, gpuLayers, cpuMs, gapMs, log });
+    found.forEach(report);
+    report({ done: true });
+    return;
+  }
+
+  const freeMB = async () => (await loadLlamaModelInfo(path)).availableMemoryMB;
+  if (check === 'talk') {
+    const found: object[] = await runDialogs({ initLlama, chat: path, gpuLayers, cpuMs, freeMB, log, talk: true });
+    // A hosted phone is only there for 10 minutes: a slow one keeps to the small model.
+    if (Date.now() - begin < 200000) {
+      start = Date.now();
+      const larger = await findDownload(LARGER);
+      log(`larger model ready ${seconds(start)} s`);
+      const layers = async () => (await loadLlamaModelInfo(larger)).optimalGpuLayers;
+      found.push(...await runDialogs({ initLlama, chat: larger, gpuLayers: layers, cpuMs, freeMB, log, talk: 'after', prefix: '2B-' }));
+    }
+    found.forEach(report);
+    report({ done: true });
+    return;
+  }
 
   start = Date.now();
   const speech = { model: await findDownload(`${HUGGING_FACE}/${SPEECH}`), mmproj: await findDownload(`${HUGGING_FACE}/mmproj-${SPEECH}`) };
@@ -118,25 +190,27 @@ async function runCheck(log: (line: string) => void) {
     ? { mmproj: await findDownload(IMAGE_PART), path: await findAsset(PICTURE, 'newspaper.jpeg') } : null;
   log(`image part, speech model and recordings ready ${seconds(start)} s`);
 
-  const rows: object[] = await runCases({
+  const photos: Record<string, string> = {};
+  if (check === 'dialogs') {
+    for (const [name, asset] of Object.entries(PHOTOS)) photos[name] = await findAsset(asset, `${name}.jpeg`);
+  }
+
+  const rows: object[] = await (check === 'dialogs' ? runDialogs : runCases)({
     initLlama,
     chat: path,
     speech: { ...speech, clips },
     vision,
-    gpuLayers: async () => {
-      // On its first start an Android phone compiles its GPU kernels, and the library says 0 layers until then.
-      for (start = Date.now(); info.gpuSupported && info.optimalGpuLayers === 0 && Date.now() - start < 60000;) {
-        await new Promise<void>((next) => setTimeout(next, 500));
-        info = await loadLlamaModelInfo(path);
-      }
-      if (info.optimalGpuLayers > 0) log(`GPU ready ${seconds(begin)} s after the start, layers ${info.optimalGpuLayers}`);
-      return info.optimalGpuLayers;
-    },
+    photos,
+    gpuLayers,
     cpuMs,
-    freeMB: async () => (await loadLlamaModelInfo(path)).availableMemoryMB,
+    freeMB,
     log,
   });
   rows.forEach(report);
+  if (check === 'dialogs') {
+    report({ done: true });
+    return;
+  }
 
   // Everything is known now.
   start = Date.now();
@@ -149,7 +223,7 @@ async function runCheck(log: (line: string) => void) {
   report({ done: true });
 }
 
-export default function PhoneCheckScreen() {
+export default function PhoneCheckScreen({ check = 'cases' }: { check?: Check }) {
   const [status, setStatus] = useState('Checking this phone, a few minutes…');
   const [lines, setLines] = useState<string[]>([]);
   const started = useRef(false);
@@ -159,7 +233,7 @@ export default function PhoneCheckScreen() {
     started.current = true;
     const start = Date.now();
     const log = (line: string) => setLines((all) => [...all, line]);
-    runCheck(log).then(
+    runCheck(log, check).then(
       () => setStatus(`DONE in ${seconds(start)} s`),
       (error) => {
         const message = error instanceof Error ? error.message : String(error);
@@ -167,7 +241,7 @@ export default function PhoneCheckScreen() {
         setStatus(`FAILED: ${message}`);
       },
     );
-  }, []);
+  }, [check]);
 
   return (
     <ScrollView contentContainerStyle={styles.page}>

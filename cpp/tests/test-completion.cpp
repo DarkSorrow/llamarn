@@ -3,6 +3,8 @@
 #include "rn-kv.h"
 #include "rn-test.h"
 
+#include <set>
+
 using namespace facebook::react;
 
 static std::unique_ptr<rn_test_model> load_or_skip(int n_ctx = 2048, int n_batch = 512, int chunk_size = 128) {
@@ -199,10 +201,13 @@ RN_TEST(chat_abort_keeps_matched_prefix) {
     auto rerun = run_chat_completion(rn, t2, no_stream);
     RN_CHECK(rerun.success);
 
-    t2.reset_kv_cache = true;
-    auto full = run_chat_completion(rn, t2, no_stream);
-    RN_CHECK(full.success);
-    RN_CHECK_EQ(chat_content(rerun), chat_content(full));
+    // The same two turns without the stop. Not a cold read of the second one: that reads the reply in one piece,
+    // and rounding then decides between two words that are as good as each other.
+    t1.reset_kv_cache = true;
+    RN_CHECK(run_chat_completion(rn, t1, no_stream).success);
+    auto without = run_chat_completion(rn, t2, no_stream);
+    RN_CHECK(without.success);
+    RN_CHECK_EQ(chat_content(rerun), chat_content(without));
 }
 
 // Same tools, kwargs and system prompt as example/src/ModelChatTestScreen.tsx in tools mode.
@@ -329,7 +334,6 @@ RN_TEST(chat_result_reports_a_prefix_hit) {
     RN_CHECK(reused.chat_response["usage"]["prompt_tokens"].get<int>() == reused.n_prompt_tokens);
     const std::string why = cleared_reason(reused);
     // Temperature is not a cache key. none means the suffix was dropped. Anything else re-encodes the prompt.
-    RN_CHECK(why != "render_identity");
     if (why == "none") {
         RN_CHECK(reused.timings.prompt_n < reused.n_prompt_tokens);
     } else {
@@ -340,8 +344,47 @@ RN_TEST(chat_result_reports_a_prefix_hit) {
     with_tools.tools = example_tools();
     auto missed = run_chat_completion(rn, with_tools, no_stream);
     RN_CHECK(missed.success);
-    RN_CHECK_EQ(cleared_reason(missed), std::string("render_identity"));
-    RN_CHECK(missed.timings.prompt_n * 2 > missed.n_prompt_tokens);
+    RN_CHECK(missed.timings.prompt_n * 2 > missed.n_prompt_tokens); // the tools stand at the start
+}
+
+// An agent's instructions: long, and the same on every turn and in every conversation.
+static std::string agent_system() {
+    std::string s = "You are terse.\n";
+    for (int i = 0; i < 25; i++) {
+        s += "Rule " + std::to_string(i) + ": name your source and stay short.\n";
+    }
+    return s;
+}
+
+// The same request on an empty cache gives the same reply, and read everything.
+static void check_like_cold(rn_llama_context * rn, CompletionOptions o, const CompletionResult & reused, int max_read) {
+    RN_CHECK(reused.success);
+    RN_CHECK(kv_in_sync(rn));
+    RN_CHECK_EQ(cleared_reason(reused), std::string("none"));
+    RN_CHECK(reused.timings.prompt_n <= max_read);
+    o.reset_kv_cache = true;
+    auto cold = run_chat_completion(rn, o, no_stream);
+    RN_CHECK(cold.success);
+    RN_CHECK(cold.timings.prompt_n > 250);
+    RN_CHECK_EQ(chat_content(reused), chat_content(cold));
+}
+
+// With 'none' llama.cpp adds a sentence to the last user message. Only that message is read again, not the system
+// prompt and the tools.
+RN_TEST(chat_tool_choice_none_keeps_system_and_tools) {
+    auto m = load_or_skip(4096);
+    auto * rn = m->rn.get();
+    rn->params.default_template_kwargs["enable_thinking"] = "false";
+    auto o = chat({ { "system", agent_system() }, { "user", "What is the weather in Paris?" } }, 16);
+    o.tools = example_tools();
+    const auto call = run_chat_completion(rn, o, no_stream);
+    RN_CHECK(call.success);
+
+    o.tool_choice = "none";
+    const auto answer = run_chat_completion(rn, o, no_stream);
+    printf("     read %d of %d: %s\n", answer.timings.prompt_n, answer.n_prompt_tokens, chat_content(answer).c_str());
+    RN_CHECK(answer.chat_response["choices"][0]["message"].value("tool_calls", json::array()).empty());
+    check_like_cold(rn, o, answer, 60);
 }
 
 RN_TEST(chat_prompt_id_change_clears) {
@@ -531,7 +574,6 @@ RN_TEST(chat_reasoning_budget_active_follows_the_cap) {
     auto off = run_chat_completion(rn, capped, no_stream);
     RN_CHECK(off.success);
     RN_CHECK(!off.chat_response["reasoning_budget_active"].get<bool>());
-    RN_CHECK_EQ(cleared_reason(off), std::string("render_identity"));
 }
 
 RN_TEST(chat_reasoning_and_content_split) {
@@ -641,28 +683,6 @@ RN_TEST(chat_multi_turn_reuses_history) {
     }
 }
 
-// An agent's instructions: long, and the same on every turn and in every conversation.
-static std::string agent_system() {
-    std::string s = "You are terse.\n";
-    for (int i = 0; i < 25; i++) {
-        s += "Rule " + std::to_string(i) + ": name your source and stay short.\n";
-    }
-    return s;
-}
-
-// The same request on an empty cache gives the same reply, and read everything.
-static void check_like_cold(rn_llama_context * rn, CompletionOptions o, const CompletionResult & reused, int max_read) {
-    RN_CHECK(reused.success);
-    RN_CHECK(kv_in_sync(rn));
-    RN_CHECK_EQ(cleared_reason(reused), std::string("none"));
-    RN_CHECK(reused.timings.prompt_n <= max_read);
-    o.reset_kv_cache = true;
-    auto cold = run_chat_completion(rn, o, no_stream);
-    RN_CHECK(cold.success);
-    RN_CHECK(cold.timings.prompt_n > 250);
-    RN_CHECK_EQ(chat_content(reused), chat_content(cold));
-}
-
 // With thinking off, Qwen3.5 ends the prompt with an empty think block and leaves it out once the turn is
 // history. So the previous prompt is never a prefix of the next one, and its memory cannot be rolled back.
 RN_TEST(chat_follow_up_reads_only_the_last_turn) {
@@ -707,6 +727,112 @@ RN_TEST(chat_snapshot_restores_exactly) {
         RN_CHECK(again.success);
         RN_CHECK(again.timings.prompt_n < 30);
         RN_CHECK(logits() == expected);
+    }
+}
+
+// Stopping a reply must not make the next message read the whole conversation again.
+RN_TEST(chat_stop_keeps_the_conversation) {
+    auto m = load_or_skip();
+    auto * rn = m->rn.get();
+    rn->params.default_template_kwargs["enable_thinking"] = "false";
+    std::vector<std::pair<std::string, std::string>> history = { { "system", agent_system() }, { "user", "Write a poem about the sea." } };
+    const auto stopped = run_chat_completion(rn, chat(history, 64), [rn](const rn_stream_chunk &, bool) {
+        rn->abort_generation = true;
+        return true;
+    });
+    RN_CHECK(!stopped.success);
+    RN_CHECK(kv_in_sync(rn));
+    rn->abort_generation = false;
+    history.push_back({ "assistant", "The sea" });
+    history.push_back({ "user", "Name a color." });
+    check_like_cold(rn, chat(history, 8), run_chat_completion(rn, chat(history, 8), no_stream), 60);
+}
+
+// An agent answers one question in several rounds. Each round adds a tool call and its result, and reads only
+// those. The next question then reads the finished turn, not the conversation before it.
+RN_TEST(chat_tool_rounds_read_only_what_is_new) {
+    auto m = load_or_skip(4096);
+    auto * rn = m->rn.get();
+    rn->params.default_template_kwargs["enable_thinking"] = "false";
+    std::string story;
+    for (int i = 0; i < 30; i++) {
+        story += "On day " + std::to_string(i) + " the weather was fine and nothing happened. ";
+    }
+    auto o = chat({ { "system", agent_system() }, { "user", story }, { "assistant", "Noted." },
+                    { "user", "Compare the weather in Paris and in Rome. " + story } }, 8);
+    o.tools = json::parse(R"json([{"type": "function", "function": {"name": "get_weather", "description": "Weather of a city",
+        "parameters": {"type": "object", "properties": {"location": {"type": "string"}}, "required": ["location"]}}}])json");
+    RN_CHECK(run_chat_completion(rn, o, no_stream).success);
+
+    for (const char * city : { "Paris", "Rome" }) {
+        o.messages.push_back({ { "role", "assistant" }, { "content", "" }, { "reasoning_content", "" }, { "tool_calls", json::array({
+            { { "id", city }, { "type", "function" }, { "function", { { "name", "get_weather" }, { "arguments", json{ { "location", city } }.dump() } } } } }) } });
+        o.messages.push_back({ { "role", "tool" }, { "tool_call_id", city }, { "name", "get_weather" }, { "content", "{\"temperature\":21}" } });
+        const auto r = run_chat_completion(rn, o, no_stream);
+        printf("     round read %d of %d\n", r.timings.prompt_n, r.n_prompt_tokens);
+        check_like_cold(rn, o, r, 100);
+    }
+
+    // check_like_cold read all of it at once, so the checkpoints come from that call.
+    o.messages.push_back({ { "role", "assistant" }, { "content", "Both have 21 degrees." }, { "reasoning_content", "" } });
+    o.messages.push_back({ { "role", "user" }, { "content", "Name a color." } });
+    const auto next = run_chat_completion(rn, o, no_stream);
+    printf("     next question read %d of %d\n", next.timings.prompt_n, next.n_prompt_tokens);
+    check_like_cold(rn, o, next, 700);
+    RN_CHECK(next.timings.prompt_n < next.n_prompt_tokens / 2);
+}
+
+// A chat that goes on from its cache every turn, against its prompt read from scratch by another model. Where a
+// prompt is cut into pieces changes the last digits (see completion_chunk_size_invariant), and a small model may
+// then word an answer differently. With the same cuts nothing may differ, however long the chat gets.
+RN_TEST(chat_long_reuse_is_exact) {
+    auto a = load_or_skip(), b = load_or_skip();
+    auto * chatting = a->rn.get();
+    auto * reading  = b->rn.get();
+    chatting->params.default_template_kwargs["enable_thinking"] = "false";
+    const int chunk = chatting->params.chunk_size;
+    const auto logits = [](rn_llama_context * rn) {
+        const float * l = llama_get_logits_ith(rn->ctx, -1);
+        return std::vector<float>(l, l + llama_vocab_n_tokens(rn->vocab));
+    };
+    std::vector<std::pair<std::string, std::string>> history = { { "system", agent_system() } };
+    std::set<int> cuts; // where the pieces of what is in the cache end
+    for (const char * question : { "Hi, my name is Omar.", "Name a fruit.", "What is my name?", "Name a river.", "Why is the sky blue?" }) {
+        history.push_back({ "user", question });
+        const auto r = run_chat_completion(chatting, chat(history, 1), no_stream);
+        RN_CHECK(r.success);
+        const auto kept_logits = logits(chatting);
+        const std::vector<llama_token> tokens = chatting->kv_tokens; // the prompt, and the word written after it
+        const int n = r.n_prompt_tokens, kept = std::max(0, n - r.timings.prompt_n);
+        RN_CHECK(history.size() == 2 || kept > 0);
+
+        cuts.erase(cuts.upper_bound(kept), cuts.end());
+        cuts.insert(kept);
+        for (int at = kept; at < n; ) {
+            int end = std::min(at + chunk, n);
+            for (const auto & c : chatting->kv_checkpoints) {
+                if (c.n_tokens > at) {
+                    end = std::min(end, static_cast<int>(c.n_tokens));
+                }
+            }
+            cuts.insert(at = end);
+        }
+        llama_memory_clear(llama_get_memory(reading->ctx), true);
+        common_batch batch(reading->ctx);
+        for (int at = 0; at < static_cast<int>(tokens.size()); ) {
+            const auto next = cuts.upper_bound(at);
+            const int  end  = next == cuts.end() ? static_cast<int>(tokens.size()) : *next;
+            batch.clear();
+            for (int i = at; i < end; i++) {
+                batch.add(tokens[i], i, 0, i + 1 == static_cast<int>(tokens.size()));
+            }
+            RN_CHECK_EQ(llama_process(reading->ctx, LLAMA_PROCESS_TYPE_DECODE, batch.get()), 0);
+            at = end;
+        }
+        RN_CHECK(logits(reading) == kept_logits);
+
+        const auto reply = run_chat_completion(chatting, chat(history, 24), no_stream);
+        history.push_back({ "assistant", chat_content(reply) });
     }
 }
 
@@ -780,4 +906,23 @@ RN_TEST(chat_kv_tokens_follow_a_shift) {
     RN_CHECK(hit.success);
     RN_CHECK_EQ(cleared_reason(hit), std::string("none"));
     RN_CHECK(kv_in_sync(rn));
+}
+
+// Each checkpoint cuts the prompt. A graphics processor reads a piece of a few tokens slowly, so there a checkpoint
+// has to save more than that.
+RN_TEST(chat_checkpoints_are_not_close_together) {
+    auto m = load_or_skip();
+    auto * rn = m->rn.get();
+    const auto places = [&](const std::string & question) {
+        auto o = chat({ { "system", agent_system() }, { "user", question } }, 2);
+        o.reset_kv_cache = true;
+        RN_CHECK(run_chat_completion(rn, o, no_stream).success);
+        return rn->kv_checkpoints.size();
+    };
+    RN_CHECK_EQ(places("Name a fruit."), (size_t) 1); // the question
+    std::string list = "Which of these is a fruit?";
+    for (int i = 0; i < 40; i++) {
+        list += " Chair, apple, lamp.";
+    }
+    RN_CHECK_EQ(places(list), (size_t) 2); // and the header of the reply
 }

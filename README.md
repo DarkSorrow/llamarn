@@ -104,7 +104,8 @@ Reading is the slowest part of a chat on a phone, and it costs battery. What was
 | --- | --- |
 | Keep the system message identical from turn to turn | Everything after a changed word is read again. With Qwen3.5 the whole prompt is |
 | Put what changes (date, place, recent records, the open page) in the **last user message** | It is new text there anyway |
-| Send the same `tools` in the same order, with the same `tool_choice` | A change there clears the cache |
+| Send the same `tools` in the same order, also while a tool loop ends | They are at the start of the prompt: a change there means reading everything again |
+| Keep a picture on its message while the model still works on it | Tool rounds and second questions then do not read it again |
 | Send replies back exactly as they came | A shortened reply is read again, and everything after it |
 | When the history gets too long, drop many old messages at once | After every drop, everything behind the system message is read again |
 | Keep the model loaded between chats while the app is in use | A new chat with the same system message and tools only reads its first question |
@@ -186,7 +187,7 @@ const result = await model.completion({
 });
 ```
 
-A message with an image is always read completely, together with the history. Two things make the answer start much sooner: a `Q8_0` image part, and a small picture, about 640 pixels wide. See [Vision](docs/CONFIGURATION.md#33-vision-chat).
+An image is read once: the next calls continue after it as long as it stays in `messages`. Two things make the first answer start much sooner: a `Q8_0` image part, and a small picture, about 640 pixels wide. Send JPEG or PNG, already upright: HEIC and WebP cannot be read, and the rotation stored in a phone's photo is ignored. See [Vision](docs/CONFIGURATION.md#33-vision-chat).
 
 Three more calls work on images. Each needs its own entry in `capabilities`:
 

@@ -5,6 +5,7 @@
 #   - a system function newer than ANDROID_MIN_SDK.
 # or a processor instruction that older arm64 phones lack (Cortex-A53, A57, A72, A73: Snapdragon 4xx
 # and 6xx, Helio, Exynos). Each makes the library fail to load or the app close, on the user's phone only.
+# Also fails on a 64-bit library that Android 15 cannot load on phones with 16 KB memory pages.
 # Also fails on debug info: apps strip it, but it made the npm package more than three times as heavy.
 # Usage: scripts/check_android_symbols.sh [jniLibs folder]
 #
@@ -76,6 +77,16 @@ for abi_dir in "$LIBS_DIR"/*/; do
             failed=1
             echo "$abi/$(basename "$lib") carries debug info (built without -Wl,--strip-debug?)" ;;
         esac
+        case "$abi" in arm64-v8a | x86_64)
+            # The last column of a LOAD line is the alignment.
+            align="$("$READELF" -lW "$lib" | awk '$1 == "LOAD" { print $NF }' | sort -u)"
+            for bytes in $align; do
+                if [ $((bytes)) -lt 16384 ]; then
+                    failed=1
+                    echo "$abi/$(basename "$lib") is aligned to $((bytes)) bytes, phones with 16 KB pages need 16384 (built without -Wl,-z,max-page-size=16384?)"
+                fi
+            done ;;
+        esac
         needed="$("$READELF" -d "$lib" | grep NEEDED || true)"
         # Phone vendor libraries that are not in the NDK.
         vendor='^$'
@@ -117,5 +128,5 @@ if [ "$checked" -eq 0 ]; then
     echo "no libraries found in $LIBS_DIR" >&2
     exit 2
 fi
-[ "$failed" -eq 0 ] && echo "$checked libraries checked: all load with the NDK 27.1 C++ runtime on Android API $ANDROID_MIN_SDK, and on armv8.0 processors."
+[ "$failed" -eq 0 ] && echo "$checked libraries checked: all load with the NDK 27.1 C++ runtime on Android API $ANDROID_MIN_SDK, with 16 KB pages, and on armv8.0 processors."
 exit "$failed"

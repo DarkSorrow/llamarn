@@ -3,6 +3,7 @@
 #include "llama.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -86,13 +87,46 @@ inline size_t rn_common_prefix(const std::vector<llama_token> & cached, const st
     return i;
 }
 
+// A picture or a recording stands in a token list as one entry per position, so that an index in the list
+// is still a position in the cache. The entries come from the id of the content (mtmd: its SHA-256), so the
+// list tells two pictures apart without holding them. They are below LLAMA_TOKEN_NULL: never a real token.
+inline void rn_append_media(std::vector<llama_token> & tokens, const char * id, llama_pos n_pos) {
+    uint64_t hash = 0xcbf29ce484222325ull; // FNV-1a
+    if (id && *id) {
+        for (const char * c = id; *c; ++c) {
+            hash = (hash ^ static_cast<unsigned char>(*c)) * 0x100000001b3ull;
+        }
+    } else {
+        // Unknown content: a number of its own, which matches nothing.
+        static std::atomic<uint64_t> n_unknown{0};
+        hash += ++n_unknown * 0x9e3779b97f4a7c15ull;
+    }
+    for (llama_pos i = 0; i < n_pos; ++i) {
+        uint64_t x = hash + static_cast<uint64_t>(i) * 0x9e3779b97f4a7c15ull; // splitmix64
+        x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ull;
+        x = (x ^ (x >> 27)) * 0x94d049bb133111ebull;
+        x ^= x >> 31;
+        tokens.push_back(static_cast<llama_token>(-2 - static_cast<int64_t>(x % 0x7fffffffull)));
+    }
+}
+
+inline bool rn_is_media(llama_token token) {
+    return token < LLAMA_TOKEN_NULL;
+}
+
 // The reused length for a prompt: at most prompt.size() - 1, so at least one token is encoded and
-// the next sample has fresh logits.
+// the next sample has fresh logits. Never in the middle of a picture: it is read whole or not at all.
 inline size_t rn_reuse_len(const std::vector<llama_token> & cached, const std::vector<llama_token> & prompt) {
     if (prompt.empty()) {
         return 0;
     }
-    return std::min(rn_common_prefix(cached, prompt), prompt.size() - 1);
+    size_t n = std::min(rn_common_prefix(cached, prompt), prompt.size() - 1);
+    if (rn_is_media(prompt[n])) {
+        while (n > 0 && rn_is_media(prompt[n - 1])) {
+            --n;
+        }
+    }
+    return n;
 }
 
 // Mirrors a context shift on the token list: positions [n_keep, n_keep + n_discard) were removed

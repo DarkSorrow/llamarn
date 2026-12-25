@@ -30,6 +30,40 @@ RN_TEST(common_prefix_and_reuse_length) {
     RN_CHECK_EQ(rn_reuse_len(cached, {}), static_cast<size_t>(0));
 }
 
+// A picture stands in the token list as one entry per position, made from the id of its content.
+RN_TEST(media_in_the_token_list) {
+    std::vector<llama_token> a = { 1, 2 };
+    rn_append_media(a, "photo-a", 4);
+    a.push_back(3);
+    RN_CHECK_EQ(a.size(), size_t(7));
+    for (int i = 2; i < 6; i++) {
+        RN_CHECK(a[i] < LLAMA_TOKEN_NULL); // neither a text token nor "no token"
+    }
+
+    std::vector<llama_token> same = { 1, 2 };
+    rn_append_media(same, "photo-a", 4);
+    same.insert(same.end(), { 3, 4 });
+    RN_CHECK_EQ(rn_reuse_len(a, same), size_t(7));
+
+    std::vector<llama_token> other = { 1, 2 };
+    rn_append_media(other, "photo-b", 4);
+    other.insert(other.end(), { 3, 4 });
+    RN_CHECK_EQ(rn_reuse_len(a, other), size_t(2));
+
+    // Part of a picture is no place to continue: go back to where it starts.
+    std::vector<llama_token> ends_with_it = { 1, 2 };
+    rn_append_media(ends_with_it, "photo-a", 4);
+    RN_CHECK_EQ(rn_reuse_len(a, ends_with_it), size_t(2));
+
+    // Without an id nothing is known about the content, so it never matches, not even itself.
+    std::vector<llama_token> u1 = { 1 }, u2 = { 1 };
+    rn_append_media(u1, nullptr, 3);
+    rn_append_media(u2, "", 3);
+    u1.push_back(5);
+    u2.insert(u2.end(), { 5, 6 });
+    RN_CHECK_EQ(rn_reuse_len(u1, u2), size_t(1));
+}
+
 RN_TEST(token_list_mirrors_a_shift) {
     std::vector<llama_token> tokens = { 0, 1, 2, 3, 4, 5, 6, 7 };
     rn_kv_tokens_shift(tokens, 2, 3);

@@ -176,6 +176,39 @@ static bool check_stop_conditions(
     return false;
 }
 
+// Drops the cache from pos on, and returns how much is left: pos, or less when the memory cannot be cut
+// there and goes back to its last checkpoint before it. 0 = nothing is left.
+static int32_t rn_roll_back(rn_llama_context * rn_ctx, llama_pos pos) {
+    llama_memory_t mem = llama_get_memory(rn_ctx->ctx);
+    const auto drop_from = [&](llama_pos p) -> bool {
+        if (rn_ctx->kv_seq_rm) {
+            return rn_ctx->kv_seq_rm(rn_ctx->kv_seq_rm_data, p, -1);
+        }
+        return llama_memory_seq_rm(mem, 0, p, -1);
+    };
+    // Same split the server records at startup. FULL and NO cannot drop a suffix.
+    const bool part = rn_ctx->kv_seq_rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_PART;
+    const int32_t n_swa = rn_ctx->params.swa_full || !part ? 0 : llama_model_n_swa(rn_ctx->model);
+    const bool can_drop_suffix = (part || rn_ctx->kv_seq_rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_RS) &&
+        rn_window_intact(llama_memory_seq_pos_min(mem, 0), pos, n_swa);
+
+    auto & checkpoints = rn_ctx->kv_checkpoints;
+    std::erase_if(checkpoints, [&](const auto & c) { return c.n_tokens > pos; });
+    int32_t kept = pos > 0 && can_drop_suffix && drop_from(pos) ? pos : 0;
+    if (kept == 0 && !checkpoints.empty() &&
+        checkpoints.back().load_tgt(rn_ctx->ctx, 0, LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY) &&
+        drop_from(static_cast<llama_pos>(checkpoints.back().n_tokens))) {
+        kept = static_cast<int32_t>(checkpoints.back().n_tokens);
+    }
+    if (kept > 0 && static_cast<size_t>(kept) <= rn_ctx->kv_tokens.size()) {
+        rn_ctx->kv_tokens.resize(static_cast<size_t>(kept));
+        return kept;
+    }
+    llama_memory_clear(mem, true);
+    rn_ctx->forget_kv();
+    return 0;
+}
+
 // llama_process: 2 = aborted, < -1 = fatal; in both cases ubatches already processed stay
 // in the KV cache, so drop everything from this batch on to keep KV in sync with n_past.
 static CompletionResult & rn_decode_failed(
@@ -184,17 +217,7 @@ static CompletionResult & rn_decode_failed(
     int32_t ret,
     llama_pos first_pos,
     const char * what) {
-    llama_memory_t mem = llama_get_memory(rn_ctx->ctx);
-    if (llama_memory_seq_rm(mem, 0, first_pos, -1)) {
-        if (rn_ctx->kv_tokens.size() > static_cast<size_t>(std::max<llama_pos>(first_pos, 0))) {
-            rn_ctx->kv_tokens.resize(static_cast<size_t>(std::max<llama_pos>(first_pos, 0)));
-        }
-    } else {
-        // recurrent / hybrid memory cannot drop a suffix: start over
-        llama_memory_clear(mem, true);
-        rn_ctx->forget_kv();
-        rn_ctx->kv_render_identity.clear();
-    }
+    rn_roll_back(rn_ctx, first_pos);
     result.success    = false;
     result.error_type = RN_ERROR_INFERENCE;
     result.error_msg  = ret == 2 ? std::string("Generation aborted")
@@ -209,44 +232,140 @@ static bool rn_needs_checkpoints(const rn_llama_context * rn_ctx) {
            (llama_model_n_swa(rn_ctx->model) > 0 && !rn_ctx->params.swa_full);
 }
 
-// Where a changed prompt is likely to continue: the first user message, which follows the instructions,
-// and the last one.
-static std::vector<int32_t> rn_checkpoint_positions(const common_chat_session & session, const std::vector<llama_token> & prompt) {
-    const auto spans = session.message_delimiters().split(prompt);
-    std::vector<int32_t> positions;
-    for (const auto & span : spans.spans) {
-        if (span.role == COMMON_CHAT_ROLE_USER && span.pos > 0) {
-            positions.push_back(static_cast<int32_t>(span.pos));
-            break;
+// Where the next prompt is likely to leave this one, in order:
+// - the first user message: a new conversation with the same instructions,
+// - the question being answered: a later turn, whose template drops the thinking of this one, or whose app
+//   drops its picture,
+// - the end of the last message: the reply or the tool call comes back written a little differently.
+// A wrong place costs time only: the memory can be put back to any of them.
+// The header of a reply is a few tokens, and reading so few on their own is slow: a GPU and an NPU take as long
+// for 64, and Apple's CPU path starts at 32. So the last place only counts when it is far enough from the one before,
+// or when a picture lies between them: that takes few places, but long to read.
+static std::vector<int32_t> rn_checkpoint_positions(const common_chat_session & session, const std::vector<llama_token> & prompt,
+                                                    const std::vector<common_chat_msg> & messages) {
+    constexpr int32_t min_gap = 64;
+    const auto spans = session.message_delimiters().split(prompt).spans;
+    std::vector<int32_t> users;
+    bool tool_spans = false;
+    for (const auto & span : spans) {
+        if (span.role == COMMON_CHAT_ROLE_USER) {
+            users.push_back(static_cast<int32_t>(span.pos));
+        }
+        tool_spans = tool_spans || span.role == COMMON_CHAT_ROLE_TOOL;
+    }
+    if (users.empty()) {
+        return {};
+    }
+    // Some templates (Qwen) write the tool results that follow each other as one user message.
+    size_t n_results = 0;
+    if (!tool_spans) {
+        for (size_t i = messages.size(); i-- > 0 && messages[i].role != "user"; ) {
+            if (messages[i].role == "tool" && (i == 0 || messages[i - 1].role != "tool")) {
+                n_results++;
+            }
         }
     }
-    const int32_t last = spans.last_user_message_pos();
-    if (!positions.empty() && last > positions.front()) {
-        positions.push_back(last);
+    std::vector<int32_t> positions = { users.front() };
+    if (users.size() > n_results) {
+        positions.push_back(users[users.size() - 1 - n_results]);
     }
+    const auto end = static_cast<int32_t>(spans.back().pos);
+    if (spans.back().role == COMMON_CHAT_ROLE_ASSISTANT &&
+        (end - positions.back() >= min_gap ||
+         std::any_of(prompt.begin() + positions.back(), prompt.begin() + end, rn_is_media))) {
+        positions.push_back(end); // the header of the reply
+    }
+    std::sort(positions.begin(), positions.end());
+    positions.erase(std::unique(positions.begin(), positions.end()), positions.end());
+    std::erase(positions, 0);
     return positions;
 }
 
-// Keeps the state before the token at pos. Two at most, and none that would cost a phone much memory:
-// the sliding window of a large Gemma takes over 100 MB.
-static void rn_take_checkpoint(rn_llama_context * rn_ctx, int32_t pos) {
-    static constexpr size_t MAX_BYTES = 64 * 1024 * 1024;
+// Keeps the state before the token at pos, and of the older ones those that are still in `positions`. Not
+// when they would cost a phone much memory: the sliding window of a large Gemma takes over 100 MB.
+static void rn_take_checkpoint(rn_llama_context * rn_ctx, int32_t pos, const std::vector<int32_t> & positions) {
+    static constexpr size_t MAX_BYTES = 64 * 1024 * 1024; // of one. All together: twice that.
     auto & all = rn_ctx->kv_checkpoints;
+    std::erase_if(all, [&](const auto & c) {
+        return std::find(positions.begin(), positions.end(), static_cast<int32_t>(c.n_tokens)) == positions.end();
+    });
+    size_t total = 0;
     for (const auto & c : all) {
         if (c.n_tokens == pos) {
             return;
         }
+        total += c.size();
     }
-    if (llama_state_seq_get_size_ext(rn_ctx->ctx, 0, LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY) > MAX_BYTES) {
+    const size_t size = llama_state_seq_get_size_ext(rn_ctx->ctx, 0, LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY);
+    if (size > MAX_BYTES) {
         return;
     }
-    if (all.size() > 1) {
-        all.erase(all.begin() + 1, all.end());
+    if (total + size > 2 * MAX_BYTES && all.size() > 1) {
+        all.erase(all.begin() + 1, all.end()); // the oldest and the newest
     }
     llama_memory_t mem = llama_get_memory(rn_ctx->ctx);
     auto & c = all.emplace_back();
     c.update_pos(pos, llama_memory_seq_pos_min(mem, 0), llama_memory_seq_pos_max(mem, 0));
     c.update_tgt(rn_ctx->ctx, 0, LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY);
+}
+
+// Reads tokens into the cache from *pos on, and moves *pos along: on a failure (the code of llama_process,
+// 2 = stopped) it is the start of the piece that failed. `last`: the next token is sampled after these.
+//
+// chunk_size (distinct from n_batch) is the decode granularity; after each chunk we yield to let the OS/UI
+// thread run, preventing display fence timeouts (Android) and UI starvation (CPU-only devices).
+static int32_t rn_read_tokens(rn_llama_context * rn_ctx, const llama_token * tokens, size_t n_tokens, llama_pos * pos,
+                              bool last, size_t n_prompt, const std::vector<int32_t> & checkpoint_pos) {
+    // A chunk must never exceed n_batch (one llama_process call per chunk).
+    const int max_chunk = std::min(std::clamp(rn_ctx->params.chunk_size, 8, 512),
+                                   static_cast<int>(llama_n_batch(rn_ctx->ctx)));
+    common_batch & batch = *rn_ctx->ingest_batch;
+    // The list follows the cache, or is empty when nobody keeps it (a transcription).
+    const bool keep_list = rn_ctx->kv_tokens.size() == static_cast<size_t>(*pos);
+    const int  n_total   = static_cast<int>(n_tokens);
+    for (int i = 0; i < n_total; ) {
+        if (rn_ctx->abort_generation.load(std::memory_order_relaxed)) {
+            return 2;
+        }
+        rn_apply_requested_threads(rn_ctx);
+        int chunk = std::min(max_chunk, n_total - i);
+        for (const int32_t mark : checkpoint_pos) {
+            if (mark == *pos) {
+                rn_take_checkpoint(rn_ctx, *pos, checkpoint_pos);
+            } else if (mark > *pos) {
+                chunk = std::min(chunk, mark - *pos); // the next chunk starts there
+            }
+        }
+        const bool last_chunk = last && i + chunk >= n_total;
+        batch.clear();
+        for (int j = 0; j < chunk; j++) {
+            batch.add(tokens[i + j], *pos + j, 0, last_chunk && j == chunk - 1);
+        }
+        const auto t0 = std::chrono::steady_clock::now();
+        const int32_t ret = llama_process(rn_ctx->ctx, LLAMA_PROCESS_TYPE_DECODE, batch.get());
+        if (ret != 0) {
+            return ret;
+        }
+        if (keep_list) {
+            rn_ctx->kv_tokens.insert(rn_ctx->kv_tokens.end(), tokens + i, tokens + i + chunk);
+        }
+        const auto chunk_elapsed = std::chrono::steady_clock::now() - t0;
+        if (rn_ctx->params.is_cpu_only) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        } else {
+            int chunk_gap_ms = std::max(0, rn_ctx->params.prompt_chunk_gap_ms);
+            if (n_prompt > 2048) {
+                chunk_gap_ms += static_cast<int>(n_prompt / 2048);
+            }
+            const auto min_chunk_gap = std::chrono::milliseconds(chunk_gap_ms);
+            if (chunk_elapsed < min_chunk_gap) {
+                std::this_thread::sleep_for(min_chunk_gap - chunk_elapsed);
+            }
+        }
+        i    += chunk;
+        *pos += chunk;
+    }
+    return 0;
 }
 
 // A model's embedded jinja template can throw (missing field, wrong type, raise_exception).
@@ -269,28 +388,6 @@ common_chat_session rn_make_chat_session(const rn_llama_context * rn_ctx, common
 void rn_init_batches(rn_llama_context * rn_ctx) {
     rn_ctx->gen_batch    = std::make_unique<common_batch>(rn_ctx->ctx);
     rn_ctx->ingest_batch = std::make_unique<common_batch>(rn_ctx->ctx);
-}
-
-static std::string build_kv_render_identity(
-    const rn_llama_context* rn_ctx,
-    const CompletionOptions& options) {
-    std::string identity;
-    identity.reserve(512);
-    identity += "use_jinja=" + std::to_string(rn_ctx->params.use_jinja ? 1 : 0);
-    identity += "|reasoning_format=" + std::to_string(static_cast<int>(rn_ctx->params.reasoning_format));
-    identity += "|chat_template=" + rn_ctx->params.chat_template;
-    identity += "|tool_choice=" + options.tool_choice.dump();
-    identity += "|parallel_tool_calls=" + std::to_string(rn_ctx->params.parallel_tool_calls ? 1 : 0);
-    identity += "|grammar=" + options.grammar;
-    identity += "|tools=" + (options.tools.is_null() ? "null" : options.tools.dump());
-    // Same default as the render below: the struct starts at true unless kwargs say otherwise.
-    bool enable_thinking = true;
-    const auto thinking = rn_ctx->params.default_template_kwargs.find("enable_thinking");
-    if (thinking != rn_ctx->params.default_template_kwargs.end()) {
-        enable_thinking = thinking->second == "true";
-    }
-    identity += "|enable_thinking=" + std::to_string(enable_thinking ? 1 : 0);
-    return identity;
 }
 
 CompletionResult run_completion(
@@ -417,11 +514,9 @@ CompletionResult run_completion(
 
         if (options.mtmd_encoded_n_past >= 0) {
             // Multimodal fast path: images + text were already encoded by run_chat_completion
-            // via mtmd_helper_eval_chunks. Logits are ready; skip tokenize and KV encode.
+            // via rn_eval_chunks. Logits are ready; skip tokenize and KV encode.
             state.n_past      = options.mtmd_encoded_n_past;
             state.n_ctx       = llama_n_ctx(rn_ctx->ctx);
-            // The cache holds media embeddings: no token list describes it.
-            rn_ctx->forget_kv();
             if (options.n_predict >= 0) {
                 state.n_predict = options.n_predict;
             } else if (params.n_predict >= 0) {
@@ -486,61 +581,15 @@ CompletionResult run_completion(
             return result;
         }
 
-        // Encode prompt tokens into the KV cache using the cooperative ingestion loop.
-        // chunk_size (distinct from n_batch) is the decode granularity; after each chunk
-        // we yield to let the OS/UI thread run, preventing display fence timeouts (Android)
-        // and UI starvation (CPU-only devices).
-        // A chunk must never exceed n_batch (one llama_process call per chunk).
-        const int ingest_chunk = std::min(std::clamp(rn_ctx->params.chunk_size, 8, 512),
-                                          static_cast<int>(llama_n_batch(rn_ctx->ctx)));
-
         // With prefix reuse (n_past > 0) only prompt_tokens[n_past:] are encoded, at their own positions.
-        {
-            const int n_total = static_cast<int>(state.prompt_tokens.size());
-            common_batch& ingest_batch = *rn_ctx->ingest_batch;
-            for (int pos = state.n_past; pos < n_total; ) {
-                if (rn_ctx->abort_generation.load(std::memory_order_relaxed)) {
-                    return rn_decode_failed(result, rn_ctx, 2, pos, "Failed to process prompt");
-                }
-                rn_apply_requested_threads(rn_ctx);
-                int chunk = std::min(ingest_chunk, n_total - pos);
-                for (const int32_t mark : options.kv_checkpoint_pos) {
-                    if (mark == pos) {
-                        rn_take_checkpoint(rn_ctx, pos);
-                    } else if (mark > pos) {
-                        chunk = std::min(chunk, mark - pos); // the next chunk starts there
-                    }
-                }
-                const bool last_chunk = (pos + chunk >= n_total);
-                ingest_batch.clear();
-                for (int j = 0; j < chunk; j++) {
-                    ingest_batch.add(state.prompt_tokens[pos + j], pos + j, 0, last_chunk && (j == chunk - 1));
-                }
-                auto t0 = std::chrono::steady_clock::now();
-                const int32_t ret = llama_process(rn_ctx->ctx, LLAMA_PROCESS_TYPE_DECODE, ingest_batch.get());
-                if (ret != 0) {
-                    return rn_decode_failed(result, rn_ctx, ret, pos, "Failed to process prompt");
-                }
-                rn_ctx->kv_tokens.insert(rn_ctx->kv_tokens.end(),
-                                         state.prompt_tokens.begin() + pos,
-                                         state.prompt_tokens.begin() + pos + chunk);
-                const auto chunk_elapsed = std::chrono::steady_clock::now() - t0;
-                if (rn_ctx->params.is_cpu_only) {
-                    std::this_thread::sleep_for(std::chrono::milliseconds(2));
-                } else {
-                    int chunk_gap_ms = std::max(0, rn_ctx->params.prompt_chunk_gap_ms);
-                    if (state.prompt_tokens.size() > 2048) {
-                        chunk_gap_ms += static_cast<int>(state.prompt_tokens.size() / 2048);
-                    }
-                    const auto min_chunk_gap = std::chrono::milliseconds(chunk_gap_ms);
-                    if (chunk_elapsed < min_chunk_gap) {
-                        std::this_thread::sleep_for(min_chunk_gap - chunk_elapsed);
-                    }
-                }
-                pos += chunk;
-            }
-            state.n_past = n_total;
+        llama_pos read_to = state.n_past;
+        const int32_t ret = rn_read_tokens(rn_ctx, state.prompt_tokens.data() + state.n_past,
+            state.prompt_tokens.size() - static_cast<size_t>(state.n_past), &read_to,
+            /*last=*/true, state.prompt_tokens.size(), options.kv_checkpoint_pos);
+        if (ret != 0) {
+            return rn_decode_failed(result, rn_ctx, ret, read_to, "Failed to process prompt");
         }
+        state.n_past = read_to;
 
         // Seed the sampler with prompt tokens — matches the server's init_sampler() pattern exactly.
         //
@@ -680,7 +729,6 @@ CompletionResult run_completion(
                 // usage.prompt_tokens, which stays the full rendered prompt.
 
                 // kv_tokens holds the prompt and the reply, the same positions as the cache.
-                // Empty on a media turn (it never shifts), so this is then a no-op.
                 rn_kv_tokens_shift(rn_ctx->kv_tokens, n_keep, n_discard);
                 rn_ctx->kv_checkpoints.clear();
 
@@ -732,12 +780,12 @@ CompletionResult run_completion(
                 return rn_decode_failed(result, rn_ctx, ret, state.n_past, "Failed to decode generated token");
             }
 
-            state.n_past++;
-            // The token is in the cache now, end-of-generation tokens included. Media turns keep
-            // no list: their positions hold embeddings, not tokens.
-            if (options.mtmd_encoded_n_past < 0) {
+            // The token is in the cache now, end-of-generation tokens included. The list stays
+            // empty when nobody keeps it (a transcription).
+            if (rn_ctx->kv_tokens.size() == static_cast<size_t>(state.n_past)) {
                 rn_ctx->kv_tokens.push_back(token_id);
             }
+            state.n_past++;
 
             // Accept the token into the sampler AFTER decode and n_past increment.
             // token_id is a plain int32 captured before llama_decode — safe to pass here.
@@ -830,10 +878,11 @@ CompletionResult run_completion(
     }
 }
 
-// Like mtmd_helper_eval_chunks, with two differences: consecutive media chunks go through the
-// encoder in one batch, and only decoding runs on the pinned core, because the image encoder starts
-// its own threads and they would inherit it.
-int32_t rn_eval_chunks(rn_llama_context * rn_ctx, const std::vector<const mtmd_input_chunk *> & chunks, llama_pos * new_n_past) {
+// Like mtmd_helper_eval_chunks, with these differences: text goes through rn_read_tokens, consecutive media
+// chunks go through the encoder in one batch, and only decoding runs on the pinned core, because the image
+// encoder starts its own threads and they would inherit it.
+int32_t rn_eval_chunks(rn_llama_context * rn_ctx, const std::vector<const mtmd_input_chunk *> & chunks, llama_pos * new_n_past,
+                       const std::vector<int32_t> & checkpoint_pos, int32_t * n_read) {
     const size_t n_chunks = chunks.size();
     const int32_t n_batch = rn_ctx->params.n_batch;
     const auto is_text = [&](size_t i) {
@@ -852,17 +901,38 @@ int32_t rn_eval_chunks(rn_llama_context * rn_ctx, const std::vector<const mtmd_i
         }
         return batch;
     };
+    size_t n_prompt = 0;
+    for (const auto * chunk : chunks) {
+        n_prompt += mtmd_input_chunk_get_n_tokens(chunk);
+    }
+    const auto count = [&](size_t n) {
+        if (n_read) {
+            *n_read += static_cast<int32_t>(n);
+        }
+    };
 
     bool one_by_one = false; // the backend refused a batch of several
-    *new_n_past = 0;
+    llama_pos start = 0;     // of chunk i
     for (size_t i = 0; i < n_chunks; ) {
+        const llama_pos n_pos = mtmd_input_chunk_get_n_pos(chunks[i]);
+        // In the cache. Sound for a separate encoder may take no position: it is always read.
+        if (start < *new_n_past && start + n_pos <= *new_n_past) {
+            start += n_pos;
+            i++;
+            continue;
+        }
         if (is_text(i)) {
+            size_t n_tokens = 0;
+            const llama_token * tokens = mtmd_input_chunk_get_tokens_text(chunks[i], &n_tokens);
+            const auto n_skip = static_cast<size_t>(*new_n_past - start);
             const rn_core_scope core_scope(rn_ctx->calling_core);
-            const int32_t res = mtmd_helper_eval_chunk_single(rn_ctx->mtmd_ctx.get(), rn_ctx->ctx,
-                chunks[i], *new_n_past, 0, n_batch, i == n_chunks - 1, new_n_past);
+            const int32_t res = rn_read_tokens(rn_ctx, tokens + n_skip, n_tokens - n_skip, new_n_past,
+                i == n_chunks - 1, n_prompt, checkpoint_pos);
             if (res != 0) {
                 return res;
             }
+            count(n_tokens - n_skip);
+            start += n_pos;
             i++;
             continue;
         }
@@ -881,11 +951,22 @@ int32_t rn_eval_chunks(rn_llama_context * rn_ctx, const std::vector<const mtmd_i
         }
         const rn_core_scope core_scope(rn_ctx->calling_core);
         for (; i < end; i++) {
+            if (rn_ctx->abort_generation.load(std::memory_order_relaxed)) {
+                return 2;
+            }
+            const bool keep_list = rn_ctx->kv_tokens.size() == static_cast<size_t>(start);
+            llama_pos after = start;
             const int32_t res = mtmd_helper_decode_batch_chunk(rn_ctx->mtmd_ctx.get(), rn_ctx->ctx,
-                chunks[i], batch.get(), *new_n_past, 0, n_batch, new_n_past, nullptr, nullptr);
+                chunks[i], batch.get(), start, 0, n_batch, &after, nullptr, nullptr);
             if (res != 0) {
                 return res;
             }
+            if (keep_list) {
+                rn_append_media(rn_ctx->kv_tokens, mtmd_input_chunk_get_id(chunks[i]), after - start);
+            }
+            count(mtmd_input_chunk_get_n_tokens(chunks[i]));
+            start = after;
+            *new_n_past = after;
         }
     }
     return 0;
@@ -911,6 +992,36 @@ static int32_t rn_system_prefix_end(
         // Some templates refuse a conversation with no user message.
         return -1;
     }
+}
+
+// The prompt of a turn with pictures or sound, cut into chunks of text and media. False, with the error in
+// result, when a file cannot be read.
+static bool rn_tokenize_media_prompt(const rn_llama_context * rn_ctx, const std::string & prompt,
+                                     const std::vector<MediaItem> & items, mtmd::input_chunks & chunks, CompletionResult & result) {
+    std::vector<mtmd::bitmap> bitmaps;
+    std::vector<const mtmd_bitmap *> pointers;
+    for (const auto & item : items) {
+        mtmd::bitmap bitmap(load_bitmap_from_uri(rn_ctx->mtmd_ctx.get(), item.url));
+        if (!bitmap.ptr) {
+            result.success    = false;
+            result.error_msg  = "Failed to load media: " + item.url;
+            result.error_type = RN_ERROR_INVALID_PARAM;
+            return false;
+        }
+        pointers.push_back(bitmap.ptr.get());
+        bitmaps.push_back(std::move(bitmap));
+    }
+    // One flag for the whole text: special tokens are parsed everywhere on media turns.
+    const mtmd_input_text text{prompt.c_str(), prompt.size(), /*add_special=*/true, /*parse_special=*/true};
+    chunks.ptr.reset(mtmd_input_chunks_init());
+    const int32_t res = mtmd_tokenize(rn_ctx->mtmd_ctx.get(), chunks.ptr.get(), &text, pointers.data(), pointers.size());
+    if (res != 0) {
+        result.success    = false;
+        result.error_msg  = "mtmd_tokenize failed (" + std::to_string(res) + ")";
+        result.error_type = RN_ERROR_INFERENCE;
+        return false;
+    }
+    return true;
 }
 
 CompletionResult run_chat_completion(
@@ -979,8 +1090,6 @@ CompletionResult run_chat_completion(
             return result;
         }
 
-        const std::string kv_render_identity = build_kv_render_identity(rn_ctx, options);
-
         // Build template inputs directly from options — no JSON roundtrip
         common_chat_templates_inputs template_inputs;
         template_inputs.messages             = chat_msgs;
@@ -1024,10 +1133,21 @@ CompletionResult run_chat_completion(
             cmpl_options.stop.push_back(stop);
         }
 
+        // Also before any KV change: a file that cannot be read leaves the cache as it was.
+        mtmd::input_chunks media_prompt;
         if (has_media) {
-            // mtmd_tokenize takes a single text with one parse_special flag, so special tokens
-            // are parsed in the whole prompt on media turns.
-            cmpl_options.prompt = session.prompt().str();
+            if (!rn_tokenize_media_prompt(rn_ctx, session.prompt().str(), media_items, media_prompt, result)) {
+                return result;
+            }
+            for (size_t i = 0; i < media_prompt.size(); i++) {
+                const mtmd_input_chunk * chunk = media_prompt[i];
+                size_t n_tokens = 0;
+                if (const llama_token * tokens = mtmd_input_chunk_get_tokens_text(chunk, &n_tokens)) {
+                    cmpl_options.prompt_tokens.insert(cmpl_options.prompt_tokens.end(), tokens, tokens + n_tokens);
+                } else {
+                    rn_append_media(cmpl_options.prompt_tokens, mtmd_input_chunk_get_id(chunk), mtmd_input_chunk_get_n_pos(chunk));
+                }
+            }
         } else {
             cmpl_options.prompt_tokens = rn_tokenize_chat_prompt(rn_ctx->vocab, session.prompt(), true);
         }
@@ -1065,18 +1185,10 @@ CompletionResult run_chat_completion(
             rn_ctx->forget_kv();
             note_clear(reason);
         };
-        if (has_media) {
-            clear_kv("media");
-        }
         if (options.reset_kv_cache) {
             clear_kv("reset");
         }
-        if (!rn_ctx->kv_tokens.empty() &&
-            !rn_ctx->kv_render_identity.empty() &&
-            rn_ctx->kv_render_identity != kv_render_identity) {
-            clear_kv("render_identity");
-        }
-        // A prompt_id change drops the prefix. Tools are not part of this id.
+        // Tools, grammar and template need no check: what they change in the prompt shows in its tokens.
         if (!options.prompt_id.empty()) {
             if (!rn_ctx->last_prompt_id.empty() && rn_ctx->last_prompt_id != options.prompt_id) {
                 clear_kv("prompt_id");
@@ -1084,106 +1196,53 @@ CompletionResult run_chat_completion(
             rn_ctx->last_prompt_id = options.prompt_id;
         }
 
-        auto drop_kv_from = [&](llama_pos pos) -> bool {
-            if (rn_ctx->kv_seq_rm) {
-                return rn_ctx->kv_seq_rm(rn_ctx->kv_seq_rm_data, pos, -1);
+        // Media that takes no position in the cache (a separate encoder) leaves no trace in the token list.
+        for (size_t i = 0; has_media && i < media_prompt.size(); i++) {
+            if (mtmd_input_chunk_get_type(media_prompt[i]) != MTMD_INPUT_CHUNK_TYPE_TEXT &&
+                mtmd_input_chunk_get_n_pos(media_prompt[i]) <= 0) {
+                clear_kv("media");
+                break;
             }
-            return llama_memory_seq_rm(llama_get_memory(rn_ctx->ctx), 0, pos, -1);
-        };
-
+        }
         int32_t kv_hint_pos = 0; // default: full encode from position 0
-        if (!has_media) {
-            // At most prompt size - 1: the last prompt token is always encoded for fresh logits.
-            const size_t reuse = rn_reuse_len(rn_ctx->kv_tokens, cmpl_options.prompt_tokens);
-            if (reuse == 0) {
-                clear_kv("no_prefix");
-            } else if (reuse < rn_ctx->kv_tokens.size()) {
-                // Drop the cache after the common prefix (the previous reply, or what changed).
-                // seq_rm returns false on recurrent models and some GPU backends.
-                // Same split the server records at startup. FULL and NO cannot drop a suffix.
-                const auto pos = static_cast<llama_pos>(reuse);
-                const int32_t n_swa = rn_ctx->params.swa_full || rn_ctx->kv_seq_rm_type != COMMON_CONTEXT_SEQ_RM_TYPE_PART
-                    ? 0 : llama_model_n_swa(rn_ctx->model);
-                const bool can_drop_suffix =
-                    (rn_ctx->kv_seq_rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_PART ||
-                     rn_ctx->kv_seq_rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_RS) &&
-                    rn_window_intact(llama_memory_seq_pos_min(llama_get_memory(rn_ctx->ctx), 0), pos, n_swa);
-                auto & checkpoints = rn_ctx->kv_checkpoints;
-                std::erase_if(checkpoints, [&](const auto & c) { return c.n_tokens > pos; });
-                int32_t kept = can_drop_suffix && drop_kv_from(pos) ? pos : 0;
-                if (kept == 0 && !checkpoints.empty() &&
-                    checkpoints.back().load_tgt(rn_ctx->ctx, 0, LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY) &&
-                    drop_kv_from(static_cast<llama_pos>(checkpoints.back().n_tokens))) {
-                    kept = static_cast<int32_t>(checkpoints.back().n_tokens);
-                }
-                if (kept > 0) {
-                    rn_ctx->kv_tokens.resize(static_cast<size_t>(kept));
-                    kv_hint_pos = kept;
-                } else {
-                    clear_kv("seq_rm");
-                }
-            } else {
-                // The cache is exactly a prefix of this prompt: nothing to drop.
-                kv_hint_pos = static_cast<int32_t>(reuse);
+        // At most prompt size - 1: the last prompt token is always encoded for fresh logits.
+        const size_t reuse = rn_reuse_len(rn_ctx->kv_tokens, cmpl_options.prompt_tokens);
+        if (reuse == 0) {
+            clear_kv("no_prefix");
+        } else if (reuse < rn_ctx->kv_tokens.size()) {
+            // Drop the cache after the common prefix (the previous reply, or what changed).
+            kv_hint_pos = rn_roll_back(rn_ctx, static_cast<llama_pos>(reuse));
+            if (kv_hint_pos == 0) {
+                note_clear("seq_rm");
             }
+        } else {
+            // The cache is exactly a prefix of this prompt: nothing to drop.
+            kv_hint_pos = static_cast<int32_t>(reuse);
         }
         cmpl_options.kv_hint_pos = kv_hint_pos;
-        if (!has_media && rn_needs_checkpoints(rn_ctx)) {
-            cmpl_options.kv_checkpoint_pos = rn_checkpoint_positions(session, cmpl_options.prompt_tokens);
+        if (rn_needs_checkpoints(rn_ctx)) {
+            cmpl_options.kv_checkpoint_pos = rn_checkpoint_positions(session, cmpl_options.prompt_tokens, template_inputs.messages);
         }
 
-        // Multimodal: tokenize + eval the full prompt (text + images) via mtmd.
-        // On success, sets cmpl_options.mtmd_encoded_n_past so run_completion skips
-        // its own tokenize+encode and jumps straight to the generation loop.
-        size_t n_media_prompt_tokens = 0;
+        // Multimodal: read the text and images that are not in the cache yet. On success, sets
+        // cmpl_options.mtmd_encoded_n_past so run_completion skips its own tokenize+encode and
+        // jumps straight to the generation loop.
+        int32_t n_media_read  = 0;
+        double  media_read_ms = 0;
+        size_t  n_media_prompt_tokens = 0;
         if (has_media) {
-            auto bm_deleter = [](mtmd_bitmap* b) { if (b) mtmd_bitmap_free(b); };
-            using BitmapPtr = std::unique_ptr<mtmd_bitmap, decltype(bm_deleter)>;
-            std::vector<BitmapPtr> bitmaps;
-            for (const auto& item : media_items) {
-                BitmapPtr bm(load_bitmap_from_uri(rn_ctx->mtmd_ctx.get(), item.url), bm_deleter);
-                if (!bm) {
-                    result.success = false;
-                    result.error_msg = "Failed to load media: " + item.url;
-                    result.error_type = RN_ERROR_INVALID_PARAM;
-                    return result;
-                }
-                bitmaps.push_back(std::move(bm));
-            }
-
-            std::vector<const mtmd_bitmap*> bm_ptrs;
-            bm_ptrs.reserve(bitmaps.size());
-            for (const auto& bm : bitmaps) bm_ptrs.push_back(bm.get());
-
-            mtmd_input_chunks* chunks = mtmd_input_chunks_init();
-            mtmd_input_text input_text;
-            input_text.text          = cmpl_options.prompt.c_str();
-            input_text.text_len      = cmpl_options.prompt.size();
-            input_text.add_special   = true;
-            input_text.parse_special = true;
-            int32_t tok_res = mtmd_tokenize(
-                rn_ctx->mtmd_ctx.get(), chunks, &input_text, bm_ptrs.data(), bm_ptrs.size());
-            if (tok_res != 0) {
-                mtmd_input_chunks_free(chunks);
-                result.success = false;
-                result.error_msg = "mtmd_tokenize failed (" + std::to_string(tok_res) + ")";
-                result.error_type = RN_ERROR_INFERENCE;
-                return result;
-            }
-
-            n_media_prompt_tokens = mtmd_helper_get_n_tokens(chunks);
-            llama_pos new_n_past = 0;
-            std::vector<const mtmd_input_chunk *> all_chunks(mtmd_input_chunks_size(chunks));
-            for (size_t i = 0; i < all_chunks.size(); i++) all_chunks[i] = mtmd_input_chunks_get(chunks, i);
-            const int32_t eval_res = rn_eval_chunks(rn_ctx, all_chunks, &new_n_past);
-            mtmd_input_chunks_free(chunks);
+            n_media_prompt_tokens = mtmd_helper_get_n_tokens(media_prompt.ptr.get());
+            std::vector<const mtmd_input_chunk *> all_chunks(media_prompt.size());
+            for (size_t i = 0; i < all_chunks.size(); i++) all_chunks[i] = media_prompt[i];
+            const auto t0 = std::chrono::steady_clock::now();
+            llama_pos n_past = kv_hint_pos;
+            const int32_t eval_res = rn_eval_chunks(rn_ctx, all_chunks, &n_past, cmpl_options.kv_checkpoint_pos, &n_media_read);
             if (eval_res != 0) {
-                result.success = false;
-                result.error_msg = "mtmd eval failed (" + std::to_string(eval_res) + ")";
-                result.error_type = RN_ERROR_INFERENCE;
+                rn_decode_failed(result, rn_ctx, eval_res, n_past, "mtmd eval failed");
                 return result;
             }
-            cmpl_options.mtmd_encoded_n_past = static_cast<int32_t>(new_n_past);
+            media_read_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+            cmpl_options.mtmd_encoded_n_past = static_cast<int32_t>(n_past);
             cmpl_options.kv_hint_pos = -1;
         }
 
@@ -1198,12 +1257,14 @@ CompletionResult run_chat_completion(
         // Run standard completion with the processed prompt
         result = run_completion(rn_ctx, cmpl_options, callback);
         if (has_media) {
-            result.n_prompt_tokens = static_cast<int>(n_media_prompt_tokens);
+            result.n_prompt_tokens  = static_cast<int>(n_media_prompt_tokens);
+            // run_completion counts from its own start, after the prompt was read.
+            result.timings.prompt_n  = n_media_read;
+            result.timings.prompt_ms = media_read_ms;
+            result.timings.total_ms  = media_read_ms + result.timings.predicted_ms;
         }
         result.kv_cleared_reason = cleared;
         result.reasoning_budget_active = budget_active;
-        // kv_tokens now describes the cache (this prompt and its reply), or is empty.
-        rn_ctx->kv_render_identity = rn_ctx->kv_tokens.empty() ? std::string() : kv_render_identity;
 
         if (result.success) {
             // One full parse of the final output (server: task_result_state::update with is_partial=false).

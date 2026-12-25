@@ -11,8 +11,12 @@ import { TurboModuleRegistry } from 'react-native';
  */
 
 export interface LlamaContextType {
-  // This will be a native object reference that maps to
-  // a pointer to the llama_context C++ objec
+  readonly backend: 'cpu' | 'metal' | 'opencl' | 'hexagon'; // what the model runs on, after any fallback. 'hexagon' is the Snapdragon NPU
+  readonly n_gpu_layers: number;  // layers on that GPU or NPU, 0 on the CPU
+  readonly n_threads: number;     // CPU threads that read prompts. A reply uses at most 4 of them
+  readonly n_ctx: number;         // context size in tokens
+  readonly n_vocab: number;       // tokens the model knows
+  readonly n_embd: number;        // length of an embedding
 }
 
 export interface ModelLoadProgressEvent {
@@ -131,7 +135,7 @@ export interface LlamaModelParams {
 
   // Cooperative prompt-ingestion loop (values from loadLlamaModelInfo.suggestedChunkSize / isCpuOnly)
   // Kept because of earlier crashes on real Android devices. See docs/CONFIGURATION.md "Prompt pacing".
-  chunk_size?: number;   // tokens per decode call during prompt ingestion (default 128, clamped 8..512 and to n_batch)
+  chunk_size?: number;   // tokens per decode call during prompt ingestion (default: the best size for what the model runs on; clamped 8..512 and to n_batch)
   is_cpu_only?: boolean; // true = fixed 2 ms sleep after every chunk (does not change n_gpu_layers)
   prompt_chunk_gap_ms?: number; // GPU path: per-chunk time floor from the chunk start, +1 ms per 2048 prompt tokens (default 5)
 }
@@ -209,13 +213,16 @@ export interface LlamaTool {
 export type KvClearedReason =
   | 'none'             // a prefix matched and the tail was dropped
   | 'reset'            // reset_kv_cache was true
-  | 'media'            // the turn had image or audio
+  | 'media'            // the model keeps sound outside this cache, so every turn with a recording starts over
   | 'prompt_id'        // both calls set prompt_id and they differed
-  | 'render_identity'  // Jinja, reasoning format, template, tool choice, grammar, tools, or enable_thinking changed
-  | 'no_prefix'        // no leading id matched
+  | 'no_prefix'        // the prompt starts differently from the last one
   | 'seq_rm';          // a prefix matched and the backend could not drop the tail, so the cache was cleared
 
 export interface LlamaCompletionResult {
+  // completion() does not reject when the model fails. Check this before using the text.
+  success: boolean;
+  error?: string;                        // what went wrong, only when success is false
+  errorType?: number;                    // 0 invalid parameter, 1 model load, 2 context, 3 inference, 4 other. Only when success is false
   text: string;                          // The generated completion tex
   tokens_predicted: number;              // Number of tokens generated
   timings: {
@@ -399,7 +406,7 @@ export interface LlamaContextMethods {
    * See "Speech to text" in docs/CONFIGURATION.md.
    *
    * @param audioPath WAV, MP3 or FLAC. 16 kHz mono is what the models use.
-   * @param options.language 'fr' or 'fr-FR'. Left out: the model finds out. Rejects for one the model does not know.
+   * @param options.language 'fr' or 'fr-FR'. Left out: the model finds out. Rejects for most codes the model does not know, not for all.
    * @param onSegment Called with each part as soon as it is ready.
    */
   transcribeAudio(
@@ -446,7 +453,7 @@ export interface Spec extends TurboModule {
     availableMemoryMB: number;
     estimatedVramMB: number;
     mmprojSizeMB?: number;      // present when mmprojPath was supplied
-    suggestedChunkSize: number; // recommended chunk_size for initLlama (64=CPU, 128=GPU)
+    suggestedChunkSize: number; // recommended chunk_size for initLlama
     isCpuOnly: boolean;         // true when optimalGpuLayers == 0
     totalMemoryBytes: number;   // physical device memory. The context ceiling uses this, not free memory.
     kvBytesPerToken?: number;   // f16 K+V bytes for one token. Absent for hybrid and MLA models. initLlama does not clamp n_ctx.

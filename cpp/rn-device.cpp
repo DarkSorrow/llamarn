@@ -208,6 +208,20 @@ static int gpu_model(const std::string & name, const char * prefix) {
     return pos == std::string::npos ? 0 : atoi(name.c_str() + pos + strlen(prefix));
 }
 
+int rn_pick_chunk_size(const std::string & backend, bool iphone) {
+    // Seconds to the first word with b13710, 1,193 prompt tokens, Qwen3.5-0.8B, chunks of 64 / 128 / 256 / 512:
+    //   iPhone 12 CPU    7.60  6.13  5.47  5.30      iPhone 12 Metal  3.57  3.42  3.40  3.28
+    //   iPhone 15 CPU    4.95  4.09  3.57  3.42      iPhone 15 Metal  1.67  1.46  1.46  1.44
+    //   Pixel 9 CPU      8.43  8.40  8.58  8.77      S24 Ultra NPU    0.39  0.35  0.37  0.31
+    //   S24 Ultra CPU    3.36  3.41  3.23  3.16      S25 OpenCL       1.37  1.23  1.16  1.13
+    // An Android CPU gains nothing as long as the phone is cool. Small chunks let setNThreads() act sooner.
+    if (backend == "cpu") {
+        return iphone ? 256 : 64;
+    }
+    // OpenCL stays at 128: large chunks ended apps on some drivers, and one phone does not prove them safe.
+    return backend == "hexagon" ? 512 : 128;
+}
+
 std::vector<std::string> rn_pick_gpu_backends(const std::string & gpu_name) {
     // Snapdragon, OpenCL of b13665 against the CPU, Qwen3.5-0.8B Q4_K_M, prompt and reply in tok/s:
     //   840 (Galaxy S26 Ultra)  1074 and 71 to 390 and 66
@@ -237,13 +251,19 @@ std::vector<std::string> rn_pick_gpu_backends(const std::string & gpu_name) {
 }
 
 std::vector<std::pair<std::string, std::string>> rn_opencl_switches(const std::string & gpu_name) {
-    // kernel_gemv_noshuffle_q6_K_f32_tiled, used for the output layer of most models, starts 256 work items.
-    // The 830's compiler (E031.47) allows 192, and ggml ends the app on the error (-54). The 840 takes 256.
     const int adreno = gpu_model(gpu_name, "Adreno (TM) ");
-    if (adreno >= 830 && adreno < 840) {
-        return { { "GGML_OPENCL_Q6K_GEMV_TILED", "0" } };
+    std::vector<std::pair<std::string, std::string>> switches;
+    if (adreno >= 830) {
+        // gemm_coopk_q4_k_q8_1_dp4a.cl reads some Q4_K scales with the wrong sign when a batch has 2 to 4 tokens,
+        // and a prompt often ends with so few. b13710 still has it: https://github.com/mybigday/llama.rn/issues/429
+        switches.emplace_back("GGML_OPENCL_COOPK_DP4A", "0");
     }
-    return {};
+    if (adreno >= 830 && adreno < 840) {
+        // kernel_gemv_noshuffle_q6_K_f32_tiled, used for the output layer of most models, starts 256 work items.
+        // The 830's compiler (E031.47) allows 192, and ggml ends the app on the error (-54). The 840 takes 256.
+        switches.emplace_back("GGML_OPENCL_Q6K_GEMV_TILED", "0");
+    }
+    return switches;
 }
 
 static constexpr int  MAX_UNFINISHED = 2;
@@ -513,6 +533,14 @@ nlohmann::ordered_json rn_model_facts(const std::string & path) {
         rn_notes().set(note, facts.dump(-1, ' ', false, json::error_handler_t::replace));
     }
     return facts;
+}
+
+std::string rn_backend_name(ggml_backend_dev_t dev) {
+    if (!dev || ggml_backend_dev_type(dev) == GGML_BACKEND_DEVICE_TYPE_CPU) {
+        return "cpu";
+    }
+    const std::string name = ggml_backend_reg_name(ggml_backend_dev_backend_reg(dev));
+    return name == "HTP" ? "hexagon" : name == "OpenCL" ? "opencl" : name == "MTL" || name == "Metal" ? "metal" : name;
 }
 
 bool rn_check_decode(llama_context * ctx, int n_tokens) {
@@ -896,12 +924,12 @@ static void load_android_cpu_backends() {
 
     // Try loading all CPU variant libraries (from most advanced to baseline)
     // Score each one and register only the best compatible variant. A variant whose features
-    // the CPU lacks scores 0 and its handle is closed, so older devices never run v9 code.
+    // the CPU lacks scores 0 and its handle is closed.
     // Feature sets match ggml/src/CMakeLists.txt (ggml_add_cpu_backend_variant).
-    static constexpr std::array<const char*, 7> cpu_variants = {{
-        "libggml-cpu-android_armv9.2_2.so",  // DOTPROD + MATMUL_INT8 + FP16 + SVE + SVE2 + SME
-        "libggml-cpu-android_armv9.2_1.so",  // DOTPROD + MATMUL_INT8 + FP16 + SVE + SME
-        "libggml-cpu-android_armv9.0_1.so",  // DOTPROD + MATMUL_INT8 + FP16 + SVE2
+    // The armv9 variants (SVE2, SME) are left out: they are slower on every phone tried. With b13710 and armv8.6
+    // instead, a picture is read 2.2 to 3 times as fast and speech 22 to 39 % faster (Pixel 9, Galaxy S24 with
+    // Exynos, Galaxy S26 Ultra), and a prompt up to 38 % faster. scripts/build_android_external.sh drops them too.
+    static constexpr std::array<const char*, 4> cpu_variants = {{
         "libggml-cpu-android_armv8.6_1.so",  // DOTPROD + FP16 + MATMUL_INT8
         "libggml-cpu-android_armv8.2_2.so",  // DOTPROD + FP16
         "libggml-cpu-android_armv8.2_1.so",  // DOTPROD
