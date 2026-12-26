@@ -30,12 +30,15 @@ The table is `rn_pick_gpu_backends()` in [cpp/rn-device.cpp](cpp/rn-device.cpp).
 | OnePlus 12R | Adreno 740 | 219 / 37 | 151 / 24 |
 | Galaxy S24 Ultra | Adreno 750 | 358 / 48 | closes the app |
 
-Cheaper phones run on the CPU. Phone check with b13710 and Q4_0:
+Cheaper phones run on the CPU. Phone check with Q4_0, the first four with b13713, the other two with b13710, before the limit of 256 tokens for a picture:
 
 | Phone | Reads / writes | First word about a picture | Speech, times real time |
 | --- | --- | --- | --- |
+| Galaxy A53 (Exynos 1280) | 78 / 16 | 7.8 s | 3.2 |
+| Galaxy A15 | 71 / 15 | 9.0 s | 3.1 |
+| Galaxy M32 5G (Dimensity 720) | 66 / 15 | 9.4 s | 2.9 |
+| Galaxy A06 | 55 / 10 | 16.2 s | 1.7 |
 | Moto G71 5G (Snapdragon 695) | 84 / 18 | 9.2 s | 3.6 |
-| Galaxy M32 5G (Dimensity 720) | 70 / 16 | 11.7 s | 2.9 |
 | Huawei Nova 11 SE (Snapdragon 680) | 51 / 10 | 15.1 s | 1.6 |
 
 ### iPhone
@@ -64,6 +67,8 @@ Measured on real iPhones with b13710 and Q4_0, prompt / reply: iPhone 12 429 / 4
 | Mac M1 Pro, Metal | about 0.9 s | about 0.4 s |
 
 Most of the 1.9 s is llama.cpp rearranging the weights for the CPU. Without it the model loads in 0.5 s, but reads prompts half as fast.
+
+**Phones with 4 GB and the CPU.** The rearranged weights are a copy that the system cannot drop, so the library only makes it when 768 MB stay free besides the model: about 1.25 GB for Qwen3.5-0.8B. With less, the model runs from its file, about 40 % slower. The log then says `little free memory`. A Galaxy A06 is close to that limit. So release a model you do not need, and wait for `await model.release()` before you load the next one.
 
 ## When something goes wrong
 

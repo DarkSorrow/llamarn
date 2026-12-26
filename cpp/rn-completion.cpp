@@ -1,5 +1,6 @@
 #include "rn-llama.h"
 #include "rn-device.h"
+#include "rn-speculative.h"
 // Suppress unused function warnings from llama.cpp headers
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-function"
@@ -112,6 +113,9 @@ static void rn_apply_requested_threads(rn_llama_context * rn_ctx) {
     const int requested = rn_ctx->requested_n_threads.exchange(-1, std::memory_order_acq_rel);
     if (requested > 0) {
         rn_set_threads(rn_ctx->ctx, requested);
+        if (rn_ctx->speculative && rn_ctx->speculative->mtp_ctx()) {
+            rn_set_threads(rn_ctx->speculative->mtp_ctx(), requested);
+        }
     }
 }
 
@@ -224,6 +228,33 @@ static CompletionResult & rn_decode_failed(
                                  : std::string(what) + " (llama_process returned " + std::to_string(ret) + ")";
     return result;
 }
+
+// Tokens that were decoded together with the last one because they may follow it (rn-speculative.h).
+struct rn_guesses {
+    rn_llama_context * rn_ctx;
+    llama_tokens       tokens;
+    size_t             n_right = 0; // the ones the model wrote as well
+
+    // Where the scores for the next token are, for common_sampler_sample.
+    int scores_at() const { return tokens.empty() ? -1 : static_cast<int>(n_right); }
+
+    bool next_is(llama_token token) const { return n_right < tokens.size() && tokens[n_right] == token; }
+
+    // Takes the wrong ones out of the cache, which then ends at n_past. False when that is not possible.
+    bool settle(llama_pos n_past) {
+        if (tokens.empty()) {
+            return true;
+        }
+        const bool all_right = n_right == tokens.size();
+        common_speculative_accept(rn_ctx->speculative->guesser.get(), 0, static_cast<uint16_t>(n_right));
+        tokens.clear();
+        n_right = 0;
+        return all_right || rn_roll_back(rn_ctx, n_past) == n_past;
+    }
+
+    // Every way out of a reply leaves the cache and kv_tokens alike.
+    ~rn_guesses() { settle(static_cast<llama_pos>(rn_ctx->kv_tokens.size())); }
+};
 
 // Models whose memory cannot be rolled back to any earlier position.
 static bool rn_needs_checkpoints(const rn_llama_context * rn_ctx) {
@@ -347,6 +378,7 @@ static int32_t rn_read_tokens(rn_llama_context * rn_ctx, const llama_token * tok
             return ret;
         }
         if (keep_list) {
+            rn_speculative_read(*rn_ctx, batch);
             rn_ctx->kv_tokens.insert(rn_ctx->kv_tokens.end(), tokens + i, tokens + i + chunk);
         }
         const auto chunk_elapsed = std::chrono::steady_clock::now() - t0;
@@ -676,6 +708,20 @@ CompletionResult run_completion(
             return callback(chunk, false);
         };
 
+        // llama.cpp counts a decode of several tokens as reading, so a reply with guesses is timed here.
+        const bool guessing = rn_ctx->speculative != nullptr;
+        CompletionTimings read;
+        if (guessing) {
+            result.n_guessed = 0;
+            rn_speculative_begin(*rn_ctx);
+            llama_synchronize(rn_ctx->ctx);
+            const auto perf = llama_perf_context(rn_ctx->ctx);
+            read.prompt_n   = perf.n_p_eval + (perf.t_eval_ms > 0 ? perf.n_eval : 0); // n_eval is never below 1
+            read.prompt_ms  = perf.t_p_eval_ms + perf.t_eval_ms;
+        }
+        const auto write_start = std::chrono::steady_clock::now();
+        rn_guesses guesses{ rn_ctx, {} };
+
         while (state.has_next_token && (state.n_predict < 0 || state.n_remaining > 0)) {
             rn_apply_requested_threads(rn_ctx);
 
@@ -731,6 +777,7 @@ CompletionResult run_completion(
                 // kv_tokens holds the prompt and the reply, the same positions as the cache.
                 rn_kv_tokens_shift(rn_ctx->kv_tokens, n_keep, n_discard);
                 rn_ctx->kv_checkpoints.clear();
+                rn_speculative_begin(*rn_ctx);
 
                 state.n_past -= n_discard;
                 state.truncated = true;
@@ -739,7 +786,7 @@ CompletionResult run_completion(
             }
 
             // Sample the next token
-            llama_token token_id = common_sampler_sample(state.sampler.get(), rn_ctx->ctx, -1);
+            llama_token token_id = common_sampler_sample(state.sampler.get(), rn_ctx->ctx, guesses.scores_at());
 
             // Guard: sampler returns LLAMA_TOKEN_NULL (-1) when the grammar rejects all
             // candidates (e.g. malformed grammar or empty vocabulary after constraints).
@@ -769,9 +816,32 @@ CompletionResult run_completion(
             // step ahead of the KV cache, causing logit/sampler mismatch on Android GPU
             // backends (Vulkan/Adreno/Mali) and producing garbled output.
             // Correct order matches server-context.cpp and ai_chat.cpp: sample → decode → accept → n_past++
-            gen_batch.clear();
-            gen_batch.add(token_id, state.n_past, 0, true);
-            const int32_t ret = llama_process(rn_ctx->ctx, LLAMA_PROCESS_TYPE_DECODE, gen_batch.get());
+            int32_t ret = 0;
+            if (guesses.next_is(token_id)) {
+                guesses.n_right++; // decoded already
+                result.n_guessed_right++;
+            } else if (!guesses.settle(state.n_past)) {
+                ret = -1;
+            } else {
+                // The last guess has to leave room for the token after it.
+                int n_max = state.n_ctx - state.n_past - 2;
+                if (state.n_predict >= 0) {
+                    n_max = std::min(n_max, state.n_remaining);
+                }
+                const bool last = !options.ignore_eos && llama_vocab_is_eog(rn_ctx->vocab, token_id);
+                llama_tokens next = last ? llama_tokens{} : rn_speculative_guess(*rn_ctx, token_id, state.n_past, n_max);
+                gen_batch.clear();
+                gen_batch.add(token_id, state.n_past, 0, true);
+                for (size_t i = 0; i < next.size(); i++) {
+                    gen_batch.add(next[i], state.n_past + 1 + static_cast<llama_pos>(i), 0, true);
+                }
+                ret = llama_process(rn_ctx->ctx, LLAMA_PROCESS_TYPE_DECODE, gen_batch.get());
+                if (ret == 0 && guessing) {
+                    rn_speculative_read(*rn_ctx, gen_batch);
+                    result.n_guessed += static_cast<int>(next.size());
+                    guesses.tokens = std::move(next);
+                }
+            }
             if (ret != 0) {
                 result.content = state.generated.text;
                 result.generated = state.generated;
@@ -837,6 +907,10 @@ CompletionResult run_completion(
             }
         }
 
+        if (!guesses.settle(state.n_past)) {
+            rn_ctx->forget_kv(); // rn_roll_back cleared the cache: the next call reads its prompt again
+        }
+
         result.stopped_by_length = state.stopped_by_limit;
         result.context_shifted   = state.context_shifted;
         result.shift_n_keep      = state.shift_n_keep;
@@ -849,6 +923,12 @@ CompletionResult run_completion(
             result.timings.prompt_n     = perf.n_p_eval;
             result.timings.prompt_ms    = perf.t_p_eval_ms;
             result.timings.total_ms     = perf.t_p_eval_ms + perf.t_eval_ms;
+            if (guessing) {
+                read.predicted_n  = state.n_decoded;
+                read.predicted_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - write_start).count();
+                read.total_ms     = read.prompt_ms + read.predicted_ms;
+                result.timings    = read;
+            }
         }
 
         // Set the result. content is the kept text; generated carries the token ids for session.finish.
@@ -1232,6 +1312,13 @@ CompletionResult run_chat_completion(
         size_t  n_media_prompt_tokens = 0;
         if (has_media) {
             n_media_prompt_tokens = mtmd_helper_get_n_tokens(media_prompt.ptr.get());
+            if (n_media_prompt_tokens >= llama_n_ctx(rn_ctx->ctx)) {
+                result.success    = false;
+                result.error_type = RN_ERROR_INVALID_PARAM;
+                result.error_msg  = "Prompt too long: " + std::to_string(n_media_prompt_tokens) + " tokens exceeds context size "
+                    + std::to_string(llama_n_ctx(rn_ctx->ctx)) + ". Use a larger n_ctx, or a smaller image_max_tokens for photos";
+                return result;
+            }
             std::vector<const mtmd_input_chunk *> all_chunks(media_prompt.size());
             for (size_t i = 0; i < all_chunks.size(); i++) all_chunks[i] = media_prompt[i];
             const auto t0 = std::chrono::steady_clock::now();
@@ -1343,6 +1430,10 @@ CompletionResult run_chat_completion(
             response["context_shifted"] = result.context_shifted;
             response["kv_cleared_reason"] = result.kv_cleared_reason;
             response["reasoning_budget_active"] = result.reasoning_budget_active;
+            if (result.n_guessed >= 0) {
+                response["draft_tokens"]          = result.n_guessed;
+                response["draft_tokens_accepted"] = result.n_guessed_right;
+            }
 
             // Store the response in the result
             result.chat_response = response;

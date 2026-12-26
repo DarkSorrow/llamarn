@@ -95,6 +95,10 @@ interface LlamaModelParams {
   use_mmap?: boolean;         // force memory-mapped loading on/off
   use_mlock?: boolean;        // lock model pages in RAM (prevents swapping)
 
+  // Write several tokens per step: guess the next ones and keep the right ones.
+  // Off unless you ask: 'ngram' makes tool calls faster and other text a little slower.
+  speculative?: { types?: ('ngram' | 'mtp')[]; n_max?: number };
+
   // Model behavior parameters
   embedding?: boolean;        // use embedding mode (default: false)
   seed?: number;              // RNG seed for reproducibility
@@ -116,6 +120,9 @@ interface LlamaModelParams {
 
   // Thinking and reasoning options
   reasoning_budget?: number;      // 0/omitted = thinking off, -1 = unlimited, >0 = token cap
+  // Keep what earlier replies were thinking in the prompt (default: false). Qwen3.5 without thinking: a new question then
+  // reads only itself. Good with 0.8B, not with 2B, which then repeats tool calls instead of answering.
+  preserve_reasoning?: boolean;
   reasoning_format?: string;      // 'none' | 'auto' (default) | 'deepseek' | 'deepseek-legacy'
   parallel_tool_calls?: boolean;  // multiple tool calls per response (omitted = template capability)
 
@@ -127,6 +134,8 @@ interface LlamaModelParams {
 
   // Multimodal
   mmproj?: string;            // path to multimodal projection model (.gguf)
+  image_max_tokens?: number;  // most tokens one photo may take: more reads smaller print, and takes longer
+                              // (default for Qwen: 256 on the CPU, 512 on a GPU or NPU; others: the model's own limit)
   capabilities?: Array<'vision-chat' | 'image-encode' | 'audio-transcribe' | 'vision-reasoning'>;
 
   // Cooperative prompt-ingestion loop
@@ -150,7 +159,7 @@ type LlamaModel = LlamaContextType & LlamaContextMethods;
 interface LlamaContextType {
   readonly backend: 'cpu' | 'metal' | 'opencl' | 'hexagon'; // what it runs on, after any fallback. 'hexagon' = Snapdragon NPU
   readonly n_gpu_layers: number;  // layers on that GPU or NPU, 0 on the CPU
-  readonly n_threads: number;     // CPU threads that read prompts. A reply uses at most 4 of them
+  readonly n_threads: number;     // CPU threads that read prompts. A reply uses at most 3 of them
   readonly n_ctx: number;         // context size in tokens
   readonly n_vocab: number;       // tokens the model knows
   readonly n_embd: number;        // length of an embedding

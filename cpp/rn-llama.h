@@ -53,9 +53,14 @@ struct rn_common_params : common_params {
     int  prompt_chunk_gap_ms = 5;
 };
 
+struct rn_speculative; // rn-speculative.h
+
 // One loaded model and everything that belongs to it. Destroying it frees all of it, in the reverse
 // order of the members: batches, audio/image part and templates before the context and the model.
 struct rn_llama_context {
+    rn_llama_context();
+    ~rn_llama_context();
+
     // First, so it goes last: see rn_gpu_plan::use.
     std::shared_ptr<void> gpu_use;
 
@@ -92,7 +97,7 @@ struct rn_llama_context {
     // What the model runs on after any fallback, see rn_backend_name().
     std::string backend = "cpu";
 
-    // The core kept free for the thread that decodes, see rn_pin_threads(). -1 = any.
+    // The core kept free for the thread that decodes, see rn_place_threads(). -1 = any.
     int calling_core = -1;
 
     // KV cache prefix reuse state.
@@ -130,6 +135,9 @@ struct rn_llama_context {
     // Reused decode batches (one per context) to avoid per-request alloc/free churn.
     std::unique_ptr<common_batch> gen_batch;
     std::unique_ptr<common_batch> ingest_batch;
+
+    // Null when this model writes one token at a time. After init_result: its context reads from the model's.
+    std::unique_ptr<rn_speculative> speculative;
 };
 
 void rn_init_batches(rn_llama_context* rn_ctx);

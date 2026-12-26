@@ -4,11 +4,11 @@
   perf/run.py mac                                      this Mac (needs the RN_TEST_* models)
   perf/run.py usb [adb serial]                         a phone or emulator on this computer
   perf/run.py firebase <project> <model>:<version> ... real phones at Firebase Test Lab, e.g. husky:35
-  perf/run.py browserstack <app> <device>:<version> ... real phones at BrowserStack App Automate, three at a time
+  perf/run.py browserstack <app> <device>:<version> ... real phones at BrowserStack App Automate, five at a time
 
 --dialogs (browserstack, mac) runs perf/dialogs.js instead, and saves in perf/results/next-dialogs.json
 --talk (browserstack, mac) runs the long conversation of perf/dialogs.js, and saves in perf/results/next-talk.json
---tuning (browserstack) runs perf/tuning.js instead, and saves in build/tuning
+--tuning (firebase, browserstack) runs perf/tuning.js instead, and saves in build/tuning
 --as <version> writes to perf/results/<version>.json instead.
 Phones only get an app of perf/build_app.py, and only while the code is still the one it was built from.
 usb and firebase take build/apps/<id>-Q4_0.apk; --apk <file> takes another one.
@@ -69,7 +69,10 @@ def parse(log, app=None):
     another app than the wanted one was running."""
     rows = [read_row(line.split("PERF ", 1)[1], log) for line in log.splitlines() if re.search(r"PERF [{\[]", line)]
     if not rows or rows[-1] != {"done": True}:
-        print("  did not finish, last lines:\n  " + "\n  ".join(line[-200:] for line in log.splitlines()[-6:]))
+        lines = log.splitlines()
+        # A phone goes on logging after the app is gone, so look for the app and for what ended it.
+        ours = [line for line in lines if re.search(r"ReactNativeJS|RNLlamaCpp|llamarn|lowmemorykiller|Fatal signal|FATAL", line)]
+        print("  did not finish, last lines:\n  " + "\n  ".join(line[-200:] for line in (ours or lines)[-12:]))
         return None
     device = rows[0]
     if app and device.get("app") != app:
@@ -138,13 +141,16 @@ def usb(apk, serial=None):
     return [result]
 
 
-ROBO = [{"id": 1, "crawlStage": "crawl", "maxNumberOfRuns": 1,
-         "contextDescriptor": {"condition": "element_present", "elementDescriptors": [{"textRegex": "(?i)phone check"}]},
-         "actions": [{"eventType": "VIEW_CLICKED", "elementDescriptors": [{"textRegex": "(?i)phone check"}]}]
-         + [{"eventType": "WAIT", "delayTime": 60000}] * 10 + [{"eventType": "TERMINATE_CRAWL"}]}]
+def robo(title):
+    """Taps the button and waits: what Test Lab does by itself would disturb the measurement."""
+    button = [{"textRegex": f"(?i){title}"}]
+    return [{"id": 1, "crawlStage": "crawl", "maxNumberOfRuns": 1,
+             "contextDescriptor": {"condition": "element_present", "elementDescriptors": button},
+             "actions": [{"eventType": "VIEW_CLICKED", "elementDescriptors": button}]
+             + [{"eventType": "WAIT", "delayTime": 60000}] * 10 + [{"eventType": "TERMINATE_CRAWL"}]}]
 
 
-def firebase(apk, project, *phones):
+def firebase(apk, project, *phones, title="Phone Check"):
     """Free plan only: five phones a day. Refuses to run in a project that could be billed."""
     app = current_app(apk)
     env = {**os.environ, "CLOUDSDK_CORE_DISABLE_PROMPTS": "1"}
@@ -152,14 +158,14 @@ def firebase(apk, project, *phones):
     if billing != "False":
         sys.exit(f"{project} has billing switched on, not running")
     with tempfile.TemporaryDirectory() as folder:
-        robo = Path(folder) / "robo.json"
-        robo.write_text(json.dumps(ROBO))
+        script = Path(folder) / "robo.json"
+        script.write_text(json.dumps(robo(title)))
 
         def test(phone):
             model, version = phone.split(":")
             done = subprocess.run(
                 ["gcloud", "firebase", "test", "android", "run", "--project", project, "--type", "robo", "--app", str(apk),
-                 "--robo-script", str(robo), "--device", f"model={model},version={version}", "--timeout", "840s"],
+                 "--robo-script", str(script), "--device", f"model={model},version={version}", "--timeout", "840s"],
                 capture_output=True, env=env)
             said = (done.stdout + done.stderr).decode(errors="replace")
             bucket = re.search(r"storage/browser/([^\]\s]+)", said)
@@ -212,7 +218,7 @@ def main():
     tuning = "--tuning" in args
     if tuning:
         args.remove("--tuning")
-        if args[:1] != ["browserstack"]:
+        if args[:1] not in (["browserstack"], ["firebase"]):
             sys.exit(__doc__)
     dialogs = next((name for name in ("dialogs", "talk") if f"--{name}" in args), None)
     if dialogs:
@@ -228,7 +234,7 @@ def main():
         if not Path(rest[0]).exists():
             sys.exit(f"{rest[0]} is missing. Build it: perf/build_app.py android")
     if tuning:
-        results = browserstack(*rest, title="Phone Tuning")
+        results = {"firebase": firebase, "browserstack": browserstack}[where](*rest, title="Phone Tuning")
         save(options["--as"], results, ROOT / "build/tuning")
     elif dialogs:
         results = mac(f"js_{dialogs}") if where == "mac" else browserstack(*rest, title=f"Phone {dialogs.title()}")

@@ -68,6 +68,7 @@ add_library(
     STATIC
     ${RN_MTMD_SOURCES}
     ${CPP_DIR}/rn-multimodal.cpp
+    ${CPP_DIR}/rn-photo.cpp
 )
 
 target_include_directories(mtmd PRIVATE
@@ -99,6 +100,7 @@ add_library(
     ${CPP_DIR}/SystemUtils.cpp
     ${CPP_DIR}/rn-completion.cpp
     ${CPP_DIR}/rn-device.cpp
+    ${CPP_DIR}/rn-speculative.cpp
     ${CPP_DIR}/rn-transcribe.cpp
 )
 
@@ -217,6 +219,7 @@ target_link_libraries(
     reactnative
     fbjni
     android
+    jnigraphics # The phone's picture decoder, for rn-photo.cpp
     log
     dl          # Required for dynamic loading of backend libraries
 )

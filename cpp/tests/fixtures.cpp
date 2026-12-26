@@ -1,5 +1,6 @@
 #include "fixtures.h"
 #include "rn-device.h"
+#include "rn-speculative.h"
 
 #include "log.h"
 
@@ -67,17 +68,15 @@ std::unique_ptr<rn_test_model> rn_test_load_model(
     params.n_gpu_layers = 0;
     params.fit_params   = false;
     params.use_jinja    = true;
-    params.cpuparams.n_threads = 4;
-    params.cpuparams.poll      = 1;
+    params.cpuparams.poll = 1;
 #ifdef __ANDROID__
-    rn_pin_threads(params, rn_read_core_capacities()); // as the app does
+    rn_place_threads(params, 4, rn_read_core_capacities()); // as the app does
+#else
+    rn_place_threads(params, 4, {});
 #endif
     if (tweak) {
         tweak(params);
     }
-    postprocess_cpu_params(params.cpuparams,       nullptr);
-    postprocess_cpu_params(params.cpuparams_batch, &params.cpuparams);
-
     auto init = common_init_from_params(params);
     if (!init || !init->context()) {
         throw std::runtime_error(std::string("failed to load model ") + path);
@@ -90,7 +89,7 @@ std::unique_ptr<rn_test_model> rn_test_load_model(
     m->rn->init_result  = std::move(init);
     m->rn->vocab        = llama_model_get_vocab(m->rn->model);
     m->rn->calling_core = rn_calling_core(params);
-    rn_set_threads(m->rn->ctx, params.cpuparams.n_threads);
+    rn_set_threads(m->rn->ctx, params.cpuparams_batch.n_threads);
     m->rn->params       = params;
     m->rn->params.chunk_size  = chunk_size;
     m->rn->params.is_cpu_only = false;
@@ -98,6 +97,7 @@ std::unique_ptr<rn_test_model> rn_test_load_model(
     m->rn->chat_templates = common_chat_templates_init(m->rn->model, "");
     rn_init_batches(m->rn.get());
     m->rn->kv_seq_rm_type = common_context_can_seq_rm(m->rn->ctx);
+    rn_start_speculative(*m->rn, params);
 
     llama_set_abort_callback(
         m->rn->ctx,
@@ -109,12 +109,12 @@ std::unique_ptr<rn_test_model> rn_test_load_model(
     return m;
 }
 
-std::unique_ptr<rn_test_model> rn_test_load_vision() {
+std::unique_ptr<rn_test_model> rn_test_load_vision(int image_max_tokens, const std::function<void(rn_common_params &)> & configure) {
     const char * mmproj = getenv("RN_TEST_MMPROJ");
     if (!mmproj || !*mmproj) {
         return nullptr;
     }
-    auto m = rn_test_load_model(2048, 512, 128);
+    auto m = rn_test_load_model(2048, 512, 128, configure);
     if (!m) {
         return nullptr;
     }
@@ -123,6 +123,7 @@ std::unique_ptr<rn_test_model> rn_test_load_vision() {
     mparams.n_threads     = 4;
     mparams.print_timings = false;
     mparams.warmup        = false;
+    mparams.image_max_tokens = image_max_tokens;
     m->rn->mtmd_ctx.reset(mtmd_init_from_file(mmproj, m->rn->model, mparams));
     if (!m->rn->mtmd_ctx) {
         throw std::runtime_error(std::string("failed to load mmproj ") + mmproj);
@@ -136,7 +137,7 @@ std::unique_ptr<rn_test_model> rn_test_load_model(int, int, int, const std::func
     return nullptr;
 }
 
-std::unique_ptr<rn_test_model> rn_test_load_vision() {
+std::unique_ptr<rn_test_model> rn_test_load_vision(int, const std::function<void(rn_common_params &)> &) {
     return nullptr;
 }
 
@@ -172,5 +173,13 @@ std::string rn_test_stderr(const std::function<void()> & run) {
     if (error) {
         std::rethrow_exception(error);
     }
-    return text;
+    // Depends on what else runs on this computer, so no test can count on it.
+    std::istringstream all(text);
+    std::string kept;
+    for (std::string line; std::getline(all, line);) {
+        if (line.find("little free memory") == std::string::npos) {
+            kept += line + "\n";
+        }
+    }
+    return kept;
 }

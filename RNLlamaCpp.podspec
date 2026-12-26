@@ -117,7 +117,7 @@ Pod::Spec.new do |s|
     "SWIFT_OPTIMIZATION_LEVEL" => "-O",
     "ENABLE_BITCODE" => "NO",
     "DEFINES_MODULE" => "YES",
-    "OTHER_LDFLAGS" => "$(inherited) -framework Accelerate -framework Foundation -framework Metal -framework MetalKit",
+    "OTHER_LDFLAGS" => "$(inherited) -framework Accelerate -framework Foundation -framework Metal -framework MetalKit -framework CoreGraphics -framework ImageIO",
     # These preprocessor macros ensure TurboModule registration works correctly
     "GCC_PREPROCESSOR_DEFINITIONS" => ["$(inherited)", "RCT_NEW_ARCH_ENABLED=1", 
                                        "__STDC_FORMAT_MACROS=1", # For format macros in C++
@@ -126,7 +126,7 @@ Pod::Spec.new do |s|
 
   # Add user_target_xcconfig to propagate linker flags and fix framework issues
   s.user_target_xcconfig = {
-    "OTHER_LDFLAGS" => "$(inherited) -framework Accelerate -framework Foundation -framework Metal -framework MetalKit",
+    "OTHER_LDFLAGS" => "$(inherited) -framework Accelerate -framework Foundation -framework Metal -framework MetalKit -framework CoreGraphics -framework ImageIO",
     "FRAMEWORK_SEARCH_PATHS" => "$(inherited) $(PLATFORM_DIR)/Developer/Library/Frameworks"
   }
 

@@ -157,10 +157,10 @@ module.exports = async function runDialogs({ initLlama, chat, speech, vision, ph
   const rows = [];
 
   // Without n_batch and chunk_size: the library knows the best ones for each processor.
-  const loadChat = (n_ctx) => initLlama({
+  const loadChat = (n_ctx, more = {}) => initLlama({
     model: chat, n_ctx, n_gpu_layers: layers, is_cpu_only: layers === 0, use_jinja: true,
     reasoning_format: 'auto', reasoning_budget: 0, parallel_tool_calls: false,
-    ...(vision ? { mmproj: vision.mmproj, capabilities: ['vision-chat'] } : {}),
+    ...(vision ? { mmproj: vision.mmproj, capabilities: ['vision-chat'] } : {}), ...more,
   });
 
   // temperature 0, so that two versions can be compared. The rest is what an app would send.
@@ -277,7 +277,9 @@ module.exports = async function runDialogs({ initLlama, chat, speech, vision, ph
     };
   };
   for (const [name, { window, cut, system, tools, settings }] of Object.entries(LONG_TALKS)) {
-    await dialog(`talk-${name}`, async () => [await loadChat(window)], async (add, model) => {
+    // Reads half as much with 0.8B. The 2B model (the one with a prefix) then calls tools without end.
+    const more = name === 'after' && !prefix ? { preserve_reasoning: true } : {};
+    await dialog(`talk-${name}`, async () => [await loadChat(window, more)], async (add, model) => {
       if (name === 'after') {
         const start = Date.now();
         const ready = await ask(model, [{ role: 'system', content: system }, { role: 'user', content: 'Hi' }], tools, settings, 1);

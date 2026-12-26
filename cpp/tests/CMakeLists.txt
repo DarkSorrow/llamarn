@@ -70,9 +70,12 @@ if (RN_TESTS_WITH_BRIDGE)
         test-completion.cpp
         test-device.cpp
         test-image.cpp
+        test-speculative.cpp
         ${RN_CPP_DIR}/rn-completion.cpp
         ${RN_CPP_DIR}/rn-device.cpp
         ${RN_CPP_DIR}/rn-multimodal.cpp
+        ${RN_CPP_DIR}/rn-photo.cpp
+        ${RN_CPP_DIR}/rn-speculative.cpp
         ${RN_CPP_DIR}/rn-transcribe.cpp
     )
 endif()
@@ -94,7 +97,8 @@ if (GGML_METAL)
 endif()
 target_link_libraries(rn_bridge_tests PRIVATE rn_mtmd rn_common llama)
 if (APPLE)
-    target_link_libraries(rn_bridge_tests PRIVATE "-framework CoreVideo" "-framework CoreFoundation")
+    target_link_libraries(rn_bridge_tests PRIVATE "-framework CoreVideo" "-framework CoreFoundation"
+        "-framework CoreGraphics" "-framework ImageIO")
 endif()
 
 # The Turbo Module itself, called from JavaScript. React Native's sources come from node_modules, the JS
@@ -147,6 +151,8 @@ if (RN_TESTS_WITH_BRIDGE)
         ${RN_CPP_DIR}/rn-completion.cpp
         ${RN_CPP_DIR}/rn-device.cpp
         ${RN_CPP_DIR}/rn-multimodal.cpp
+        ${RN_CPP_DIR}/rn-photo.cpp
+        ${RN_CPP_DIR}/rn-speculative.cpp
         ${RN_CPP_DIR}/rn-transcribe.cpp
     )
     target_include_directories(rn_bench PRIVATE
@@ -155,7 +161,8 @@ if (RN_TESTS_WITH_BRIDGE)
         $<TARGET_PROPERTY:rn_bridge_tests,COMPILE_DEFINITIONS>)
     target_link_libraries(rn_bench PRIVATE rn_mtmd rn_common llama)
     if (APPLE)
-        target_link_libraries(rn_bench PRIVATE "-framework CoreVideo" "-framework CoreFoundation")
+        target_link_libraries(rn_bench PRIVATE "-framework CoreVideo" "-framework CoreFoundation"
+        "-framework CoreGraphics" "-framework ImageIO")
     endif()
 endif()
 

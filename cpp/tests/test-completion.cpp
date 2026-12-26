@@ -692,7 +692,7 @@ RN_TEST(chat_follow_up_reads_only_the_last_turn) {
     std::vector<std::pair<std::string, std::string>> history = { { "system", agent_system() }, { "user", "Name a fruit." } };
     auto r = run_chat_completion(rn, chat(history, 8), no_stream);
     RN_CHECK(r.success);
-    for (const char * next : { "Name a color.", "Name an animal." }) {
+    for (const char * next : { "What color is snow?", "What is the capital of France?" }) { // one clear answer each
         history.push_back({ "assistant", chat_content(r) });
         history.push_back({ "user", next });
         r = run_chat_completion(rn, chat(history, 8), no_stream);

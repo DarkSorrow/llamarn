@@ -2,7 +2,7 @@
 
 The last four versions. Coming from 0.11.3 or older, also read the [notes of 0.12.0](https://github.com/DarkSorrow/llamarn/blob/0.12.0/BREAKING.md), which go back further.
 
-## 0.13.0: llama.cpp b13710, faster on many Android phones
+## 0.13.0: llama.cpp b13713, faster on many Android phones
 
 **What to change in your app**
 
@@ -13,10 +13,16 @@ The last four versions. Coming from 0.11.3 or older, also read the [notes of 0.1
 
 - **A picture no longer clears what was read.** A question with a picture keeps the system message, the tools and the chat before it. A tool round or a second question about the same picture does not read the picture again. `kv_cleared_reason` is no longer `'media'` on these turns, and `timings.prompt_n` counts what was really read.
 - **Agents on Qwen3.5 are quicker.** A tool round reads the tool call and its result, not the whole question again. After `stopCompletion()` the next message continues the chat instead of reading all of it.
-- **Long Qwen3.5 chats without thinking answer sooner.** The model's template took a mark out of earlier replies, so each question also read the last reply and its tool results again. Now a question reads only itself. This does not happen when you pass your own `chat_template`.
+- **New option `preserve_reasoning`, for long Qwen3.5-0.8B chats without thinking.** The model's template takes a mark out of earlier replies, so each question also reads the last reply and its tool results again. With `preserve_reasoning: true` a question reads only itself: half as much reading over a chat of 17 messages. Leave it off for Qwen3.5-2B, which then calls tools again and again instead of answering.
 - **Changing `tool_choice` or the grammar no longer reads the chat again.** Only the words of the prompt count. llama.cpp adds a sentence to the last user message for `'none'` and for named tools, so reading starts again at that message; the system prompt and the tools stay. When a model repeats a tool call, the cheapest answer is a tool message that says the result is already there. `kv_cleared_reason` can no longer be `'render_identity'`.
 - **Newer Android phones that run on the CPU read pictures more than twice as fast**, 3.2 instead of 7.4 s on a Pixel 9. Prompts and speech are about a quarter faster (Pixel 9 and Galaxy S24 with Exynos). See [GPU.md](GPU.md#why-no-armv9-library).
 - **iPhones that run on the CPU read long prompts faster**, 20 to 30 % on an iPhone 12 and 15 with the GPU switched off.
+- **Photos can be sent as the camera saved them.** HEIC and WebP work where the phone can open them, a photo lying on its side is turned upright, and a large one is made smaller while it is opened. Before, HEIC and WebP failed, and the model saw many photos sideways. With Qwen models a photo now takes at most 256 tokens on the CPU and 512 on a GPU or NPU, instead of 2,116: a Pixel 9 answers after 2.6 s. The new option `image_max_tokens` changes that, for a page of small print.
+- **New option `speculative`: tool calls written faster**, 10 to 12 % on a Pixel 9 and a Galaxy M32 (CPU) and up to 30 % on an iPhone 15. Words that were already in the conversation, such as names, numbers and the fields of a tool result, are copied several at a time, and the model still checks each one. Other text is mostly a little slower, so it is off unless you turn it on. See [Guessing ahead](docs/CONFIGURATION.md#27-guessing-ahead).
+- **Replies are written with 3 CPU threads at most** (was 4), also when you set `n_threads` higher. On a Pixel 9 the same text takes 20 % less processor time and is as fast. They now always get the fastest cores, and the threads that only read stay asleep while the reply is written.
+- **A model takes about 450 MB less memory** (Qwen3.5). llama.cpp keeps room for the scores of a whole batch unless it is told that one token at a time is enough. Phones with little memory can now put more layers on the GPU.
+- **The log says `little free memory`** when a phone has no room for the faster arrangement of a model on the CPU. The model then runs about 40 % slower, see [GPU.md](GPU.md#what-happens-at-the-first-start).
+- **A photo that does not fit into `n_ctx` says so**, instead of "mtmd eval failed".
 - **`chunk_size` has a new default**: 256 on an iPhone CPU, 64 on an Android CPU, 128 on Metal and OpenCL, 512 on the Snapdragon NPU. It was 128 everywhere when left out. On the NPU this can change the wording of an answer.
 - **`model.backend`, `model.n_gpu_layers` and `model.n_threads`** say what the model really runs on.
 - **`addModelLoadProgressListener` and the missing types** can be imported from the package.

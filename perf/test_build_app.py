@@ -1,4 +1,6 @@
 """python3 -m unittest discover perf"""
+import contextlib
+import io
 import json
 import tempfile
 import unittest
@@ -76,6 +78,14 @@ class Guard(unittest.TestCase):
         self.assertEqual(run.parse(log, "0123456789ab")["app"], "0123456789ab")
         self.assertIsNone(run.parse(log, "ba9876543210"))
         self.assertIsNone(run.parse(log.replace('"app":"0123456789ab",', ""), "0123456789ab"))
+
+    def test_an_unfinished_run_shows_what_the_app_did_last(self):
+        log = "\n".join(["I ReactNativeJS: loading the model", "I lowmemorykiller: Kill 'llamarn.example'", *["D Other: noise"] * 20])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertIsNone(run.parse(log))
+        self.assertIn("loading the model", out.getvalue())
+        self.assertIn("lowmemorykiller", out.getvalue())
 
     def test_a_line_that_android_cut_is_read_from_the_screen(self):
         log = "\n".join(("PERF " + ROW % "0123456789ab", 'PERF {"case":"agent","turns":[{"ask":"Where', 'PERF {"done":true}',

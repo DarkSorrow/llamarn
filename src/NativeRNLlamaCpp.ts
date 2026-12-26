@@ -13,7 +13,7 @@ import { TurboModuleRegistry } from 'react-native';
 export interface LlamaContextType {
   readonly backend: 'cpu' | 'metal' | 'opencl' | 'hexagon'; // what the model runs on, after any fallback. 'hexagon' is the Snapdragon NPU
   readonly n_gpu_layers: number;  // layers on that GPU or NPU, 0 on the CPU
-  readonly n_threads: number;     // CPU threads that read prompts. A reply uses at most 4 of them
+  readonly n_threads: number;     // CPU threads that read prompts. A reply uses at most 3 of them
   readonly n_ctx: number;         // context size in tokens
   readonly n_vocab: number;       // tokens the model knows
   readonly n_embd: number;        // length of an embedding
@@ -74,6 +74,14 @@ export interface LlamaStreamChunk {
   reasoning_content?: string; // chat calls: thinking-text delta from the chat parser
 }
 
+export interface LlamaSpeculativeParams {
+  // 'ngram' copies what followed the same words earlier in the conversation. Works with every model.
+  // 'mtp' uses the MTP part of the model file, and is left out when the file has none.
+  // [] turns guessing off.
+  types?: ('ngram' | 'mtp')[];
+  n_max?: number;             // longest guess in tokens (default: the best one for each kind)
+}
+
 export interface LlamaModelParams {
   // Model loading parameters
   model: string;               // path to the model file
@@ -95,6 +103,10 @@ export interface LlamaModelParams {
   //   both true      -> MMAP_MLOCK
   use_mmap?: boolean;         // force memory-mapped loading on/off
   use_mlock?: boolean;        // lock model pages in RAM (prevents swapping)
+
+  // Write several tokens per step: guess the next ones and keep the right ones. The answers stay the same.
+  // Off unless you ask: 'ngram' makes tool calls faster and other text a little slower.
+  speculative?: LlamaSpeculativeParams;
 
   // Model behavior parameters
   embedding?: boolean;        // use embedding mode (default: false)
@@ -118,6 +130,9 @@ export interface LlamaModelParams {
 
   // Thinking and reasoning options
   reasoning_budget?: number;  // Omitted or 0 turns thinking off. -1 is unlimited. >0 is the sampler cap. A completion cannot turn thinking on.
+  // Keep what earlier replies were thinking in the prompt (default: false). Qwen3.5 without thinking: a new question then
+  // reads only itself. Good with 0.8B, not with 2B, which then repeats tool calls instead of answering.
+  preserve_reasoning?: boolean;
   // Default 'auto': thinking goes to message.reasoning_content. 'none' leaves it in content.
   reasoning_format?: LlamaReasoningFormat;
   parallel_tool_calls?: boolean; // more than one tool call per reply. Omitted = what the chat template supports (llama-server default)
@@ -131,6 +146,8 @@ export interface LlamaModelParams {
   // Multimodal
   mmproj?: string;               // path to multimodal projection model (.gguf)
   image_marker?: string;         // custom placeholder token (default: <__media__>)
+  image_max_tokens?: number;     // most tokens one photo may take: more reads smaller print, and takes longer
+                                 // (default for Qwen: 256 on the CPU, 512 on a GPU or NPU; others: the model's own limit)
   capabilities?: ModelCapability[]; // declare which modalities are active
 
   // Cooperative prompt-ingestion loop (values from loadLlamaModelInfo.suggestedChunkSize / isCpuOnly)
@@ -232,6 +249,8 @@ export interface LlamaCompletionResult {
     prompt_ms: number;                   // Time spent processing prompt (ms)
     total_ms: number;                    // Total time spent (ms)
   };
+  draft_tokens?: number;                 // tokens guessed ahead, only when the model does that (see speculative)
+  draft_tokens_accepted?: number;        // how many of them were right
   context_shifted?: boolean;             // true on the call whose generation slid the context window
   kv_cleared_reason?: KvClearedReason;   // why this call encoded from the start of the cache
   reasoning_budget_active?: boolean;     // true only when this call installed a positive thinking-token cap

@@ -104,7 +104,7 @@ std::vector<bool> tenths_with_sound(const mtmd_bitmap * audio, size_t rate) {
 // The encoder does most of the work, and its threads are fixed when the model loads. So when the app asked
 // for fewer threads (setNThreads, on a hot phone), rest between parts: 1 thread of 4 = work a quarter of the time.
 void rest_if_slowed_down(const rn_llama_context * rn_ctx, std::chrono::steady_clock::duration worked) {
-    const int full = rn_ctx->params.cpuparams.n_threads;
+    const int full = rn_ctx->params.cpuparams_batch.n_threads;
     const int now  = llama_n_threads_batch(rn_ctx->ctx);
     if (now <= 0 || now >= full) {
         return;

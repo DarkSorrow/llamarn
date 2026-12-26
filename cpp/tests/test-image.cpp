@@ -1,8 +1,14 @@
 #include "fixtures.h"
 #include "rn-multimodal.h"
+#include "rn-photo.h"
+#include "rn-speculative.h"
 #include "rn-test.h"
 
+#include <cmath>
 #include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -275,4 +281,179 @@ RN_TEST(image_stopped_reply_then_again) {
     printf("     after the stop read %d of %d\n", again.timings.prompt_n, again.n_prompt_tokens);
     RN_CHECK(again.timings.prompt_n < again.n_prompt_tokens - 250);
     RN_CHECK_EQ(content_of(again), content_of(cold_run(rn, ask)));
+}
+
+// --- Photos as a camera saves them. RN_TEST_PICTURES is for a phone, where the repo is not there.
+
+static std::vector<unsigned char> read_picture(const std::string & path) {
+    std::ifstream in(path, std::ios::binary);
+    return { std::istreambuf_iterator<char>(in), {} };
+}
+
+static std::string photo_path(const std::string & name) {
+    const char * folder = getenv("RN_TEST_PICTURES");
+    return (folder ? folder : std::string(RN_TEST_ROOT) + "/../../perf/pictures") + "/" + name;
+}
+
+static std::optional<rn_photo> photo(const std::string & name, uint32_t max_side = 2048) {
+    const auto bytes = read_picture(photo_path(name));
+    return rn_decode_photo(bytes.data(), bytes.size(), max_side);
+}
+
+// Average brightness of a box, given in parts of the width and height.
+static double light(const rn_photo & p, double x0, double y0, double x1, double y1) {
+    double sum = 0;
+    size_t n   = 0;
+    for (auto y = static_cast<size_t>(y0 * p.height); y < static_cast<size_t>(y1 * p.height); y++) {
+        for (auto x = static_cast<size_t>(x0 * p.width); x < static_cast<size_t>(x1 * p.width); x++, n++) {
+            const unsigned char * rgb = &p.rgb[(y * p.width + x) * 3];
+            sum += (rgb[0] + rgb[1] + rgb[2]) / 3.0;
+        }
+    }
+    return sum / static_cast<double>(n);
+}
+
+RN_TEST(photo_is_made_smaller) {
+    const auto large = photo("sign_fr_12mp.jpeg");
+    RN_CHECK(large.has_value());
+    RN_CHECK_EQ(large->width, 2048u);
+    RN_CHECK_EQ(large->height, 1536u);
+    RN_CHECK_EQ(large->rgb.size(), size_t(2048) * 1536 * 3);
+    // A small one keeps its size.
+    const auto small = photo("sign_fr_640.jpeg");
+    RN_CHECK(small.has_value());
+    RN_CHECK_EQ(small->width, 640u);
+    RN_CHECK_EQ(small->height, 480u);
+    // White paper in the middle, a brown wall in the corner.
+    RN_CHECK(light(*large, 0.45, 0.8, 0.55, 0.85) > 210);
+    RN_CHECK(light(*large, 0.0, 0.9, 0.05, 1.0) < 130);
+}
+
+RN_TEST(photo_is_turned_upright) {
+    const auto p = photo("sign_fr_sideways.jpeg");
+    RN_CHECK(p.has_value());
+    RN_CHECK_EQ(p->width, 1536u);
+    RN_CHECK_EQ(p->height, 2048u);
+    // Wall above and below the sign. Upside down, the paper would have its empty part and the lines swapped.
+    RN_CHECK(light(*p, 0.2, 0.02, 0.8, 0.2) < 140);
+    RN_CHECK(light(*p, 0.2, 0.8, 0.8, 0.98) < 140);
+    RN_CHECK(light(*p, 0.3, 0.62, 0.7, 0.68) > light(*p, 0.3, 0.32, 0.7, 0.36) + 5);
+}
+
+RN_TEST(photo_heic_and_webp) {
+    const auto heic = photo("sign_fr_heic.photo");
+    const auto jpeg = photo("sign_fr_12mp.jpeg");
+    RN_CHECK(heic.has_value() && jpeg.has_value());
+    RN_CHECK_EQ(heic->width, jpeg->width);
+    RN_CHECK_EQ(heic->height, jpeg->height);
+    for (double x = 0; x < 0.95; x += 0.1) {
+        RN_CHECK(std::abs(light(*heic, x, 0.3, x + 0.1, 0.4) - light(*jpeg, x, 0.3, x + 0.1, 0.4)) < 3);
+    }
+    if (!getenv("RN_TEST_PICTURES")) {
+        const auto webp = read_picture(std::string(RN_TEST_ROOT) + "/examples/llama.android/app/src/main/res/mipmap-hdpi/ic_launcher.webp");
+        const auto icon = rn_decode_photo(webp.data(), webp.size());
+        RN_CHECK(icon.has_value() && icon->width == 72 && icon->height == 72);
+    }
+}
+
+RN_TEST(photo_broken_is_no_photo) {
+    auto bytes = read_picture(photo_path("sign_fr_640.jpeg"));
+    RN_CHECK(!rn_decode_photo(nullptr, 0).has_value());
+    RN_CHECK(!rn_decode_photo(reinterpret_cast<const unsigned char *>("not a picture"), 13).has_value());
+    RN_CHECK(!rn_decode_photo(bytes.data(), 100).has_value());
+}
+
+// The whole way: the model reads the same phone number from every form of the photo.
+RN_TEST(photo_chat_reads_every_form) {
+    auto m = rn_test_load_vision(1024);
+    if (!m) {
+        RN_SKIP("RN_TEST_MODEL and RN_TEST_MMPROJ unset");
+    }
+    m->rn->params.default_template_kwargs["enable_thinking"] = "false";
+    const char * model = getenv("RN_TEST_MODEL");
+    if (!model || !strstr(model, "Qwen")) {
+        RN_SKIP("a smaller model cannot read the sign");
+    }
+    for (const char * name : { "sign_fr_12mp.jpeg", "sign_fr_sideways.jpeg", "sign_fr_heic.photo" }) {
+        CompletionOptions o;
+        o.temperature = 0.0f;
+        o.top_k       = 1;
+        o.n_predict   = 48;
+        o.messages    = json::array({ photo_message("file://" + photo_path(name), "Which phone number is on this sign? Only the number.") });
+        const auto r = run_chat_completion(m->rn.get(), o, nullptr);
+        printf("%s", r.success ? "" : ("     " + r.error_msg + "\n").c_str());
+        RN_CHECK(r.success);
+        const std::string reply = content_of(r);
+        printf("     %s: %d tokens, %.100s\n", name, r.n_prompt_tokens, reply.c_str());
+        std::string digits;
+        std::copy_if(reply.begin(), reply.end(), std::back_inserter(digits), [](unsigned char c) { return isdigit(c); });
+        RN_CHECK(digits.find("0455014288") != std::string::npos);
+    }
+}
+
+RN_TEST(photo_too_large_for_the_context_says_so) {
+    auto m = rn_test_load_vision();
+    const char * model = getenv("RN_TEST_MODEL");
+    if (!m || !strstr(model, "Qwen")) {
+        RN_SKIP("needs Qwen, which takes a photo as large as it is");
+    }
+    CompletionOptions o;
+    o.n_predict = 8;
+    o.messages  = json::array({ photo_message("file://" + photo_path("sign_fr_12mp.jpeg"), "What is this?") });
+    const auto r = run_chat_completion(m->rn.get(), o, nullptr);
+    RN_CHECK(!r.success);
+    RN_CHECK(r.error_msg.find("image_max_tokens") != std::string::npos);
+}
+
+// Two turns about a photo, with and without guesses: the same text, and the second turn still reads only itself.
+RN_TEST(photo_chat_with_guesses) {
+    std::string texts[2];
+    for (const bool guess : { false, true }) {
+        auto m = rn_test_load_vision(256, [&](rn_common_params & params) {
+            rn_request_speculative(params, { .ngram = guess, .mtp = guess });
+        });
+        if (!m) {
+            RN_SKIP("RN_TEST_MODEL and RN_TEST_MMPROJ unset");
+        }
+        m->rn->params.default_template_kwargs["enable_thinking"]    = "false";
+        m->rn->params.default_template_kwargs["preserve_reasoning"] = "true";
+        RN_CHECK_EQ(m->rn->speculative != nullptr, guess);
+        std::vector<json> messages = { photo_message("file://" + photo_path("sign_fr_640.jpeg"), "Write down the text on this sign, twice.") };
+        int guessed = 0;
+        for (const char * next : { "Now write it down once more.", "" }) {
+            CompletionOptions o;
+            o.temperature = 0.0f;
+            o.top_k       = 1;
+            o.n_predict   = 80;
+            o.messages    = json(messages);
+            const auto r = run_chat_completion(m->rn.get(), o, nullptr);
+            RN_CHECK(r.success);
+            RN_CHECK(kv_in_sync(m->rn.get()));
+            guessed += std::max(0, r.n_guessed_right);
+            const std::string text = r.chat_response["choices"][0]["message"]["content"];
+            texts[guess] += text + "\n";
+            printf("     %d guesses right of %d, %d tokens\n", r.n_guessed_right, r.n_guessed, r.n_predicted_tokens);
+            messages.push_back(text_message("assistant", text));
+            messages.push_back(text_message("user", next));
+        }
+        RN_CHECK(!guess || guessed > 0);
+    }
+    if (texts[0] != texts[1]) {
+        printf("     without: %s     with:    %s", texts[0].c_str(), texts[1].c_str());
+    }
+    RN_CHECK(texts[0] == texts[1]);
+}
+
+// Only the models it was measured with get a limit: another one may have a smaller limit of its own, or not load
+// with less than its minimum.
+RN_TEST(image_tokens_by_default) {
+    const char * mmproj = getenv("RN_TEST_MMPROJ");
+    if (!mmproj || !*mmproj) {
+        RN_SKIP("set RN_TEST_MMPROJ");
+    }
+    const bool qwen = strstr(mmproj, "Qwen") != nullptr;
+    RN_CHECK_EQ(rn_default_image_tokens(mmproj, "cpu"), qwen ? 256 : -1);
+    RN_CHECK_EQ(rn_default_image_tokens(mmproj, "metal"), qwen ? 512 : -1);
+    RN_CHECK_EQ(rn_default_image_tokens(mmproj, "hexagon"), qwen ? 512 : -1);
+    RN_CHECK_EQ(rn_default_image_tokens("/no/such/file.gguf", "cpu"), -1);
 }

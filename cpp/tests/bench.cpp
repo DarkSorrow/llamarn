@@ -120,8 +120,8 @@ int main(int argc, char ** argv) {
     int used_ngl = 0;
     std::string used_dev = "CPU";
     auto m = rn_test_load_model(4096, 512, chunk, [&](rn_common_params & p) {
-        p.cpuparams.n_threads = threads;
-        p.cpuparams.poll      = poll;
+        p.cpuparams.poll = poll;
+        rn_place_threads(p, threads, {});
         rn_gpu_plan plan;
         if (ngl < 0) {
             p.n_gpu_layers = -1;
@@ -138,7 +138,7 @@ int main(int argc, char ** argv) {
         }
         rn_apply_gpu_plan(p, plan);
         if (!pin) {
-            rn_pin_threads(p, {});
+            rn_place_threads(p, threads, {});
         }
         used_ngl = p.n_gpu_layers;
         if (p.devices.front()) {

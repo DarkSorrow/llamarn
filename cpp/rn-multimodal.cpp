@@ -1,8 +1,14 @@
 #include "rn-multimodal.h"
+#include "rn-photo.h"
+
+#include "ggml-cpp.h"
+#include "gguf.h"
+#include "hash/hash.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <fstream>
 
 #if defined(__ANDROID__)
 #include <android/hardware_buffer.h>
@@ -13,6 +19,27 @@
 #endif
 
 namespace facebook::react {
+
+int rn_default_image_tokens(const std::string& mmproj_path, const std::string& backend) {
+    // Qwen-VL takes up to 2,116 tokens for a photo of 12 megapixels. Qwen3.5-0.8B, first word after, at most
+    // 256 / 512 / 1,024 tokens: Galaxy M32 10 / 24 / 57 s, Pixel 9 2.6 / 6.5 / 17 s, iPhone 12 1.4 / 2.5 / 5.7 s,
+    // Galaxy S24 Ultra (NPU) 0.3 / 0.5 / 1.0 s. All read the signs without a mistake. The small print of a receipt was
+    // complete on every phone only with 512, with 256 one phone left out its last line. More did not read better.
+    gguf_init_params params = { /*no_alloc =*/ true, /*ctx =*/ nullptr };
+    const gguf_context_ptr gguf(gguf_init_from_file(mmproj_path.c_str(), params));
+    if (!gguf) {
+        return -1;
+    }
+    for (const char* key : { "clip.vision.projector_type", "clip.projector_type" }) {
+        const int64_t id = gguf_find_key(gguf.get(), key);
+        if (id >= 0 && gguf_get_kv_type(gguf.get(), id) == GGUF_TYPE_STRING) {
+            const std::string type = gguf_get_val_str(gguf.get(), id);
+            const bool qwen_vl = type == "qwen2vl_merger" || type == "qwen2.5vl_merger" || type == "qwen3vl_merger";
+            return !qwen_vl ? -1 : backend == "cpu" ? 256 : 512;
+        }
+    }
+    return -1;
+}
 
 std::vector<unsigned char> base64_decode_bytes(const std::string& encoded) {
     static const std::string chars =
@@ -71,18 +98,28 @@ std::vector<MediaItem> extract_media_from_messages(
 }
 
 mtmd_bitmap* load_bitmap_from_uri(mtmd_context* ctx, const std::string& url) {
-    mtmd_helper_bitmap_wrapper wrapper{nullptr, nullptr};
-    if (url.size() >= 7 && url.substr(0, 7) == "file://") {
-        wrapper = mtmd_helper_bitmap_init_from_file(ctx, url.substr(7).c_str(), /* placeholder */ false, mtmd_helper_init_opt_default());
-    } else if (url.size() >= 5 && url.substr(0, 5) == "data:") {
-        auto comma = url.find(',');
+    std::vector<unsigned char> bytes;
+    if (url.rfind("data:", 0) == 0) {
+        const auto comma = url.find(',');
         if (comma == std::string::npos) return nullptr;
-        auto bytes = base64_decode_bytes(url.substr(comma + 1));
-        if (bytes.empty()) return nullptr;
-        wrapper = mtmd_helper_bitmap_init_from_buf(ctx, bytes.data(), bytes.size(), /* placeholder */ false, mtmd_helper_init_opt_default());
+        bytes = base64_decode_bytes(url.substr(comma + 1));
     } else {
-        wrapper = mtmd_helper_bitmap_init_from_file(ctx, url.c_str(), /* placeholder */ false, mtmd_helper_init_opt_default());
+        std::ifstream in(url.rfind("file://", 0) == 0 ? url.substr(7) : url, std::ios::binary | std::ios::ate);
+        const std::streamoff size = in ? static_cast<std::streamoff>(in.tellg()) : 0;
+        bytes.resize(static_cast<size_t>(std::max<std::streamoff>(size, 0)));
+        if (!in.seekg(0).read(reinterpret_cast<char *>(bytes.data()), size)) return nullptr;
     }
+    if (bytes.empty()) return nullptr;
+
+    // The phone opens more than llama.cpp does, and turns a photo upright.
+    if (const auto photo = rn_decode_photo(bytes.data(), bytes.size())) {
+        mtmd_bitmap* bitmap = mtmd_bitmap_init(photo->width, photo->height, photo->rgb.data());
+        // The same photo in the next tool round is known by the content of its file, as llama.cpp does it.
+        mtmd_bitmap_set_id(bitmap, hash_sha256_hex(bytes.data(), bytes.size()).c_str());
+        return bitmap;
+    }
+    mtmd_helper_bitmap_wrapper wrapper =
+        mtmd_helper_bitmap_init_from_buf(ctx, bytes.data(), bytes.size(), /* placeholder */ false, mtmd_helper_init_opt_default());
     // not expected in builds without MTMD_VIDEO, but free defensively if ever set
     if (wrapper.video_ctx) {
         mtmd_helper_video_free(wrapper.video_ctx);

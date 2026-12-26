@@ -32,20 +32,24 @@ namespace facebook::react {
 // 1 to 6, and 4 at most when the speeds are not known.
 int rn_pick_thread_count(const std::vector<int64_t> & capacities, int n_cores);
 
-// Reads the prompt with n_threads and writes the reply with 4 at most: writing waits for the memory, not for the
-// cores. Pixel 8 Pro, 5 threads against 4: both write 39 tok/s, and a short chat takes 51 J against 44 J.
-// Galaxy S25, 6 against 4: 76 tok/s against 72, and 5.8 cores busy against 4.6.
+// Reads the prompt with n_threads and writes the reply with 3 at most: writing waits for the memory, not for the
+// cores. Qwen3.5-0.8B, 3 threads against 4, tokens per second and processor time for the same text:
+// Pixel 9 40.2 and 6.1 s against 40.6 and 7.7 s, Galaxy S24 Ultra 66 and 4.0 s against 64 and 5.0 s, Galaxy S25
+// 76.5 and 3.4 s against 74.8 and 4.4 s. Two threads are 10 to 15 % slower.
 void rn_set_threads(llama_context * ctx, int n_threads);
 
 // Relative speed of each core from sysfs, by core number, 0 for one that is offline. Empty when the
 // system does not say.
 std::vector<int64_t> rn_read_core_capacities(const std::string & sysfs_cpu_dir = "/sys/devices/system/cpu");
 
-// Gives every thread a core of its own: the n_threads fastest ones. Without it Android can put two
+// Sets up two groups of threads, n_threads for the prompt and those of rn_set_threads() for the reply. In one group
+// the threads that do not write would be woken up for every token, and ggml gives the first cores of the group to the
+// ones that do, not its fastest. With 3 threads or fewer there is one group.
+// Gives every thread a core of its own: the fastest ones. Without it Android can put two
 // threads on one core once the phone is warm, and then each spins waiting for the other. On a warm Pixel 8 Pro
 // that halved the prompt speed and stalled replies for seconds. Leaves the threads free when there
 // are more of them than fast cores, or when the speeds are not known.
-void rn_pin_threads(common_params & params, const std::vector<int64_t> & capacities);
+void rn_place_threads(common_params & params, int n_threads, const std::vector<int64_t> & capacities);
 
 // The core for the thread that calls llama_process(), -1 when threads are free. ggml pins only its own.
 int rn_calling_core(const common_params & params);

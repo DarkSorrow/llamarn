@@ -1,6 +1,6 @@
 # Configuring models: text, thinking, vision, audio, and devices
 
-This guide is for app developers who load GGUF models with `@novastera-oss/llamarn`. It covers what each option actually does in the native bridge (llama.cpp `b13710`), recipes for each model type, and per-device settings.
+This guide is for app developers who load GGUF models with `@novastera-oss/llamarn`. It covers what each option actually does in the native bridge (llama.cpp `b13713`), recipes for each model type, and per-device settings.
 
 Every default below comes from the bridge source (`cpp/PureCppImpl.cpp`, `cpp/rn-completion.cpp`, `cpp/LlamaCppModel.cpp`). Where the TypeScript types allow more than native reads, this guide says so.
 
@@ -61,7 +61,7 @@ What `loadLlamaModelInfo` returns that matters for configuration:
 | `n_ctx` | `2048` | Context window in tokens (prompt plus reply). llama.cpp rounds it **up** to a multiple of 256 (ask for 3000, get 3072), and the KV cache is allocated for the rounded size. With `n_ctx: 0`, llama.cpp picks the largest size that fits. A change is logged as `n_ctx changed from A to B`. |
 | `n_batch` | `512` | Logical batch for prompt processing. One prompt chunk never exceeds it. |
 | `n_ubatch` | `512` | Physical micro-batch. Lower it (128–256) on low-memory GPUs. |
-| `n_threads` | Fast cores only, 2 to 6 | CPU threads. On an iPhone that is 2. On Android, cores with less than half the speed of the fastest one are left out: one slow core holds up all the others. Two cores are left free for the rest of the phone, so a phone with 4 cores uses 2. With 3 cores it uses 2, and with 2 cores 1. The reply is written with 4 threads at most: more are hardly faster, and use more battery. Can be changed at runtime with `setNThreads`. |
+| `n_threads` | Fast cores only, 2 to 6 | CPU threads. On an iPhone that is 2. On Android, cores with less than half the speed of the fastest one are left out: one slow core holds up all the others. Two cores are left free for the rest of the phone, so a phone with 4 cores uses 2. With 3 cores it uses 2, and with 2 cores 1. The reply is written with 3 threads at most: more are not faster, and use more battery. Can be changed at runtime with `setNThreads`. |
 | `n_gpu_layers` | `0` | Layers to run on the GPU. `0`: CPU only, no GPU memory used. `-1`: as many as fit in free memory with your `n_ctx`. `> 0`: at most this many; lowered when they do not fit, with a log line. If a GPU load still fails, the bridge tries half the layers, then the CPU. One GPU is used per model: Metal on iOS, OpenCL on Android. |
 | `use_mmap` / `use_mlock` | unset | Leave both unset for `LLAMA_LOAD_MODE_AUTO`, which falls back on its own where the backend cannot mmap (Android OpenCL and Hexagon always). Setting either selects an explicit mode. |
 | `n_keep` | `0` | Init-time keep. Prefer the per-completion `n_keep` ([section 6](#6-completion-parameters)). |
@@ -85,8 +85,9 @@ What `loadLlamaModelInfo` returns that matters for configuration:
 | Key | Default | What it does |
 | --- | --- | --- |
 | `use_jinja` | `false` | Render the model's Jinja chat template. **Required for tool calls and for the reasoning parser.** Turn it on for every modern chat model. |
-| `chat_template` | GGUF template | Override with Jinja template source (the full template text). Yours is used as it is; without one, the template of Qwen3.5 is changed in one place, see `reasoning_budget`. If the template throws, the bridge falls back to plain-content rendering, then to the non-Jinja path. |
-| `reasoning_budget` | `0` | `0` (or omitted) renders the template with `enable_thinking = false`. `-1` turns thinking on with no limit. `> 0` turns it on and caps thinking tokens with the reasoning-budget sampler. Thinking can only be turned on at init. With `0`, the template of Qwen3.5 keeps the empty thinking mark on earlier replies, so that a new question reads only itself. |
+| `chat_template` | GGUF template | Override with Jinja template source (the full template text). Yours is used as it is; without one, `preserve_reasoning` changes the template of Qwen3.5 in one place. If the template throws, the bridge falls back to plain-content rendering, then to the non-Jinja path. |
+| `reasoning_budget` | `0` | `0` (or omitted) renders the template with `enable_thinking = false`. `-1` turns thinking on with no limit. `> 0` turns it on and caps thinking tokens with the reasoning-budget sampler. Thinking can only be turned on at init. |
+| `preserve_reasoning` | `false` | Keeps the thinking part of earlier replies in the prompt. Meant for Qwen3.5 without thinking: its template takes an empty mark out of the last reply when the next question comes, so that reply and its tool results are read a second time. With `true` a question reads only itself. In a chat of 17 messages with tools, Qwen3.5-0.8B read half as much and answered as well. **Leave it off for Qwen3.5-2B**: it then called tools again and again and gave no answer on 4 or 5 of the 17 messages. Try your own model with real chats before you turn it on. |
 | `reasoning_format` | `'auto'` | `'auto'` (same as `'deepseek'`): thinking goes to `message.reasoning_content` and `content` holds only the answer. `'deepseek-legacy'`: the same split in the final message. It differs only in how llama-server streams, so use `'auto'`. `'none'`: no split, so the raw `…</think>` ends up in `content`. Any other string makes `initLlama` throw. |
 | `parallel_tool_calls` | template | Allow more than one tool call per reply. Omitted = what the chat template supports (llama-server's default). `false` limits the grammar to one call. |
 
@@ -95,6 +96,7 @@ What `loadLlamaModelInfo` returns that matters for configuration:
 | Key | Default | What it does |
 | --- | --- | --- |
 | `mmproj` | none | Path to the projector `.gguf` that matches the text model. A load failure does not fail `initLlama`: check `isMultimodalEnabled()`. It runs on the GPU when `n_gpu_layers != 0`. Take the Q8_0 file, or F16, but not BF16: BF16 runs on the CPU on iPhones. See [recipe 3.3](#33-vision-chat). |
+| `image_max_tokens` | Qwen: 256 on the CPU, 512 on a GPU or NPU. Others: the model's own limit | The most tokens one picture may take. More reads smaller print, and the first word comes later ([recipe 3.3](#33-vision-chat)). Models that cut every picture to the same size ignore it. |
 | `image_marker` | `<__media__>` | Media placeholder used inside the rendered prompt. Change it only if your prompts contain that literal. |
 | `capabilities` | `[]` | Gates the dedicated methods: `image-encode` → `embedImage`, `audio-transcribe` → `transcribeAudio`, `vision-reasoning` → `visionReasoning`, and the matching `runOnFrame` capability. `completion` with `image_url` / `audio_url` parts only needs a loaded `mmproj`. `vision-chat` is accepted and gates nothing today. |
 
@@ -105,6 +107,36 @@ What `loadLlamaModelInfo` returns that matters for configuration:
 ### 2.6 Grammar
 
 `grammar` (GBNF) is a per-completion option, not an init option ([section 6](#6-completion-parameters)).
+
+### 2.7 Guessing ahead
+
+The model can write several tokens in one step: the next ones are guessed cheaply, the model checks them all at once, and only the right ones are kept. The answer is the one the model would have given anyway. Only where two words are equally likely, rounding can choose the other one.
+
+```ts
+await initLlama({ model, speculative: { types: ['ngram'] } });
+```
+
+It is off unless you ask for it: tool calls get faster, but most other text a little slower.
+
+| Kind | How it guesses | Worth it? |
+| --- | --- | --- |
+| `'ngram'` | Copies what followed the same words earlier in the conversation. Works with every model. | For apps that mostly call tools, and answer with names and numbers from the results |
+| `'mtp'` | Uses the MTP part that some model files have (Qwen3.5: files with `MTP` in the repository name). Without that part it is left out, with a line in the log. | Not so far: it was not faster than `'ngram'` on any of five phones, and made other text slower |
+
+`speculative.n_max` is the longest guess in tokens. Leave it out. With guessing on, a result has `draft_tokens` (guessed) and `draft_tokens_accepted` (how many were right).
+
+Time per token with `'ngram'` against without, Qwen3.5 `Q4_0`, less is better:
+
+| Phone, model | Tool calls and their answers | Other text |
+| --- | --- | --- |
+| Pixel 9 (CPU), 0.8B / 2B | -12 / -7 % | +3 / +5 % |
+| Galaxy M32 (CPU), 0.8B | -10 % | +2 % |
+| iPhone 15, 0.8B / 2B | -30 / -22 % | -3 / +3 % |
+| iPhone 12, 0.8B / 2B | -24 / -17 % | -3 / +12 % |
+| Galaxy S25 (NPU), 0.8B / 2B | -7 / -15 % | +5 / +6 % |
+| Galaxy S24 Ultra (NPU), 0.8B / 2B | -1 / -8 % | +4 / +1 % |
+
+An app that mostly calls tools gains most from it on iPhones. The rows for the iPhones and the NPU were measured with 3 matching tokens instead of today's 5, which guesses a little more often.
 
 ---
 
@@ -174,7 +206,7 @@ const info = await loadLlamaModelInfo(model, mmprojPath); // VRAM hint includes 
 const ctx = await initLlama({
   model,
   mmproj: mmprojPath,
-  n_ctx: 4096,              // one image is often 256–1500 tokens
+  n_ctx: 4096,              // a photo takes up to 256 (CPU) or 512 tokens with Qwen
   n_gpu_layers: info.optimalGpuLayers,
   chunk_size: info.suggestedChunkSize,
   is_cpu_only: info.isCpuOnly,
@@ -201,8 +233,16 @@ const r = await ctx.completion({
   | Galaxy S25, CPU | 3.9 s | 1.8 s |
   | Pixel 9, CPU | not measured | 7.5 s |
 
-- **Make pictures small before you send them.** Qwen3.5 makes one token of every 32 x 32 pixels: 300 for 640 x 480, 1,200 for 1280 x 960. The wait grows at least as fast. Send a large picture only when small print has to be read.
-- **Save phone photos again as JPEG before you send them.** HEIC and WebP cannot be read. A camera often stores a photo sideways with a note on how to turn it (EXIF). That note is ignored, so the model would see the photo sideways. Resizing it with an image library, such as `expo-image-manipulator`, solves both.
+- **The size of a photo is chosen for the phone.** Qwen3.5 makes one token of every 32 x 32 pixels, and the wait grows at least as fast as the tokens. A photo of 12 megapixels would take 2,116, so the library limits it to 256 on the CPU and 512 on a GPU or NPU. For a page of small print, or when the user asks for a second try, load the model with a larger `image_max_tokens`. First word after a question with a photo of 12 megapixels, Qwen3.5-0.8B `Q4_0`, in seconds:
+
+  | At most | Galaxy S24 Ultra (NPU) | iPhone 12 | Pixel 9 (CPU) | Galaxy M32 (CPU) |
+  | --- | --- | --- | --- | --- |
+  | 256 tokens | 0.3 | 1.4 | 2.6 | 10 |
+  | 512 tokens | 0.5 | 2.5 | 6.5 | 24 |
+  | 1,024 tokens | 1.0 | 5.7 | 17 | 57 |
+
+  All of them read a sign without a mistake, also from HEIC and lying on its side. A receipt was complete on every phone with 512. With 256, one of four phones left out the last line. These were made-up photos: sharp, evenly lit, and filling the frame.
+- **Send a photo as the camera saved it.** The phone's own decoder opens it, HEIC and WebP included, turns it upright as the camera noted, and makes it smaller. No other image library is needed.
 - **A picture is read once.** As long as a picture stays at the same place in `messages`, the next calls continue after it: a tool round, or a second question about it. The file's content counts, not its name. A picture you replace by text once its turn is over costs only the messages from there on.
 - The context window does not shift on a turn with media. Budget `n_ctx` for the image tokens plus the reply.
 - `mmproj` must come from the same model release as the text weights. A mismatched projector fails to load, and `isMultimodalEnabled()` returns `false`.

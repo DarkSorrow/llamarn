@@ -23,13 +23,17 @@ What to expect from a small model (Qwen3.5-0.8B Q4_0). Reading and writing are i
 | Phone | Runs on | Reads | Writes | Picture | Speech to text |
 | --- | --- | --- | --- | --- | --- |
 | Galaxy S26 Ultra | NPU | 4700 | 100 | 0.3 s | 61 times real time |
-| Galaxy S24 Ultra | NPU | 2800 | 89 | 0.4 s | 44 times |
-| OnePlus 13R | NPU | 2800 | 84 | 0.6 s | 41 times |
+| Galaxy S25 | NPU | 4400 | 101 | 0.3 s | 55 times |
+| Galaxy S24 Ultra | NPU | 2700 | 91 | 0.3 s | 46 times |
+| OnePlus 13R | NPU | 2600 | 82 | 0.3 s | 41 times |
 | iPhone 18 Pro | GPU | 696 | 134 | under 0.5 s | 62 times |
-| iPhone 15 | GPU | 360 | 57 | 1.1 s | 12 times |
-| iPhone 12 | GPU | 245 | 38 | 1.9 s | 8 times |
-| Pixel 9 | CPU | 210 | 37 | 7.5 s | 6 times |
-| Galaxy S24 (Exynos) | CPU | 189 | 26 | 6.7 s | 6 times |
+| iPhone 15 | GPU | 360 | 61 | 1.2 s | 13 times |
+| iPhone 12 | GPU | 249 | 43 | 2.9 s | 8 times |
+| Pixel 9 | CPU | 269 | 36 | 2.5 s | 8 times |
+| Galaxy S24 (Exynos) | CPU | 211 | 36 | 2.2 s | 9 times |
+| Galaxy A53 | CPU | 78 | 16 | 7.8 s | 3 times |
+| Galaxy A15 | CPU | 71 | 15 | 9.0 s | 3 times |
+| Galaxy A06 | CPU | 55 | 10 | 16 s | 2 times |
 
 For the battery, what counts is how long how much of the phone works. The NPU keeps one CPU core busy instead of five, and is done sooner. On the CPU the library leaves slow cores alone, writes with fewer threads than it reads, and lets idle threads sleep. More in [Heat and battery](#heat-and-battery) and the [GPU guide](GPU.md).
 
@@ -187,7 +191,7 @@ const result = await model.completion({
 });
 ```
 
-An image is read once: the next calls continue after it as long as it stays in `messages`. Two things make the first answer start much sooner: a `Q8_0` image part, and a small picture, about 640 pixels wide. Send JPEG or PNG, already upright: HEIC and WebP cannot be read, and the rotation stored in a phone's photo is ignored. See [Vision](docs/CONFIGURATION.md#33-vision-chat).
+An image is read once: the next calls continue after it as long as it stays in `messages`. Send a photo as the camera saved it: the library opens what the phone can open (JPEG, PNG, HEIC, WebP), turns it upright and makes it smaller. A `Q8_0` image part makes the first answer start much sooner. See [Vision](docs/CONFIGURATION.md#33-vision-chat).
 
 Three more calls work on images. Each needs its own entry in `capabilities`:
 

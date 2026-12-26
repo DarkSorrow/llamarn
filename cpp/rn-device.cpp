@@ -5,6 +5,7 @@
 #pragma GCC diagnostic ignored "-Wunused-function"
 #include "fit.h"
 #include "log.h"
+#include "speculative.h"
 #pragma GCC diagnostic pop
 #include "ggml-backend.h"
 #include "llama-cpp.h"
@@ -61,8 +62,12 @@ int rn_pick_thread_count(const std::vector<int64_t> & capacities, int n_cores) {
     return std::min(std::clamp(std::min(n_threads, n_cores - 2), 2, 6), n_cores - 1);
 }
 
+static int reply_threads(int n_threads) {
+    return std::min(n_threads, 3);
+}
+
 void rn_set_threads(llama_context * ctx, int n_threads) {
-    llama_set_n_threads(ctx, std::min(n_threads, 4), n_threads);
+    llama_set_n_threads(ctx, reply_threads(n_threads), n_threads);
 }
 
 static int64_t read_int_file(const std::string & path) {
@@ -105,9 +110,7 @@ std::vector<int64_t> rn_read_core_capacities(const std::string & sysfs_cpu_dir) 
     return values;
 }
 
-void rn_pin_threads(common_params & params, const std::vector<int64_t> & capacities) {
-    common_cpu_params & cpu = params.cpuparams;
-    std::fill(std::begin(cpu.cpumask), std::end(cpu.cpumask), false);
+void rn_place_threads(common_params & params, int n_threads, const std::vector<int64_t> & capacities) {
     const int64_t fastest = capacities.empty() ? 0 : *std::max_element(capacities.begin(), capacities.end());
     std::vector<int> cores;
     for (int i = 0; i < static_cast<int>(capacities.size()); i++) {
@@ -115,25 +118,27 @@ void rn_pin_threads(common_params & params, const std::vector<int64_t> & capacit
             cores.push_back(i);
         }
     }
-    const bool pin = cpu.n_threads > 0 && cpu.n_threads <= static_cast<int>(cores.size());
-    if (pin) {
-        std::sort(cores.begin(), cores.end(), [&](int a, int b) {
-            return capacities[a] != capacities[b] ? capacities[a] > capacities[b] : a > b;
-        });
-        for (int i = 0; i < cpu.n_threads; i++) {
+    std::sort(cores.begin(), cores.end(), [&](int a, int b) {
+        return capacities[a] != capacities[b] ? capacities[a] > capacities[b] : a > b;
+    });
+    const bool pin = n_threads > 0 && n_threads <= static_cast<int>(cores.size());
+    const auto place = [&](common_cpu_params & cpu, int n) {
+        cpu.n_threads  = n;
+        cpu.mask_valid = pin;
+        cpu.strict_cpu = pin;
+        std::fill(std::begin(cpu.cpumask), std::end(cpu.cpumask), false);
+        for (int i = 0; pin && i < n; i++) {
             cpu.cpumask[cores[i]] = true;
         }
-    }
-    cpu.mask_valid = pin;
-    cpu.strict_cpu = pin;
-    std::copy(std::begin(cpu.cpumask), std::end(cpu.cpumask), params.cpuparams_batch.cpumask);
-    params.cpuparams_batch.mask_valid = pin;
-    params.cpuparams_batch.strict_cpu = pin;
+    };
+    params.cpuparams_batch = params.cpuparams; // how long an idle thread spins
+    place(params.cpuparams_batch, n_threads);
+    place(params.cpuparams, reply_threads(n_threads));
 }
 
 int rn_calling_core(const common_params & params) {
     for (int i = GGML_MAX_N_THREADS - 1; i >= 0; i--) {
-        if (params.cpuparams.cpumask[i]) {
+        if (params.cpuparams_batch.cpumask[i]) {
             return i;
         }
     }
@@ -1050,9 +1055,12 @@ ggml_backend_dev_t rn_find_gpu() {
 static int64_t measure_gpu_bytes(common_params params, ggml_backend_dev_t dev, int n_gpu_layers, int & n_layers_all) {
     // Opening the model to measure it takes 0.2 to 0.5 s, so each setup is measured once.
     const std::string model = rn_model_id(params.model.path);
+    const auto & kinds = params.speculative.types;
+    const bool   mtp   = std::find(kinds.begin(), kinds.end(), COMMON_SPECULATIVE_TYPE_DRAFT_MTP) != kinds.end();
     std::ostringstream note;
     note << "gpu bytes " << model << " " << ggml_backend_dev_name(dev) << " layers " << n_gpu_layers << " ctx " << params.n_ctx
-         << " batch " << params.n_batch << " " << params.n_ubatch << " embedding " << params.embedding;
+         << " batch " << params.n_batch << " " << params.n_ubatch << " embedding " << params.embedding
+         << " outputs " << params.n_outputs_max << " undo " << params.speculative.need_n_rs_seq() << " mtp " << mtp;
     if (const auto known = model.empty() ? std::nullopt : rn_notes().get(note.str())) {
         int64_t bytes = 0;
         if (std::istringstream(*known) >> bytes >> n_layers_all && bytes > 0 && n_layers_all > 0) {
@@ -1078,6 +1086,19 @@ static int64_t measure_gpu_bytes(common_params params, ggml_backend_dev_t dev, i
     for (size_t i = 0; i < devs.size(); i++) {
         if (devs[i] == dev) {
             bytes += static_cast<int64_t>(rows[i].model + rows[i].context + rows[i].compute);
+        }
+    }
+    if (mtp) { // its own context, on the weights that are loaded anyway
+        auto cparams_mtp     = common_context_params_to_llama(common_base_params_to_speculative(params));
+        cparams_mtp.ctx_type = LLAMA_CONTEXT_TYPE_MTP;
+        cparams_mtp.n_rs_seq = 0;
+        std::vector<ggml_backend_dev_t> devs_mtp;
+        const auto rows_mtp = common_get_device_memory_data(params.model.get_paths(), &mparams, &cparams_mtp,
+            devs_mtp, n_layer, n_layer_skip, n_ctx_train, n_expert, nullptr, GGML_LOG_LEVEL_ERROR);
+        for (size_t i = 0; i < devs_mtp.size(); i++) {
+            if (devs_mtp[i] == dev) {
+                bytes += static_cast<int64_t>(rows_mtp[i].context + rows_mtp[i].compute);
+            }
         }
     }
     if (!model.empty()) {
@@ -1165,7 +1186,7 @@ void rn_apply_gpu_plan(common_params & params, const rn_gpu_plan & plan) {
 #if defined(__ANDROID__)
     // Not with a GPU: its driver starts threads of its own from ours, and they would share our core.
     static const std::vector<int64_t> capacities = rn_read_core_capacities();
-    rn_pin_threads(params, plan.dev ? std::vector<int64_t>{} : capacities);
+    rn_place_threads(params, params.cpuparams_batch.n_threads, plan.dev ? std::vector<int64_t>{} : capacities);
 #endif
     // The layers are settled. Upstream's fit is only still needed to choose an unset context size,
     // and then it has to leave the same margin free as the plan.

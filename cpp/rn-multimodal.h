@@ -52,6 +52,10 @@ struct MediaItem {
     MediaType   type = MediaType::Image;
 };
 
+// The most tokens a picture may take when the app does not say (image_max_tokens), for what the model runs on
+// (rn_backend_name). -1 = the model's own limit.
+int rn_default_image_tokens(const std::string& mmproj_path, const std::string& backend);
+
 // ---- Base64 decode -------------------------------------------------------
 std::vector<unsigned char> base64_decode_bytes(const std::string& encoded);
 

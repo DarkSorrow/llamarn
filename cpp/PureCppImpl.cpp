@@ -18,6 +18,7 @@
 // Include our custom headers - this was missing!
 #include "rn-llama.h"
 #include "rn-device.h"
+#include "rn-speculative.h"
 #include "LlamaCppModel.h"
 #include "rn-async.h"
 // Include the llama.cpp common headers
@@ -132,6 +133,7 @@ jsi::Value PureCppImpl::loadLlamaModelInfo(jsi::Runtime &runtime, jsi::String mo
         plan_params.n_ctx      = std::min(4096, info.at("n_context").get<int>());
         plan_params.n_batch    = 512;
         plan_params.n_ubatch   = 512;
+        rn_request_speculative(plan_params, {}); // as initLlama does without options
         const rn_gpu_plan plan = rn_plan_gpu(plan_params, mmproj_bytes, available_bytes, total_bytes);
         const bool is_cpu_only = plan.n_gpu_layers == 0;
 
@@ -249,7 +251,9 @@ static common_init_result_ptr try_init_with_gpu_fallback(common_params & params,
 
 // Without thinking, Qwen3.5 writes an empty thinking mark in front of a reply, and drops it from the prompt
 // once the user asks again. Everything after it is then read a second time: the reply, and the results of tools.
-// The mark stays with this template: the one of the model, with the variable newer Qwen templates have for it.
+// With `preserve_reasoning` the mark stays. Only on request: in a chat of 17 messages Qwen3.5-0.8B stayed as right and
+// read half as much, but Qwen3.5-2B then called tools again and again without answering (10 to 15 right, not 15 or 16).
+// The template for it: the one of the model, with the variable newer Qwen templates have for it.
 // Empty when the model has no such line. Qwen3 and MiniCPM5 have it too, but write no empty marks: nothing changes there.
 static std::string template_that_keeps_marks(const llama_model * model) {
     const char * source = llama_model_chat_template(model, nullptr);
@@ -304,19 +308,48 @@ struct InitLlamaParams {
   std::string chat_template;
   std::vector<std::pair<std::string, float>> lora_adapters;
   int reasoning_budget;
+  bool preserve_reasoning;
   common_reasoning_format reasoning_format;
   // nullopt = caller omitted it: follow the template's supports_parallel_tool_calls (server default).
   std::optional<bool> parallel_tool_calls;
   // Multimodal
   std::string mmproj_path;
   std::string image_marker;
+  int         image_max_tokens = 0; // 0 = rn_default_image_tokens()
   uint32_t    declared_capabilities = 0;
   // Cooperative ingestion loop
   // nullopt = caller omitted it: default_chunk_size() of what the model runs on.
   std::optional<int> chunk_size;
   bool is_cpu_only = false;
   int  prompt_chunk_gap_ms = 5;
+  rn_speculative_request speculative;
 };
+
+// speculative: { types: ('ngram' | 'mtp')[]; n_max?: number }
+static rn_speculative_request parse_speculative(jsi::Runtime& rt, const jsi::Value& value) {
+  rn_speculative_request request;
+  if (value.isObject()) {
+    const jsi::Object options = value.getObject(rt);
+    SystemUtils::setIfExists(rt, options, "n_max", request.n_max);
+    request.n_max = std::clamp(request.n_max, 0, 32);
+    const jsi::Value types = options.getProperty(rt, "types");
+    if (types.isObject() && types.getObject(rt).isArray(rt)) {
+      const jsi::Array list = types.getObject(rt).getArray(rt);
+      for (size_t i = 0; i < list.size(rt); i++) {
+        const jsi::Value item = list.getValueAtIndex(rt, i);
+        const std::string type = item.isString() ? item.getString(rt).utf8(rt) : "";
+        if (type == "ngram") {
+          request.ngram = true;
+        } else if (type == "mtp") {
+          request.mtp = true;
+        } else {
+          throw jsi::JSError(rt, "speculative.types: only 'ngram' and 'mtp' are known");
+        }
+      }
+    }
+  }
+  return request;
+}
 
 // Performs all heavy model-loading work on the background thread.
 // No JSI, no Promise, no invoker — returns on success, throws on failure.
@@ -367,23 +400,13 @@ static std::shared_ptr<rn_llama_context> do_init_llama(
 
     params.use_jinja           = p.use_jinja;
     params.embedding           = p.embedding;
-    params.cpuparams.n_threads = p.n_threads;
     // How long an idle thread spins before it sleeps. The default (50) keeps every CPU thread at
     // full load while the GPU works, and makes setNThreads save nothing, because the threads it
     // drops keep spinning. 1 removes both and costs no measurable speed.
     params.cpuparams.poll      = 1;
 
-    // Normalize BOTH cpu param sets, mirroring common_params_parse() (arg.cpp).
-    // common_cpu_params::n_threads defaults to -1, and we only ever set cpuparams —
-    // cpuparams_batch stayed at -1. Since b10648, common_init_from_params() builds a
-    // batch threadpool from cpuparams_batch (new common_threadpools::init), and
-    // ggml_threadpool_new_impl() then computes
-    //   workers_size = sizeof(ggml_compute_state) * n_threads
-    // which underflows to a huge size_t for n_threads = -1, so the allocation returns
-    // null and the following memset() segfaults. The second call makes cpuparams_batch
-    // inherit cpuparams (role_model), and the first auto-detects if n_threads <= 0.
-    postprocess_cpu_params(params.cpuparams,       nullptr);
-    postprocess_cpu_params(params.cpuparams_batch, &params.cpuparams);
+    // Needs a real number: common_init_from_params() makes the threads, and with 0 or less that ends the process.
+    rn_place_threads(params, p.n_threads, {});
 
     params.n_gpu_layers        = p.n_gpu_layers;
     params.logits_file         = p.logits_file;
@@ -413,11 +436,12 @@ static std::shared_ptr<rn_llama_context> do_init_llama(
     // too, but no upstream code reads them as kwargs; they only leaked into the Jinja
     // context. parallel_tool_calls now goes to common_chat_templates_inputs on each call.
     params.default_template_kwargs["enable_thinking"] = (p.reasoning_budget != 0) ? "true" : "false";
-    // Without thinking there is nothing to drop from earlier turns, so the prompt only grows, and only the new
-    // part is read. With thinking the template decides: old thoughts would fill the context of a phone.
-    if (p.reasoning_budget == 0) {
+    // Not on by itself: see template_that_keeps_marks().
+    if (p.preserve_reasoning) {
         params.default_template_kwargs["preserve_reasoning"] = "true";
     }
+
+    rn_request_speculative(params, p.speculative);
 
     // rn_params is now copied AFTER all kwargs are set → kwargs are preserved
     rn_common_params rn_params;
@@ -439,6 +463,10 @@ static std::shared_ptr<rn_llama_context> do_init_llama(
     if (p.n_gpu_layers > 0 && gpu_plan.n_gpu_layers < std::min(p.n_gpu_layers, gpu_plan.n_layers_all)) {
         fprintf(stderr, "n_gpu_layers lowered from %d to %d to fit in memory\n",
                 p.n_gpu_layers, gpu_plan.n_gpu_layers);
+    }
+    if (!rn_cpu_repack_fits(gpu_plan)) {
+        fprintf(stderr, "little free memory: the model of %lld MB is not rearranged for this processor, and is slower. "
+                "Room for a model: %lld MB\n", static_cast<long long>(gpu_plan.model_bytes >> 20), static_cast<long long>(gpu_plan.app_budget >> 20));
     }
 
     // Up to the end of this function, projector included.
@@ -469,12 +497,13 @@ static std::shared_ptr<rn_llama_context> do_init_llama(
     rn_ctx->ctx          = init_result->context();
     rn_ctx->init_result  = std::move(init_result);
     rn_ctx->calling_core = rn_calling_core(params);
-    rn_set_threads(rn_ctx->ctx, params.cpuparams.n_threads);
+    rn_set_threads(rn_ctx->ctx, params.cpuparams_batch.n_threads);
     rn_ctx->vocab        = llama_model_get_vocab(rn_ctx->model);
     rn_ctx->params       = rn_params;
     rn_init_batches(rn_ctx.get());
     // One check, as the server does at startup. It clears the context, which is still empty here.
     rn_ctx->kv_seq_rm_type = common_context_can_seq_rm(rn_ctx->ctx);
+    rn_start_speculative(*rn_ctx, params);
 
     llama_set_abort_callback(
         rn_ctx->ctx,
@@ -508,6 +537,8 @@ static std::shared_ptr<rn_llama_context> do_init_llama(
         mparams.n_threads            = p.n_threads;
         mparams.print_timings        = false;
         mparams.warmup               = false;
+        mparams.image_max_tokens     = p.image_max_tokens > 0 ? p.image_max_tokens
+            : rn_default_image_tokens(p.mmproj_path, rn_backend_name(mparams.use_gpu ? mparams.device : nullptr));
         if (!p.image_marker.empty()) mparams.media_marker = p.image_marker.c_str();
         ProgressCallbackCtx mmproj_progress_ctx{on_progress, "mmproj"};
         mparams.progress_callback             = &progress_trampoline;
@@ -560,6 +591,7 @@ jsi::Value PureCppImpl::initLlama(jsi::Runtime &runtime, jsi::Object options) {
   std::string chat_template;
   
   // Thinking and reasoning options
+  bool preserve_reasoning = false;
   int reasoning_budget = 0;  // 0 = thinking off (template), -1 = no budget sampler, >0 = token budget
   // Omitted = "auto", the llama-server default: the template's thinking block goes to
   // message.reasoning_content, not into content. Pass "none" to keep thinking in content.
@@ -589,6 +621,7 @@ jsi::Value PureCppImpl::initLlama(jsi::Runtime &runtime, jsi::Object options) {
   
   // Parse thinking and reasoning options
   SystemUtils::setIfExists(runtime, options, "reasoning_budget", reasoning_budget);
+  SystemUtils::setIfExists(runtime, options, "preserve_reasoning", preserve_reasoning);
   {
     bool v = false;
     if (SystemUtils::setIfExists(runtime, options, "parallel_tool_calls", v)) parallel_tool_calls = v;
@@ -611,9 +644,8 @@ jsi::Value PureCppImpl::initLlama(jsi::Runtime &runtime, jsi::Object options) {
     }
   }
 
-  if (options.hasProperty(runtime, "n_threads")) {
-    n_threads = options.getProperty(runtime, "n_threads").asNumber();
-  } else {
+  SystemUtils::setIfExists(runtime, options, "n_threads", n_threads);
+  if (n_threads <= 0) {
     n_threads = SystemUtils::getOptimalThreadCount();
   }
 
@@ -696,6 +728,7 @@ jsi::Value PureCppImpl::initLlama(jsi::Runtime &runtime, jsi::Object options) {
 
   // Pack all parsed values into a shared struct so the lambda captures stay minimal.
   auto p = std::make_shared<InitLlamaParams>();
+  SystemUtils::setIfExists(runtime, options, "image_max_tokens", p->image_max_tokens);
   p->model_path           = model_path;
   p->n_ctx                = n_ctx;
   p->n_batch              = n_batch;
@@ -719,6 +752,7 @@ jsi::Value PureCppImpl::initLlama(jsi::Runtime &runtime, jsi::Object options) {
   p->chat_template        = chat_template;
   p->lora_adapters        = std::move(lora_adapters);
   p->reasoning_budget     = reasoning_budget;
+  p->preserve_reasoning   = preserve_reasoning;
   p->reasoning_format     = reasoning_format;
   p->parallel_tool_calls  = parallel_tool_calls;
   p->mmproj_path           = mmproj_path;
@@ -727,6 +761,7 @@ jsi::Value PureCppImpl::initLlama(jsi::Runtime &runtime, jsi::Object options) {
   p->chunk_size            = chunk_size;
   p->is_cpu_only           = is_cpu_only;
   p->prompt_chunk_gap_ms   = std::max(0, prompt_chunk_gap_ms);
+  p->speculative           = parse_speculative(runtime, options.getProperty(runtime, "speculative"));
 
   return rn_run_async(
       runtime, jsInvoker_,

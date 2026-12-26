@@ -164,6 +164,13 @@ RN_TEST(js_image_calls) {
                                               capabilities: ['image-encode', 'vision-reasoning', 'vision-chat'] });
         const settle = (promise) => promise.then(() => 'resolved', (error) => String(error && error.message || error));
         const embedded = await model.embedImage(IMAGE, { normalize: true });
+        const tokens = async (image_max_tokens) => {
+            const other = await llama.initLlama({ model: MODEL, mmproj: MMPROJ, n_ctx: 512, n_gpu_layers: 0, capabilities: ['image-encode'], image_max_tokens });
+            const { n_tokens } = await other.embedImage(IMAGE);
+            await other.release();
+            return n_tokens;
+        };
+        const small_tokens = await tokens(100), more_tokens = await tokens(400);
         const seen = await model.visionReasoning(IMAGE, { prompt: 'Which newspaper is this? Answer with its name only.' });
         const chat = await model.completion({ n_predict: 4, temperature: 0, messages: [{ role: 'user', content: [
             { type: 'image_url', image_url: { url: `file://${IMAGE}` } }, { type: 'text', text: 'Which newspaper is this?' }] }] });
@@ -174,10 +181,16 @@ RN_TEST(js_image_calls) {
         await model.release();
         return { length: embedded.embedding.length, expected: embedded.n_tokens * embedded.n_embd,
                  norm: Math.sqrt(embedded.embedding.reduce((sum, v) => sum + v * v, 0)),
-                 text: seen.raw_text, image_tokens: embedded.n_tokens, usage: chat.usage, missing, missing2, undeclared };
+                 text: seen.raw_text, image_tokens: embedded.n_tokens, small_tokens, more_tokens, usage: chat.usage, missing, missing2, undeclared };
     )js");
     RN_CHECK(r["length"].get<int>() > 0);
     RN_CHECK_EQ(r["length"], r["expected"]);
+    if (strstr(getenv("RN_TEST_MODEL"), "Qwen")) { // others cut every picture to the same size
+        printf("     %d, %d and %d tokens\n", r["small_tokens"].get<int>(), r["image_tokens"].get<int>(), r["more_tokens"].get<int>());
+        RN_CHECK(r["small_tokens"].get<int>() <= 100);
+        RN_CHECK(r["image_tokens"].get<int>() > 200 && r["image_tokens"].get<int>() <= 256); // the default of the CPU
+        RN_CHECK(r["more_tokens"].get<int>() > 256 && r["more_tokens"].get<int>() <= 400);   // what the app says wins
+    }
     RN_CHECK(std::abs(r["norm"].get<double>() - 1.0) < 1e-3);
     RN_CHECK(r["text"].get<std::string>().find("New York Times") != std::string::npos);
     RN_CHECK(r["usage"]["prompt_tokens"].get<int>() > r["image_tokens"].get<int>());
@@ -290,15 +303,49 @@ RN_TEST(js_results_have_the_fields_of_the_types) {
     RN_CHECK_EQ(r["content"].get<std::string>(), "a red car");
 }
 
+// Guessing ahead: the option, the counts in the result, and a release in the middle.
+RN_TEST(js_speculative) {
+    need_model();
+    rn_js_host js;
+    const auto r = js.run(R"js(
+        const load = (speculative) => llama.initLlama({ model: MODEL, n_ctx: 1024, n_gpu_layers: 0, use_jinja: true, speculative });
+        const list = 'Repeat exactly: INV-2041 Clara Weiss 1,250.00 EUR open, INV-2042 Tom Baker 89.90 EUR paid, INV-2043 Lena Hoffmann 4,300.00 EUR open';
+        const ask = (model) => model.completion({ messages: [{ role: 'user', content: list }], max_tokens: 100, temperature: 0 });
+        const off = await load({ types: [] });
+        const plain = await ask(off);
+        await off.release();
+        const model = await load({ types: ['ngram', 'mtp'], n_max: 6 });
+        const chat = await ask(model);
+        const text = await model.completion({ prompt: list + '. ' + list, max_tokens: 60, temperature: 0 });
+        let [n, released] = [0, null];
+        const finished = await model.completion({ messages: [{ role: 'user', content: list }], ignore_eos: true, max_tokens: 900 }, () => {
+            if (++n === 12) released = model.release();
+        }).then((reply) => reply.success, () => false);
+        await released;
+        let unknown = '';
+        try { await load({ types: ['ngrams'] }); } catch (e) { unknown = e.message; }
+        return { plain, chat, text, finished, unknown };
+    )js");
+    RN_CHECK(!r["plain"].contains("draft_tokens"));
+    RN_CHECK_EQ(r["plain"]["text"], r["chat"]["text"]);
+    for (const char * reply : { "chat", "text" }) {
+        RN_CHECK(r[reply]["draft_tokens_accepted"].get<int>() > 0);
+        RN_CHECK(r[reply]["draft_tokens"].get<int>() >= r[reply]["draft_tokens_accepted"].get<int>());
+    }
+    RN_CHECK(!r["finished"].get<bool>());
+    RN_CHECK(r["unknown"].get<std::string>().find("ngram") != std::string::npos);
+}
+
 // The chat template of Qwen drops the empty thinking mark of a turn as soon as the user asks again, and everything
 // after it was read a second time: the reply, and the result of a tool however long.
 RN_TEST(js_next_question_reads_only_itself) {
     need_model();
     rn_js_host js;
     const auto r = js.run(R"js(
-        const model = await llama.initLlama({ model: MODEL, n_ctx: 2048, n_gpu_layers: 0, use_jinja: true, reasoning_budget: 0 });
         const tools = [{ type: 'function', function: { name: 'list_rooms', description: 'Lists the rooms.', parameters: { type: 'object', properties: {} } } }];
         const rooms = Array.from({ length: 30 }, (_, i) => ({ room: i + 1, beds: 1 + (i % 3) }));
+        const chat = async (options) => {
+        const model = await llama.initLlama({ model: MODEL, n_ctx: 2048, n_gpu_layers: 0, use_jinja: true, ...options });
         const messages = [
             { role: 'system', content: 'You are the assistant of a hotel. Answer in one short sentence.' },
             { role: 'user', content: 'How many beds has room 3?' },
@@ -312,12 +359,19 @@ RN_TEST(js_next_question_reads_only_itself) {
             messages.push({ role: 'assistant', content: reply.choices[0].message.content }, { role: 'user', content: question });
         }
         await model.release();
-        return { read };
+        return read;
+        };
+        return { asked: await chat({ preserve_reasoning: true }), left_out: await chat({}), off: await chat({ preserve_reasoning: false }) };
     )js");
-    printf("     read %s\n", r["read"].dump().c_str());
-    RN_CHECK(r["read"][0].get<int>() > 300);
-    RN_CHECK(r["read"][1].get<int>() < 40);
-    RN_CHECK(r["read"][2].get<int>() < 40);
+    printf("     read %s\n", r.dump().c_str());
+    RN_CHECK(r["asked"][0].get<int>() > 300);
+    RN_CHECK(r["asked"][1].get<int>() < 40);
+    RN_CHECK(r["asked"][2].get<int>() < 40);
+    // Only when asked for: with the marks, Qwen3.5-2B calls tools again and again instead of answering.
+    if (strstr(getenv("RN_TEST_MODEL"), "Qwen3.5")) {
+        RN_CHECK(r["left_out"][1].get<int>() > 300);
+    }
+    RN_CHECK_EQ(r["off"], r["left_out"]);
 }
 
 RN_TEST(js_failed_completion_says_why) {
@@ -378,7 +432,13 @@ RN_TEST(js_log_is_quiet_unless_asked) {
                 await model.release();
             )js");
         });
-        return std::count(log.begin(), log.end(), '\n');
+        // A model file with an MTP part says so when that part is not used.
+        std::istringstream all(log);
+        int n = 0;
+        for (std::string line; std::getline(all, line);) {
+            n += line.find("unused tensor") == std::string::npos;
+        }
+        return n;
     };
     RN_CHECK_EQ(lines(""), 0);
     const auto some = lines(", verbose: 1");

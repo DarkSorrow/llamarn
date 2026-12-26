@@ -9,7 +9,7 @@ const defaultConfig = getDefaultConfig(__dirname);
 // Ensure resolver and assetExts exist
 const currentAssetExts = defaultConfig.resolver?.assetExts || [];
 // Remove 'gguf' if it exists, or just use currentAssetExts if you are sure it was only added by a previous step and not part of default
-const newAssetExts = [...currentAssetExts.filter(ext => ext !== 'gguf'), 'flac']; // the recordings in perf/audio
+const newAssetExts = [...currentAssetExts.filter(ext => ext !== 'gguf'), 'flac', 'photo']; // in perf; Android packs no file that ends in .heic
 
 const monorepoConfig = {
   watchFolders: [

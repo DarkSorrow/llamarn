@@ -1,23 +1,88 @@
 // Measurements that decide the library's defaults, not part of the check before a release. The example app runs
 // them with the Phone Tuning button. Plain JavaScript, as cases.js.
 
+// What to run: 'write' (guessing ahead), 'cores', 'photos', and from earlier rounds 'tail' and 'chunk'.
+const WHAT = ['cores'];
 const CHUNKS = [64, 128, 256, 512];
+const GUESSES = { off: [], ngram: ['ngram'], mtp: ['mtp'], both: ['ngram', 'mtp'] };
+const KINDS = ['off', 'ngram']; // which of them. 'mtp' and 'both' need an app with --model MTP
+const CORES = [0, 2, 3, 4]; // 0 = what the library picks
+// How many tokens a photo may take, and what has to be read on each photo.
+const PHOTO_TOKENS = [256, 512, 1024];
+const SIGN = ['Marché', 'mardi au samedi', '7 h 30', '19 h', 'dimanche', 'lundi', '04 55 01 42 88'];
+const PHOTOS = {
+  sign_fr_12mp: SIGN,
+  sign_fr_sideways: SIGN,
+  sign_fr_heic: SIGN,
+  receipt_fr_12mp: ['CAFÉ DES QUAIS', '14 rue des Tisserands', '69005', '04 55 01 73 26', '20817', '13:42', 'Inès', "Soupe à l'oignon", '17,80', 'Quiche lorraine', '12,50',
+    'Salade niçoise', '14,90', 'Eau gazeuse 50 cl', '11,40', 'Tarte aux pommes', '7,20', 'Café crème', '6,60', '70,40', '10,0', '6,40', '4471', '14 jours', '000 111 222 00033', 'Merci et à bientôt'],
+};
 const SENTENCES = [
   'The river starts as a small stream high in the mountains and grows with every valley it passes.',
   'Rain and melting snow carry sand and stones down the slopes, and the water cuts deeper each year.',
   'Near the sea the land is flat, the river slows down, and the sand it carried settles on both sides.',
   'People built towns there early, because the ground is rich and boats reach the villages upstream.',
 ];
+// A short talk with everything an app writes: tool calls, answers from their results, a message, plain sentences.
+const text = (description) => ({ type: 'string', description });
+const tool = (name, description, properties) => ({
+  type: 'function', function: { name, description, parameters: { type: 'object', properties, required: Object.keys(properties) } },
+});
+const TOOLS = [
+  tool('get_order', 'Get one order by its number: status, customer, carrier and delivery date.', { order_id: { type: 'integer', description: 'The order number' } }),
+  tool('create_task', 'Create a task for the user.', { title: text('What to do'), due: text('When, as the user said it, for example "Monday 09:00"') }),
+];
+const ORDER = { order_id: 4512, status: 'in transit', customer: { name: 'Clara Moreau', phone: '+33 4 55 01 42 88', city: 'Lyon' }, carrier: 'NordPost', expected_delivery: '2026-12-28', items: [{ sku: 'LMP-20', name: 'Desk lamp', quantity: 2 }] };
+const INSTRUCTIONS = `You are the assistant of a small company's app. Use a tool when the answer is in the company's data, and never guess such data.
+Answer in one or two short sentences, in the user's language.
+When the user names an order number, call the tool with it at once. Make only the calls the user asked for.`;
+const calls = (id, name, args) => ({ role: 'assistant', content: '', tool_calls: [{ id, type: 'function', function: { name, arguments: JSON.stringify(args) } }] });
+const returns = (id, name, result) => ({ role: 'tool', tool_call_id: id, name, content: JSON.stringify(result) });
+// The model answers wherever an assistant message with `part` stands. What it writes is measured, and the talk goes on with
+// the message from here, so that every setting gets the same questions.
+const TALK = [
+  { role: 'system', content: INSTRUCTIONS },
+  { role: 'user', content: 'Where is order 4498?' },
+  calls('call_1', 'get_order', { order_id: 4498 }),
+  returns('call_1', 'get_order', { order_id: 4498, status: 'delivered', customer: { name: 'Tom Baker', phone: '+33 4 55 01 77 12', city: 'Nice' }, carrier: 'NordPost', delivered: '2026-12-18' }),
+  { role: 'assistant', content: 'Order 4498 was delivered to Tom Baker in Nice on 18 December 2026.' },
+  { role: 'user', content: 'And where is my order 4512?' },
+  { part: 'tool', ...calls('call_2', 'get_order', { order_id: 4512 }) },
+  returns('call_2', 'get_order', ORDER),
+  { part: 'tool', role: 'assistant', content: 'Order 4512 is in transit with NordPost and should arrive on 28 December 2026.' },
+  { role: 'user', content: 'Which customer is it for, and what is the phone number?' },
+  { part: 'tool', role: 'assistant', content: 'It is for Clara Moreau in Lyon. Her phone number is +33 4 55 01 42 88.' },
+  { role: 'user', content: 'Create a task to call her on Monday at 9.' },
+  { part: 'tool', ...calls('call_3', 'create_task', { title: 'Call Clara Moreau at +33 4 55 01 42 88', due: 'Monday 09:00' }) },
+  returns('call_3', 'create_task', { task_id: 301, created: true, title: 'Call Clara Moreau at +33 4 55 01 42 88', due: 'Monday 09:00' }),
+  { part: 'tool', role: 'assistant', content: 'The task to call Clara Moreau on Monday at 09:00 is created.' },
+  { role: 'user', content: 'Write her a friendly message in French, three sentences, that says when the lamps arrive.' },
+  { part: 'text', role: 'assistant', content: 'Bonjour Clara, vos deux lampes de bureau sont en route. Elles arriveront le 28 décembre 2026. Merci beaucoup pour votre commande !' },
+  { role: 'user', content: 'Explain in four sentences how a warm light helps to sell furniture.' },
+  { part: 'text', role: 'assistant', content: 'A warm light makes a room feel calm and lived in. Wood and fabric look richer under it. Customers stay longer and picture the furniture at home. That makes it easier to decide.' },
+  // Everyday questions: nothing to copy, so every guess here is likely a wrong one.
+  { role: 'user', content: 'How do rivers shape a valley? Use three sentences.' },
+  { part: 'plain', role: 'assistant', content: 'Rivers cut into the ground and carry stones and sand away. Over thousands of years the cut becomes a deep valley. Near the sea the river slows down and drops what it carried.' },
+  { role: 'user', content: 'And how do glaciers?' },
+  { part: 'plain', role: 'assistant', content: 'Glaciers are heavy masses of ice that slide slowly downhill. They scrape the rock on both sides and leave a wide valley with steep walls.' },
+  { role: 'user', content: 'Give me three ideas to get more customers into my shop.' },
+  { part: 'plain', role: 'assistant', content: '' },
+];
+
 const round = (value, digits = 1) => (Number.isFinite(value) ? Number(value.toFixed(digits)) : null);
 
 /**
- * @param gapMs  () => function that ends the measurement and returns the longest time between two screen frames in ms
+ * @param gapMs   () => function that ends the measurement and returns the longest time between two screen frames in ms
+ * @param photos  { name: path } of the pictures in PHOTOS, and mmproj, the image part of the chat model
+ * @param larger  async () => path of a second, larger model for 'write', or null
+ * @param until   no new measurement starts after this time (Date.now()): a hosted phone is only there for a while
+ * @param report  gets each row as soon as it is known
  * The other parameters are those of cases.js.
  */
-module.exports = async function runTuning({ initLlama, chat, gpuLayers, cpuMs, gapMs, log }) {
-  const rows = [];
-  const load = (n_gpu_layers, chunk_size) => initLlama({
-    model: chat, n_ctx: 2048, n_batch: 512, n_gpu_layers, chunk_size, is_cpu_only: n_gpu_layers === 0,
+module.exports = async function runTuning({ initLlama, chat, larger, photos, mmproj, gpuLayers, cpuMs, gapMs, freeMB, what = WHAT, until = Infinity, log, report = () => {} }) {
+  const rows = { push: report };
+  const load = (n_gpu_layers, chunk_size, more = {}) => initLlama({
+    model: chat, n_ctx: 2048, n_batch: 512, n_gpu_layers, chunk_size, is_cpu_only: n_gpu_layers === 0, ...more,
   });
   const ask = (model, prompt, max_tokens, onWord) =>
     model.completion({ prompt, temperature: 0, max_tokens, reset_kv_cache: true }, onWord);
@@ -69,12 +134,113 @@ module.exports = async function runTuning({ initLlama, chat, gpuLayers, cpuMs, g
     rows.push(row);
   };
 
-  await tailCase('cpu', 0);
-  await chunkCase('cpu', 0);
+  // The same talk with each kind of guessing, then backwards. Whatever the text, the time per token is comparable.
+  const writeCase = async (name, path, layers) => {
+    let first = null;
+    const order = [...KINDS, ...[...KINDS].reverse()];
+    // Twice with the small model, so that a phone that gets warm does not decide. A slow phone has no time for more.
+    for (const kind of name === 'larger' ? order : [...order, ...order]) {
+      if (Date.now() > until) return log(`write-${name}: no time left for ${kind}`);
+      const free = await freeMB();
+      const model = await initLlama({
+        model: path, n_ctx: 4096, n_gpu_layers: layers, is_cpu_only: layers === 0, use_jinja: true,
+        reasoning_format: 'auto', reasoning_budget: 0, parallel_tool_calls: false, speculative: { types: GUESSES[kind] },
+      });
+      const row = { case: `write-${name}`, guess: kind, backend: model.backend, parts: {} };
+      const messages = [];
+      const texts = [];
+      for (const { part, ...message } of TALK) {
+        if (part) {
+          const [cpu, start] = [await cpuMs(), Date.now()];
+          const reply = await model.completion({ messages, tools: TOOLS, tool_choice: 'auto', temperature: 0, repeat_penalty: 1.05, repeat_last_n: 64, max_tokens: 160 });
+          const ms = Date.now() - start;
+          if (!reply.success) throw new Error(reply.error);
+          const sum = row.parts[part] = row.parts[part] || { written: 0, write_ms: 0, read_n: 0, read_ms: 0, guessed: 0, right: 0, cpu_ms: 0 };
+          sum.written += reply.usage.completion_tokens;
+          sum.write_ms += Math.round(ms - reply.timings.prompt_ms);
+          sum.read_n += reply.timings.prompt_n;
+          sum.read_ms += Math.round(reply.timings.prompt_ms);
+          sum.guessed += reply.draft_tokens || 0;
+          sum.right += reply.draft_tokens_accepted || 0;
+          sum.cpu_ms = cpu === null ? null : Math.round(sum.cpu_ms + (await cpuMs()) - cpu);
+          const { content, tool_calls } = reply.choices[0].message;
+          texts.push(`${content || ''}${(tool_calls || []).map((call) => `[${call.function.name} ${call.function.arguments}]`).join('')}`);
+        }
+        messages.push(message);
+      }
+      row.takes_mb = Math.round(free - (await freeMB()));
+      await model.release();
+      const all = texts.join(' | ');
+      row.same_text = first === null || all === first;
+      if (first === null) row.text = first = all;
+      else if (!row.same_text) row.text = all;
+      for (const sum of Object.values(row.parts)) sum.ms_per_token = round(sum.write_ms / sum.written);
+      log(`${row.case} ${kind} on ${row.backend}: ${Object.entries(row.parts).map(([part, sum]) => `${part} ${sum.ms_per_token} ms a token, ${sum.right} of ${sum.guessed} right, cores ${sum.cpu_ms} ms`).join('; ')}, takes ${row.takes_mb} MB${row.same_text ? '' : ', other text'}`);
+      rows.push(row);
+    }
+  };
+
+  // The same text read and answered with more and more threads, then backwards. Loaded anew each time, because that is
+  // when the threads get their cores.
+  const coresCase = async (name, layers) => {
+    const row = { case: `cores-${name}`, runs: [] };
+    const prompt = `${SENTENCES.join(' ')} ${SENTENCES.join(' ')} The history of rivers is long:`;
+    for (const cores of [...CORES, ...[...CORES].reverse()]) {
+      const [before_mb, loading] = [Math.round(await freeMB()), Date.now()];
+      const model = await load(layers, undefined, cores ? { n_threads: cores } : {});
+      const load_s = round((Date.now() - loading) / 1000);
+      row.backend = model.backend;
+      const [cpu, start] = [await cpuMs(), Date.now()];
+      const reply = await model.completion({ prompt, temperature: 0, max_tokens: 64, ignore_eos: true, reset_kv_cache: true });
+      const { prompt_n, prompt_ms, predicted_n, predicted_ms } = reply.timings;
+      const run = { cores: model.n_threads, own: !cores, before_mb, load_s, read_per_s: round((prompt_n * 1000) / prompt_ms), per_s: round((predicted_n * 1000) / predicted_ms), ms: Date.now() - start, cpu_ms: cpu === null ? null : Math.round((await cpuMs()) - cpu) };
+      row.runs.push(run);
+      log(`${row.case} on ${row.backend}, ${run.cores} threads${run.own ? ' (own choice)' : ''}: reads ${run.read_per_s}, writes ${run.per_s} tokens/s, cores busy for ${run.cpu_ms} ms`);
+      await model.release();
+    }
+    rows.push(row);
+  };
+
+  const letters = (value) => value.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, '');
+  // Reads every photo with less and more tokens. The time to the first word is the wait after taking a photo.
+  const photosCase = async (layers) => {
+    for (const image_max_tokens of PHOTO_TOKENS) {
+      const model = await initLlama({
+        model: chat, mmproj, capabilities: ['vision-chat'], image_max_tokens, n_ctx: 4096, n_gpu_layers: layers, is_cpu_only: layers === 0,
+        use_jinja: true, reasoning_budget: 0,
+      });
+      for (const [name, facts] of Object.entries(PHOTOS)) {
+        if (Date.now() > until) return log(`photos: no time left for ${image_max_tokens} ${name}`);
+        const start = Date.now();
+        let first = 0;
+        const reply = await model.completion({
+          messages: [{ role: 'user', content: [
+            { type: 'image_url', image_url: { url: `file://${photos[name]}` } },
+            { type: 'text', text: 'Write down the text in this photo exactly, line by line, in its language. Nothing else.' },
+          ] }],
+          temperature: 0, repeat_penalty: 1, max_tokens: 400,
+        }, (chunk) => { if (chunk.content) first = first || Date.now() - start; });
+        const found = reply.success ? reply.choices[0].message.content || '' : reply.error;
+        const missing = facts.filter((fact) => !letters(found).includes(letters(fact)));
+        const row = { case: `photo-${name}`, max: image_max_tokens, backend: model.backend, read_n: reply.usage ? reply.usage.prompt_tokens : null, first_word_s: round(first / 1000, 2), all_s: round((Date.now() - start) / 1000, 2), right: `${facts.length - missing.length} of ${facts.length}`, missing, text: found, free_mb: Math.round(await freeMB()) };
+        log(`${row.case} at most ${image_max_tokens}: ${row.read_n} tokens, first word ${row.first_word_s} s, ${row.right} right${missing.length ? `, missing ${missing.join(' / ')}` : ''}`);
+        rows.push(row);
+      }
+      await model.release();
+    }
+  };
+
   const layers = await gpuLayers();
-  if (layers > 0) {
-    await tailCase('gpu', layers);
-    await chunkCase('gpu', layers);
+  for (const [name, n] of layers > 0 ? [['cpu', 0], ['gpu', layers]] : [['cpu', 0]]) {
+    if (what.includes('tail')) await tailCase(name, n);
+    if (what.includes('chunk')) await chunkCase(name, n);
+    if (what.includes('cores')) await coresCase(name, n);
   }
-  return rows;
+  if (what.includes('photos')) await photosCase(layers);
+  if (what.includes('write')) {
+    await writeCase('small', chat, layers);
+    const path = larger && Date.now() < until ? await larger() : null;
+    if (path) await writeCase('larger', path, layers);
+  }
 };
+module.exports.WHAT = WHAT;

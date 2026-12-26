@@ -168,6 +168,9 @@ struct CompletionResult {
     std::string kv_cleared_reason = "none";
     // True only when this call installed a positive thinking-token cap.
     bool reasoning_budget_active = false;
+    // Tokens guessed ahead, and how many of them were right. -1 when this model does not guess.
+    int n_guessed = -1;
+    int n_guessed_right = 0;
     // Reply as the server keeps it: pieces plus the token id that produced each one.
     // session.finish reads this. Do not rebuild it from `content`.
     common_chat_input generated;

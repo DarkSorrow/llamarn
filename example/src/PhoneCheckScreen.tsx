@@ -27,13 +27,22 @@ const PHOTOS: Record<string, number> = {
   sign_fr_1024: require('../../perf/pictures/sign_fr_1024.jpeg'),
   menu_ja_640: require('../../perf/pictures/menu_ja_640.jpeg'),
 };
+// As a camera saves them: 12 megapixels, one lying on its side, one HEIC.
+const CAMERA_PHOTOS: Record<string, number> = {
+  sign_fr_12mp: require('../../perf/pictures/sign_fr_12mp.jpeg'),
+  sign_fr_sideways: require('../../perf/pictures/sign_fr_sideways.jpeg'),
+  sign_fr_heic: require('../../perf/pictures/sign_fr_heic.photo'),
+  receipt_fr_12mp: require('../../perf/pictures/receipt_fr_12mp.jpeg'),
+};
 
 const HUGGING_FACE = 'https://huggingface.co/ggml-org/cohere-transcribe-2.0-nano-GGUF/resolve/main';
 const IMAGE_PART = 'https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF/resolve/main/mmproj-Qwen3.5-0.8B-Q8_0.gguf';
 const LARGER = 'https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_0.gguf';
+// The same model with the part that guesses ahead.
+const LARGER_MTP = 'https://huggingface.co/unsloth/Qwen3.5-2B-MTP-GGUF/resolve/main/Qwen3.5-2B-Q4_0.gguf';
 const SPEECH = 'cohere-transcribe-2.0-nano-Q8_0.gguf';
-// perf/build_app.py packs one of the first two. The 2B one is what a normal iPhone build carries.
-const MODELS = ['Qwen3.5-0.8B-Q4_0.gguf', 'Qwen3.5-0.8B-Q4_K_M.gguf', 'Qwen3.5-2B-Q4_K_M.gguf'];
+// perf/build_app.py packs one of the first three. The 2B one is what a normal iPhone build carries.
+const MODELS = ['Qwen3.5-0.8B-Q4_0.gguf', 'Qwen3.5-0.8B-MTP-Q4_0.gguf', 'Qwen3.5-0.8B-Q4_K_M.gguf', 'Qwen3.5-2B-Q4_K_M.gguf'];
 
 /** Says which code this app was built from. Written by perf/build_app.py, missing in any other build. */
 function appId(): string {
@@ -82,8 +91,7 @@ async function findAsset(asset: number, name: string): Promise<string> {
   if (await RNFS.exists(path)) return path;
   // From Metro in a debug build, from the app's resources in a release build.
   if (uri.startsWith('http')) await download(uri, path);
-  else if (name.endsWith('.flac')) await RNFS.copyFileRes(`${uri}.flac`, path);
-  else await RNFS.copyFileRes(`${uri}.jpeg`, path);
+  else await RNFS.copyFileRes(`${uri}${name.slice(name.lastIndexOf('.'))}`, path);
   return path;
 }
 
@@ -159,14 +167,23 @@ async function runCheck(log: (line: string) => void, check: Check) {
     if (info.optimalGpuLayers > 0) log(`GPU ready ${seconds(begin)} s after the start, layers ${info.optimalGpuLayers}`);
     return info.optimalGpuLayers;
   };
+  const freeMB = async () => (await loadLlamaModelInfo(path)).availableMemoryMB;
   if (check === 'tuning') {
-    const found: object[] = await runTuning({ initLlama, chat: path, gpuLayers, cpuMs, gapMs, log });
-    found.forEach(report);
+    const larger = async () => {
+      start = Date.now();
+      const file = await findDownload(LARGER_MTP);
+      log(`larger model ready ${seconds(start)} s`);
+      return file;
+    };
+    // A hosted phone is only there for 10 minutes. One more measurement may take a minute.
+    const photos: Record<string, string> = {};
+    for (const [name, asset] of Object.entries(CAMERA_PHOTOS)) photos[name] = await findAsset(asset, `${name}.${name.endsWith('heic') ? 'photo' : 'jpeg'}`);
+    const mmproj = runTuning.WHAT.includes('photos') ? await findDownload(IMAGE_PART) : null;
+    await runTuning({ initLlama, chat: path, photos, mmproj, larger, gpuLayers, cpuMs, gapMs, freeMB, until: begin + 470000, log, report });
     report({ done: true });
     return;
   }
 
-  const freeMB = async () => (await loadLlamaModelInfo(path)).availableMemoryMB;
   if (check === 'talk') {
     const found: object[] = await runDialogs({ initLlama, chat: path, gpuLayers, cpuMs, freeMB, log, talk: true });
     // A hosted phone is only there for 10 minutes: a slow one keeps to the small model.

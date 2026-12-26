@@ -4,7 +4,7 @@
   perf/build_app.py android                     build/apps/<id>-Q4_0.apk
   perf/build_app.py ios                         build/apps/<id>-Q4_0.ipa
   perf/build_app.py android ios                 both, side by side
-  --model Q4_K_M                                with this chat model instead
+  --model Q4_K_M or MTP                         with this chat model instead
   --without <pattern>                           Android: without these libraries, e.g. 'libggml-cpu-android_armv9*'
   --from <app>                                  Android: a variant of an app that is already built, only the model and
                                                 the libraries differ
@@ -45,10 +45,13 @@ NOT_SOURCES = ("cpp/tests", "ios/generated", "ios/build", "ios/libs/llama-dSYMs"
                "example/src/app-id.json", "example/android/local.properties")
 LLAMA_CPP = ("include", "src", "common", "ggml", "vendor", "tools/mtmd")
 
-MODEL_URL = "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/"
+UNSLOTH = "https://huggingface.co/unsloth/"
+# Name in the app, where it comes from, and what its content must be.
 MODELS = {
-    "Q4_0": ("Qwen3.5-0.8B-Q4_0.gguf", "444406ddd926550c724ec18d5120a9d40ded44908a063b0e66e9a7e5464c652c"),
-    "Q4_K_M": ("Qwen3.5-0.8B-Q4_K_M.gguf", "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"),
+    "Q4_0": ("Qwen3.5-0.8B-Q4_0.gguf", "Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_0.gguf", "444406ddd926550c724ec18d5120a9d40ded44908a063b0e66e9a7e5464c652c"),
+    "Q4_K_M": ("Qwen3.5-0.8B-Q4_K_M.gguf", "Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf", "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"),
+    # With the part that guesses ahead (MTP).
+    "MTP": ("Qwen3.5-0.8B-MTP-Q4_0.gguf", "Qwen3.5-0.8B-MTP-GGUF/resolve/main/Qwen3.5-0.8B-Q4_0.gguf", "380a01e92fb3eae00c2da19e41f2fa28eb407a5e458cdfcd43391e57e46f7d20"),
 }
 
 
@@ -117,13 +120,13 @@ def pinned():
 
 
 def model_file(name):
-    file, wanted = MODELS[name]
+    file, url, wanted = MODELS[name]
     path = ROOT / "build/models" / file
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         part = path.with_suffix(".part")
         print(f"downloading {file}")
-        urllib.request.urlretrieve(MODEL_URL + file, part)
+        urllib.request.urlretrieve(UNSLOTH + url, part)
         part.rename(path)
     if sha256(path) != wanted:
         sys.exit(f"{path} is not the file it should be")

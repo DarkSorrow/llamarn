@@ -9,6 +9,10 @@
 #include <utility>
 #include <vector>
 
+#if defined(__ANDROID__)
+#include <malloc.h>
+#endif
+
 #include "SystemUtils.h"
 #include "rn-async.h"
 #include "rn-device.h"
@@ -100,6 +104,12 @@ jsi::Value LlamaCppModel::releaseJsi(jsi::Runtime& rt, const jsi::Value*, size_t
       [self = shared_from_this(), model = std::move(model_)]() mutable {
         std::lock_guard<std::mutex> lock(self->inference_mutex_);
         model.reset();
+#if defined(__ANDROID__)
+        // Android may hold on to freed memory for a moment. The next load would then see too little for the model
+        // laid out for this processor, and leave it as it is in the file, which is 40 % slower. A Galaxy A06 (4 GB)
+        // had that speed after every second load.
+        mallopt(M_PURGE, 0);
+#endif
         return true;
       },
       [](jsi::Runtime&, bool) { return jsi::Value::undefined(); });
@@ -321,6 +331,10 @@ jsi::Object LlamaCppModel::completionResultToJsi(jsi::Runtime& rt, const Complet
     timingsObj.setProperty(rt, "prompt_ms",    jsi::Value(result.timings.prompt_ms));
     timingsObj.setProperty(rt, "total_ms",     jsi::Value(result.timings.total_ms));
     jsResult.setProperty(rt, "timings", std::move(timingsObj));
+  }
+  if (result.n_guessed >= 0) {
+    jsResult.setProperty(rt, "draft_tokens", jsi::Value(result.n_guessed));
+    jsResult.setProperty(rt, "draft_tokens_accepted", jsi::Value(result.n_guessed_right));
   }
   jsResult.setProperty(rt, "success", jsi::Value(result.success));
   jsResult.setProperty(rt, "promptTokens", jsi::Value(result.n_prompt_tokens));

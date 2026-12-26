@@ -1,6 +1,7 @@
 #include "fixtures.h"
 #include "rn-device.h"
 #include "rn-kv.h"
+#include "rn-speculative.h"
 #include "rn-test.h"
 
 #include "llama-cpp.h"
@@ -58,9 +59,10 @@ RN_TEST(device_threads_fewer_for_the_reply) {
         RN_CHECK_EQ(llama_n_threads_batch(m->rn->ctx), n); // reads the prompt
         RN_CHECK_EQ(llama_n_threads(m->rn->ctx), reply);
     };
-    check(6, 4);
-    check(5, 4);
-    check(4, 4);
+    check(6, 3);
+    check(4, 3);
+    check(3, 3);
+    check(2, 2);
     check(1, 1);
 }
 
@@ -128,36 +130,55 @@ RN_TEST(device_equal_clocks_use_all_cores) {
     RN_CHECK_EQ(rn_pick_thread_count(rn_read_core_capacities(fs.dir.string()), 8), 6);
 }
 
-static std::vector<int> pinned_cores(const std::vector<int64_t> & capacities, int n_threads) {
+struct placed_threads { std::vector<int> prompt, reply; };
+
+static placed_threads pinned_cores(const std::vector<int64_t> & capacities, int n_threads) {
     common_params params;
-    params.cpuparams.n_threads = n_threads;
-    rn_pin_threads(params, capacities);
-    std::vector<int> cores;
-    for (int i = 0; i < GGML_MAX_N_THREADS; i++) {
-        if (params.cpuparams.cpumask[i]) {
-            cores.push_back(i);
+    rn_place_threads(params, n_threads, capacities);
+    const auto cores = [](const common_cpu_params & cpu) {
+        std::vector<int> found;
+        for (int i = 0; i < GGML_MAX_N_THREADS; i++) {
+            if (cpu.cpumask[i]) {
+                found.push_back(i);
+            }
         }
-    }
-    // ggml has to give each worker one core, and use the same pool for prompts and replies.
-    RN_CHECK_EQ(params.cpuparams.strict_cpu, !cores.empty());
-    RN_CHECK_EQ(params.cpuparams.mask_valid, !cores.empty());
-    RN_CHECK(std::equal(std::begin(params.cpuparams.cpumask), std::end(params.cpuparams.cpumask), params.cpuparams_batch.cpumask));
-    RN_CHECK_EQ(params.cpuparams_batch.strict_cpu, params.cpuparams.strict_cpu);
+        // ggml has to give each worker one core.
+        RN_CHECK_EQ(cpu.strict_cpu, !found.empty());
+        RN_CHECK_EQ(cpu.mask_valid, !found.empty());
+        // A thread too many is woken up for each token, and spins.
+        RN_CHECK(found.empty() || static_cast<int>(found.size()) == cpu.n_threads);
+        return found;
+    };
+    RN_CHECK_EQ(params.cpuparams_batch.n_threads, n_threads);
+    RN_CHECK_EQ(params.cpuparams.n_threads, std::min(n_threads, 3));
+    const placed_threads placed{ cores(params.cpuparams_batch), cores(params.cpuparams) };
     // ggml hands out the cores in order, workers first, so the last one is left for the caller.
-    RN_CHECK_EQ(rn_calling_core(params), cores.empty() ? -1 : cores.back());
-    return cores;
+    RN_CHECK_EQ(rn_calling_core(params), placed.prompt.empty() ? -1 : placed.prompt.back());
+    return placed;
 }
 
 RN_TEST(device_one_core_per_thread) {
     using cores = std::vector<int>;
     const std::vector<int64_t> pixel_8_pro = { 182, 182, 182, 182, 725, 725, 725, 725, 1024 };
-    RN_CHECK((pinned_cores(pixel_8_pro, 5) == cores{ 4, 5, 6, 7, 8 }));
-    RN_CHECK((pinned_cores(pixel_8_pro, 3) == cores{ 6, 7, 8 }));
+    RN_CHECK((pinned_cores(pixel_8_pro, 5).prompt == cores{ 4, 5, 6, 7, 8 }));
+    RN_CHECK((pinned_cores(pixel_8_pro, 3).prompt == cores{ 6, 7, 8 }));
     // Fast cores can come first, and one can be offline.
-    RN_CHECK((pinned_cores({ 1024, 1024, 0, 300, 300, 300 }, 2) == cores{ 0, 1 }));
+    RN_CHECK((pinned_cores({ 1024, 1024, 0, 300, 300, 300 }, 2).prompt == cores{ 0, 1 }));
     // More threads than fast cores, or nothing known: Android places them.
-    RN_CHECK(pinned_cores(pixel_8_pro, 6).empty());
-    RN_CHECK(pinned_cores({}, 4).empty());
+    RN_CHECK(pinned_cores(pixel_8_pro, 6).prompt.empty());
+    RN_CHECK(pinned_cores(pixel_8_pro, 6).reply.empty());
+    RN_CHECK(pinned_cores({}, 4).prompt.empty());
+}
+
+RN_TEST(device_reply_on_the_fastest_cores) {
+    using cores = std::vector<int>;
+    // Two fast cores and six that are a little over half as fast: both fast ones have to write.
+    const std::vector<int64_t> two_fast = { 550, 550, 550, 550, 550, 550, 1024, 1024 };
+    RN_CHECK((pinned_cores(two_fast, 6).prompt == cores{ 2, 3, 4, 5, 6, 7 }));
+    RN_CHECK((pinned_cores(two_fast, 6).reply == cores{ 5, 6, 7 }));
+    RN_CHECK((pinned_cores({ 182, 182, 182, 182, 725, 725, 725, 725, 1024 }, 5).reply == cores{ 6, 7, 8 }));
+    // The same threads do both.
+    RN_CHECK((pinned_cores(two_fast, 2).reply == cores{ 6, 7 }));
 }
 
 RN_TEST(device_gpu_budget) {
@@ -600,9 +621,25 @@ RN_TEST(device_plan_measures_the_model) {
     RN_CHECK(rn_plan_gpu(params, 0, 16 * GiB, 16 * GiB).need_bytes > full.need_bytes);
     params.n_ctx = 2048;
 
+    // Room for the scores of one token instead of a whole batch, and guesses, which take some again.
+    params.n_outputs_max = 1;
+    const auto one = rn_plan_gpu(params, 0, 16 * GiB, 16 * GiB);
+    RN_CHECK(one.need_bytes < full.need_bytes);
+    rn_request_speculative(params, { .ngram = true });
+    const auto guessing = rn_plan_gpu(params, 0, 16 * GiB, 16 * GiB);
+    RN_CHECK(guessing.need_bytes > one.need_bytes && guessing.need_bytes < full.need_bytes);
+    if (common_speculative_types_from_gguf(path).size() > 0) {
+        rn_request_speculative(params, { .ngram = true, .mtp = true });
+        RN_CHECK(rn_plan_gpu(params, 0, 16 * GiB, 16 * GiB).need_bytes > guessing.need_bytes);
+    }
+    params.speculative   = {};
+    params.n_outputs_max = 1; // as initLlama does
+
     // Just enough for half of it.
     const int64_t margin = 16 * GiB / 100 * 12;
-    const auto half = rn_plan_gpu(params, 0, margin + full.need_bytes * 2 / 3, 16 * GiB);
+    const auto half = rn_plan_gpu(params, 0, margin + one.need_bytes * 2 / 3, 16 * GiB);
+    printf("     all %d layers need %lld MB, with a batch of scores %lld MB, with guesses %lld MB\n", full.n_layers_all,
+        one.need_bytes / MiB, full.need_bytes / MiB, guessing.need_bytes / MiB);
     RN_CHECK(half.n_gpu_layers > 0 && half.n_gpu_layers < full.n_layers_all);
     RN_CHECK(half.need_bytes <= half.budget_bytes);
 

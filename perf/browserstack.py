@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HUB = "https://hub-cloud.browserstack.com/wd/hub"
 UPLOAD = "https://api-cloud.browserstack.com/app-automate/upload"
 MAX_SECONDS = 600
-MAX_PHONES = 3  # at a time
+MAX_PHONES = 5  # at a time
 OUT = ROOT / "build" / "browserstack"
 
 
