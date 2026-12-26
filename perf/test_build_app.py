@@ -87,6 +87,13 @@ class Guard(unittest.TestCase):
         self.assertIn("loading the model", out.getvalue())
         self.assertIn("lowmemorykiller", out.getvalue())
 
+    def test_the_cut_lines_in_an_iphones_log_do_not_count(self):
+        from unittest import mock
+        with mock.patch.dict("os.environ"), mock.patch("pathlib.Path.read_text", return_value="bs_username=a\nbs_key=b"):
+            import browserstack
+        screen = ['PERF {"case":"a"}', "DONE"]
+        self.assertEqual(browserstack.with_screen(["app started", "app PERF {\"case\":\"a\\M-b"], screen), ["app started", *screen])
+
     def test_a_line_that_android_cut_is_read_from_the_screen(self):
         log = "\n".join(("PERF " + ROW % "0123456789ab", 'PERF {"case":"agent","turns":[{"ask":"Where', 'PERF {"done":true}',
                          'agent: {"ask":"Where is it?","right":true}', 'agent: {"ask":"And now?","right":false}',
@@ -94,6 +101,18 @@ class Guard(unittest.TestCase):
         self.assertEqual(run.parse(log, "0123456789ab")["cases"], [{
             "case": "agent", "backend": "cpu", "load_s": 0.9, "cpu_load": 1.05, "cpu_s": 9.5, "free_mb": 5246, "score": "1 of 2",
             "turns": [{"ask": "Where is it?", "right": True}, {"ask": "And now?", "right": False}]}])
+
+    def test_a_line_broken_in_two_is_put_together(self):
+        log = "\n".join(("PERF " + ROW % "0123456789ab", '12-26 I/ReactNativeJS(1): PERF {"case":"image-gpu","turns":[{"first', '_word_s":0.28}]}',
+                         'PERF {"done":true}'))
+        self.assertEqual(run.parse(log, "0123456789ab")["cases"], [{"case": "image-gpu", "turns": [{"first_word_s": 0.28}]}])
+
+    def test_one_unreadable_log_does_not_lose_the_other_phones(self):
+        log = "\n".join(("PERF " + ROW % "0123456789ab", 'PERF {"case":"image-gpu","turns":[{"first', 'PERF {"done":true}'))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertIsNone(run.parse(log, "0123456789ab"))
+        self.assertIn("NOT SAVED: image-gpu", out.getvalue())
 
 
 class Libraries(unittest.TestCase):

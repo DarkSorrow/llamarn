@@ -1,3 +1,5 @@
+#include <cstring>
+
 #include "fixtures.h"
 #include "rn-test.h"
 
@@ -211,4 +213,32 @@ RN_TEST(template_caps_report_parallel_tool_calls) {
     const json caps = json::parse(common_chat_templates_get_caps(rn->chat_templates.get()).dump());
     RN_CHECK(caps.contains("supports_parallel_tool_calls"));
     RN_CHECK(caps["supports_parallel_tool_calls"].is_boolean());
+}
+
+// LFM and a few others have a parser in llama.cpp that does not say how a message starts. Without it, a model whose
+// memory cannot be rolled back reads the whole chat again on every turn.
+RN_TEST(delimiters_are_read_from_the_template) {
+    const auto text = [](const common_chat_msg_delimiters & d, common_chat_role role) {
+        for (const auto & one : d.delimiters) {
+            if (one.role == role) return one.delimiter;
+        }
+        return std::string();
+    };
+    for (const char * name : { "LFM2.5-VL.jinja", "LFM2.5-Instruct.jinja", "LFM3.jinja", "Qwen3.5-4B.jinja", "google-gemma-4-31B-it.jinja" }) {
+        auto rn = rn_test_vocab_ctx("qwen35", name);
+        for (const bool thinking : { false, true }) {
+            auto inputs = user_inputs(rn.get(), "Hey there!");
+            inputs.enable_thinking = thinking;
+            const auto given   = rn_make_chat_session(rn.get(), inputs).message_delimiters();
+            const auto learned = rn_learn_delimiters(rn.get(), inputs);
+            const auto user = text(learned, COMMON_CHAT_ROLE_USER), assistant = text(learned, COMMON_CHAT_ROLE_ASSISTANT);
+            printf("     %s: %s and %s, llama.cpp says %s and %s\n", name, json(user).dump().c_str(), json(assistant).dump().c_str(),
+                json(text(given, COMMON_CHAT_ROLE_USER)).dump().c_str(), json(text(given, COMMON_CHAT_ROLE_ASSISTANT)).dump().c_str());
+            if (strstr(name, "LFM") || strstr(name, "Qwen")) {
+                RN_CHECK_EQ(user, std::string("<|im_start|>user\n"));
+                RN_CHECK_EQ(assistant.find("<|im_start|>assistant\n"), (size_t) 0);
+            }
+            RN_CHECK(!user.empty() && !assistant.empty());
+        }
+    }
 }

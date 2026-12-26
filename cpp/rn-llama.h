@@ -88,6 +88,13 @@ struct rn_llama_context {
     // Abort flag: set to true to make llama_decode exit on the next graph eval.
     // Read by the abort_callback registered via llama_set_abort_callback().
     std::atomic<bool> abort_generation{false};
+    // The piece being read is finished before a stop: this memory cannot be cut in its middle, and all would be lost.
+    std::atomic<bool> finish_piece{false};
+    // What llama.cpp asks while it computes. data: the rn_llama_context.
+    static bool should_abort(void * data) {
+        const auto * rn_ctx = static_cast<const rn_llama_context *>(data);
+        return rn_ctx->abort_generation.load(std::memory_order_relaxed) && !rn_ctx->finish_piece.load(std::memory_order_relaxed);
+    }
 
     // Thermal management: JS thread writes with memory_order_release (non-blocking);
     // inference loop reads with memory_order_acq_rel at the top of each token iteration
@@ -113,6 +120,14 @@ struct rn_llama_context {
     // after one, reading continues there instead of at 0, as with llama-server's context checkpoints.
     // They belong to the tokens in kv_tokens, so both go together.
     std::vector<common_prompt_checkpoint> kv_checkpoints;
+
+    // How a message of the user and of the model starts, for models whose parser in llama.cpp does not say (LFM).
+    // Read from the chat template at the first use, see rn_learn_delimiters().
+    std::optional<common_chat_msg_delimiters> learned_delimiters;
+
+    // The token that starts a tool call, LLAMA_TOKEN_NULL when there is none. Read from the chat template at the
+    // first tool_choice 'none'.
+    std::optional<llama_token> learned_tool_start;
 
     void forget_kv() {
         kv_tokens.clear();
@@ -153,6 +168,10 @@ int32_t rn_eval_chunks(rn_llama_context* rn_ctx, const std::vector<const mtmd_in
 // template path when the model's jinja template throws. On return, `inputs` holds the
 // settings that succeeded so later renders (KV boundaries) match the decoded prompt.
 common_chat_session rn_make_chat_session(const rn_llama_context* rn_ctx, common_chat_templates_inputs& inputs);
+
+// How messages start in the prompt, read from the template: what it writes around a short conversation. Empty when the
+// template refuses it.
+common_chat_msg_delimiters rn_learn_delimiters(const rn_llama_context* rn_ctx, common_chat_templates_inputs inputs);
 
 // Partial chat parse for streaming deltas, as the server does (task_result_state::update_chat_msg
 // in tools/server/server-task.cpp). Each feed() re-parses the whole reply, so parses are spaced

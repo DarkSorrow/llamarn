@@ -78,6 +78,13 @@ int rn_default_thread_count();
 // device_free < 0 means the driver does not report it.
 int64_t rn_gpu_budget(int64_t device_free, int64_t app_available, int64_t total_ram);
 
+// Bytes for the copy of the weights that is laid out for the CPU (rn_cpu_repack_fits). The margin is smaller than for a
+// GPU: without the copy a phone with 4 GB is 40 % slower, and what is measured as free is really free.
+int64_t rn_cpu_copy_budget(int64_t app_available, int64_t total_ram);
+
+// A line in the phone's log. On Android nobody sees what goes to stderr.
+void rn_log_warning(const std::string & text);
+
 // GPU layers that fit the budget. need_all and need_one are the measured bytes with every layer
 // and with a single layer on the GPU. 0 means the CPU is the better choice.
 int rn_pick_gpu_layers(int n_layers_all, int64_t need_all, int64_t need_one, int64_t budget);

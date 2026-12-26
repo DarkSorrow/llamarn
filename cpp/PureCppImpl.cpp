@@ -251,8 +251,9 @@ static common_init_result_ptr try_init_with_gpu_fallback(common_params & params,
 
 // Without thinking, Qwen3.5 writes an empty thinking mark in front of a reply, and drops it from the prompt
 // once the user asks again. Everything after it is then read a second time: the reply, and the results of tools.
-// With `preserve_reasoning` the mark stays. Only on request: in a chat of 17 messages Qwen3.5-0.8B stayed as right and
-// read half as much, but Qwen3.5-2B then called tools again and again without answering (10 to 15 right, not 15 or 16).
+// With `preserve_reasoning` the mark stays, and a chat of 17 messages with tools reads half as much. Only on request:
+// Qwen3.5-0.8B stays as right, but Qwen3.5-2B sometimes calls the same tool again and again. An app that ends such a
+// turn with tool_choice 'none' got 14 to 16 of 17 right with it, and without it 15 or 16.
 // The template for it: the one of the model, with the variable newer Qwen templates have for it.
 // Empty when the model has no such line. Qwen3 and MiniCPM5 have it too, but write no empty marks: nothing changes there.
 static std::string template_that_keeps_marks(const llama_model * model) {
@@ -315,7 +316,7 @@ struct InitLlamaParams {
   // Multimodal
   std::string mmproj_path;
   std::string image_marker;
-  int         image_max_tokens = 0; // 0 = rn_default_image_tokens()
+  int         image_max_tokens = 0; // 0 = see rn_set_image_limit(), -1 = the model's own limit
   uint32_t    declared_capabilities = 0;
   // Cooperative ingestion loop
   // nullopt = caller omitted it: default_chunk_size() of what the model runs on.
@@ -323,7 +324,22 @@ struct InitLlamaParams {
   bool is_cpu_only = false;
   int  prompt_chunk_gap_ms = 5;
   rn_speculative_request speculative;
+  ggml_type cache_type_k = GGML_TYPE_F16;
+  ggml_type cache_type_v = GGML_TYPE_F16;
 };
+
+// Half the memory for a long chat, or as exact as before. The even smaller types cost small models their answers.
+static ggml_type parse_cache_type(jsi::Runtime& rt, const jsi::Object& options, const char* key) {
+  const jsi::Value value = options.getProperty(rt, key);
+  if (value.isUndefined() || value.isNull()) {
+    return GGML_TYPE_F16;
+  }
+  const std::string name = value.isString() ? value.getString(rt).utf8(rt) : "";
+  if (name != "f16" && name != "q8_0") {
+    throw jsi::JSError(rt, std::string(key) + " must be 'f16' or 'q8_0'");
+  }
+  return name == "f16" ? GGML_TYPE_F16 : GGML_TYPE_Q8_0;
+}
 
 // speculative: { types: ('ngram' | 'mtp')[]; n_max?: number }
 static rn_speculative_request parse_speculative(jsi::Runtime& rt, const jsi::Value& value) {
@@ -370,6 +386,8 @@ static std::shared_ptr<rn_llama_context> do_init_llama(
     params.n_batch             = p.n_batch;
     params.n_ubatch            = p.n_ubatch;
     params.n_keep              = p.n_keep;
+    params.cache_type_k        = p.cache_type_k;
+    params.cache_type_v        = p.cache_type_v;
 
     // use_mmap / use_mlock → load_mode (upstream #20834 removed the two booleans from
     // common_params in favor of a single `enum llama_load_mode load_mode`).
@@ -461,12 +479,11 @@ static std::shared_ptr<rn_llama_context> do_init_llama(
     const rn_gpu_plan gpu_plan = rn_plan_gpu(params, mmproj_bytes,
         SystemUtils::getAvailableMemoryBytes(), SystemUtils::getTotalPhysicalMemory());
     if (p.n_gpu_layers > 0 && gpu_plan.n_gpu_layers < std::min(p.n_gpu_layers, gpu_plan.n_layers_all)) {
-        fprintf(stderr, "n_gpu_layers lowered from %d to %d to fit in memory\n",
-                p.n_gpu_layers, gpu_plan.n_gpu_layers);
+        rn_log_warning("n_gpu_layers lowered from " + std::to_string(p.n_gpu_layers) + " to " + std::to_string(gpu_plan.n_gpu_layers) + " to fit in memory");
     }
     if (!rn_cpu_repack_fits(gpu_plan)) {
-        fprintf(stderr, "little free memory: the model of %lld MB is not rearranged for this processor, and is slower. "
-                "Room for a model: %lld MB\n", static_cast<long long>(gpu_plan.model_bytes >> 20), static_cast<long long>(gpu_plan.app_budget >> 20));
+        rn_log_warning("little free memory: the model of " + std::to_string(gpu_plan.model_bytes >> 20) +
+            " MB is not rearranged for this processor, and is slower. Room for a model: " + std::to_string(gpu_plan.app_budget >> 20) + " MB");
     }
 
     // Up to the end of this function, projector included.
@@ -502,14 +519,17 @@ static std::shared_ptr<rn_llama_context> do_init_llama(
     rn_ctx->params       = rn_params;
     rn_init_batches(rn_ctx.get());
     // One check, as the server does at startup. It clears the context, which is still empty here.
-    rn_ctx->kv_seq_rm_type = common_context_can_seq_rm(rn_ctx->ctx);
+    {
+        // It computes a step, and that can pin this thread to one core. The threads of the image and sound encoder are
+        // made below and would all inherit it: speech was 6 times slower on a Pixel 9.
+        const rn_core_scope keep_cores(-1);
+        rn_ctx->kv_seq_rm_type = common_context_can_seq_rm(rn_ctx->ctx);
+    }
     rn_start_speculative(*rn_ctx, params);
 
     llama_set_abort_callback(
         rn_ctx->ctx,
-        [](void* data) -> bool {
-            return static_cast<rn_llama_context*>(data)->abort_generation.load(std::memory_order_relaxed);
-        },
+        &rn_llama_context::should_abort,
         rn_ctx.get());
 
     // ── 4. Chat templates ──────────────────────────────────────────────────
@@ -537,8 +557,8 @@ static std::shared_ptr<rn_llama_context> do_init_llama(
         mparams.n_threads            = p.n_threads;
         mparams.print_timings        = false;
         mparams.warmup               = false;
-        mparams.image_max_tokens     = p.image_max_tokens > 0 ? p.image_max_tokens
-            : rn_default_image_tokens(p.mmproj_path, rn_backend_name(mparams.use_gpu ? mparams.device : nullptr));
+        rn_ctx->params.image_max_tokens = rn_set_image_limit(mparams, p.mmproj_path.c_str(), p.image_max_tokens,
+            rn_backend_name(mparams.use_gpu ? mparams.device : nullptr), params.n_ubatch);
         if (!p.image_marker.empty()) mparams.media_marker = p.image_marker.c_str();
         ProgressCallbackCtx mmproj_progress_ctx{on_progress, "mmproj"};
         mparams.progress_callback             = &progress_trampoline;
@@ -761,6 +781,8 @@ jsi::Value PureCppImpl::initLlama(jsi::Runtime &runtime, jsi::Object options) {
   p->chunk_size            = chunk_size;
   p->is_cpu_only           = is_cpu_only;
   p->prompt_chunk_gap_ms   = std::max(0, prompt_chunk_gap_ms);
+  p->cache_type_k          = parse_cache_type(runtime, options, "cache_type_k");
+  p->cache_type_v          = parse_cache_type(runtime, options, "cache_type_v");
   p->speculative           = parse_speculative(runtime, options.getProperty(runtime, "speculative"));
 
   return rn_run_async(

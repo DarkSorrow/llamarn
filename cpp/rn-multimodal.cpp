@@ -1,44 +1,148 @@
 #include "rn-multimodal.h"
 #include "rn-photo.h"
 
-#include "ggml-cpp.h"
-#include "gguf.h"
 #include "hash/hash.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstring>
 #include <fstream>
 
-#if defined(__ANDROID__)
-#include <android/hardware_buffer.h>
-#endif
-
-#if defined(__APPLE__)
-#include <CoreVideo/CoreVideo.h>
-#endif
-
 namespace facebook::react {
 
-int rn_default_image_tokens(const std::string& mmproj_path, const std::string& backend) {
-    // Qwen-VL takes up to 2,116 tokens for a photo of 12 megapixels. Qwen3.5-0.8B, first word after, at most
-    // 256 / 512 / 1,024 tokens: Galaxy M32 10 / 24 / 57 s, Pixel 9 2.6 / 6.5 / 17 s, iPhone 12 1.4 / 2.5 / 5.7 s,
-    // Galaxy S24 Ultra (NPU) 0.3 / 0.5 / 1.0 s. All read the signs without a mistake. The small print of a receipt was
-    // complete on every phone only with 512, with 256 one phone left out its last line. More did not read better.
-    gguf_init_params params = { /*no_alloc =*/ true, /*ctx =*/ nullptr };
-    const gguf_context_ptr gguf(gguf_init_from_file(mmproj_path.c_str(), params));
-    if (!gguf) {
-        return -1;
+int rn_set_image_limit(mtmd_context_params& params, const char* mmproj_path, int wanted, const std::string& backend, int n_ubatch) {
+    // Qwen-VL takes up to 2,116 tokens for a photo of 12 megapixels, LFM2.5-VL 1,770. Qwen3.5-0.8B, first word
+    // after, at most 256 / 512 / 1,024 tokens: Galaxy M32 10 / 24 / 57 s, Pixel 9 2.6 / 6.5 / 17 s, iPhone 12
+    // 1.4 / 2.5 / 5.7 s, Galaxy S24 Ultra (NPU) 0.3 / 0.5 / 1.0 s. All read the signs without a mistake. The small print
+    // of a receipt was complete on every phone only with 512, with 256 one phone left out its last line. More did not
+    // read better. 280 is what Gemma 4 takes by itself.
+    const int limit = wanted > 0 ? wanted : wanted < 0 ? -1 : backend == "cpu" ? 280 : 512;
+
+    // llama.cpp's limit is for one tile of a photo, and a higher one makes a model take more than it was trained for.
+    // So without a number from the app, it can only go down.
+    mtmd_context_params probe = params;
+    probe.use_gpu = false; // only the file is read
+    const mtmd_memory_usage model = mtmd_get_memory_usage(mmproj_path, probe);
+    params.image_max_tokens = wanted == 0 && model.image_max_tokens > 0 ? std::min(limit, model.image_max_tokens) : limit;
+
+    // Some models read a picture in one step.
+    const int largest = params.image_max_tokens > 0 ? params.image_max_tokens : model.image_max_tokens;
+    if (model.use_non_causal && largest > n_ubatch) {
+        params.image_max_tokens = n_ubatch;
     }
-    for (const char* key : { "clip.vision.projector_type", "clip.projector_type" }) {
-        const int64_t id = gguf_find_key(gguf.get(), key);
-        if (id >= 0 && gguf_get_kv_type(gguf.get(), id) == GGUF_TYPE_STRING) {
-            const std::string type = gguf_get_val_str(gguf.get(), id);
-            const bool qwen_vl = type == "qwen2vl_merger" || type == "qwen2.5vl_merger" || type == "qwen3vl_merger";
-            return !qwen_vl ? -1 : backend == "cpu" ? 256 : 512;
+    return limit;
+}
+
+namespace {
+struct image_size_check {
+    int  n_tokens = 0;    // of the whole picture, 0 = the model cannot take it
+    bool one_step = true; // false: the model reads a picture in one step, and a part of this one is larger than n_ubatch
+};
+} // namespace
+
+// llama.cpp counts for a picture without pixels.
+static image_size_check check_image_size(const mtmd_context* ctx, uint32_t nx, uint32_t ny, int n_ubatch) {
+    const mtmd::bitmap empty(nx, ny, nullptr);
+    const mtmd_bitmap* bitmap = empty.ptr.get();
+    const char* marker = mtmd_get_marker(ctx);
+    const mtmd_input_text text{marker, strlen(marker), /*add_special=*/false, /*parse_special=*/true};
+    const mtmd::input_chunks_ptr chunks(mtmd_input_chunks_init());
+    image_size_check check;
+    if (mtmd_tokenize(ctx, chunks.get(), &text, &bitmap, 1) != 0) {
+        return check;
+    }
+    for (size_t i = 0; i < mtmd_input_chunks_size(chunks.get()); i++) {
+        const mtmd_input_chunk* chunk = mtmd_input_chunks_get(chunks.get(), i);
+        if (mtmd_input_chunk_get_type(chunk) == MTMD_INPUT_CHUNK_TYPE_IMAGE) {
+            check.n_tokens += static_cast<int>(mtmd_input_chunk_get_n_tokens(chunk));
+            check.one_step = check.one_step && rn_fits_one_step(ctx, chunk, n_ubatch);
         }
     }
-    return -1;
+    return check;
+}
+
+bool rn_fits_one_step(const mtmd_context* ctx, const mtmd_input_chunk* chunk, int n_ubatch) {
+    return !mtmd_decode_use_non_causal(ctx, chunk) || mtmd_input_chunk_get_n_tokens(chunk) <= static_cast<size_t>(n_ubatch);
+}
+
+int rn_count_image_tokens(const mtmd_context* ctx, uint32_t nx, uint32_t ny) {
+    return check_image_size(ctx, nx, ny, 0).n_tokens;
+}
+
+std::vector<unsigned char> rn_shrink_rgb(const unsigned char* rgb, uint32_t nx, uint32_t ny, uint32_t to_nx, uint32_t to_ny) {
+    // Each new pixel is the average of the area it covers, first along the rows, then along the columns.
+    struct span { uint32_t first; std::vector<float> weights; };
+    const auto spans = [](uint32_t from, uint32_t to) {
+        std::vector<span> all(to);
+        const double step = static_cast<double>(from) / to;
+        for (uint32_t i = 0; i < to; i++) {
+            const double start = i * step, end = std::min<double>(from, start + step);
+            all[i].first = static_cast<uint32_t>(start);
+            for (uint32_t k = all[i].first; k < from && k < end; k++) {
+                const double part = std::min<double>(end, k + 1.0) - std::max<double>(start, k);
+                all[i].weights.push_back(static_cast<float>(part / step));
+            }
+        }
+        return all;
+    };
+    const auto columns = spans(nx, to_nx);
+    const auto rows    = spans(ny, to_ny);
+
+    std::vector<unsigned char> out(static_cast<size_t>(to_nx) * to_ny * 3);
+    std::vector<float> line(static_cast<size_t>(nx) * 3);
+    for (uint32_t y = 0; y < to_ny; y++) {
+        std::fill(line.begin(), line.end(), 0.0f);
+        for (size_t k = 0; k < rows[y].weights.size(); k++) {
+            const unsigned char* src = rgb + (rows[y].first + k) * nx * 3;
+            const float weight = rows[y].weights[k];
+            for (size_t i = 0; i < line.size(); i++) {
+                line[i] += weight * src[i];
+            }
+        }
+        for (uint32_t x = 0; x < to_nx; x++) {
+            for (size_t c = 0; c < 3; c++) {
+                float sum = 0.0f;
+                for (size_t k = 0; k < columns[x].weights.size(); k++) {
+                    sum += columns[x].weights[k] * line[(columns[x].first + k) * 3 + c];
+                }
+                out[(static_cast<size_t>(y) * to_nx + x) * 3 + c] = static_cast<unsigned char>(std::min(255.0f, sum + 0.5f));
+            }
+        }
+    }
+    return out;
+}
+
+mtmd::bitmap rn_fit_bitmap(const mtmd_context* ctx, mtmd::bitmap bitmap, int max_tokens, int n_ubatch) {
+    if (!bitmap.ptr || mtmd_bitmap_is_audio(bitmap.ptr.get())) {
+        return bitmap;
+    }
+    const uint32_t nx = bitmap.nx(), ny = bitmap.ny();
+    const auto fits = [&](const image_size_check& c) { return c.one_step && (max_tokens <= 0 || c.n_tokens <= max_tokens); };
+
+    // The count is not proportional to the size: some models cut a photo into tiles, some always take the same. So the
+    // size goes down step by step. When nothing fits, the largest of those with the fewest tokens is taken.
+    uint32_t best_nx = nx, best_ny = ny;
+    image_size_check best = check_image_size(ctx, nx, ny, n_ubatch);
+    double scale = 1.0;
+    for (image_size_check now = best; now.n_tokens > 0 && !fits(now) && std::max(nx, ny) * scale > 64;) {
+        const double wanted = max_tokens > 0 ? std::sqrt(static_cast<double>(max_tokens) / now.n_tokens) : 1.0;
+        scale *= std::clamp(wanted, 0.5, 0.95);
+        const auto to_nx = static_cast<uint32_t>(std::max(1.0, std::round(nx * scale)));
+        const auto to_ny = static_cast<uint32_t>(std::max(1.0, std::round(ny * scale)));
+        now = check_image_size(ctx, to_nx, to_ny, n_ubatch);
+        if (now.n_tokens > 0 && (now.n_tokens < best.n_tokens || fits(now))) {
+            best = now;
+            best_nx = to_nx;
+            best_ny = to_ny;
+        }
+    }
+    if (best_nx == nx && best_ny == ny) {
+        return bitmap;
+    }
+    mtmd::bitmap smaller(best_nx, best_ny, rn_shrink_rgb(bitmap.data(), nx, ny, best_nx, best_ny).data());
+    smaller.set_id(bitmap.id().c_str());
+    return smaller;
 }
 
 std::vector<unsigned char> base64_decode_bytes(const std::string& encoded) {
@@ -127,9 +231,12 @@ mtmd_bitmap* load_bitmap_from_uri(mtmd_context* ctx, const std::string& url) {
     return wrapper.bitmap;
 }
 
-mtmd_bitmap* load_bitmap_from_rgb(uint32_t nx, uint32_t ny,
-                                   const unsigned char* rgb_data) {
-    return mtmd_bitmap_init(nx, ny, rgb_data);
+mtmd_bitmap* rn_bitmap_from_frame(const rn_photo& frame) {
+    static std::atomic<uint64_t> n_frames{0};
+    mtmd_bitmap* bitmap = mtmd_bitmap_init(frame.width, frame.height, frame.rgb.data());
+    // No two frames are the same picture, so none is ever taken for the one that was read before.
+    mtmd_bitmap_set_id(bitmap, ("frame-" + std::to_string(++n_frames)).c_str());
+    return bitmap;
 }
 
 EmbedResult encode_image_to_embeddings(
@@ -158,7 +265,7 @@ EmbedResult encode_image_to_embeddings(
         return result;
     }
 
-    // Find the image/audio chunk and encode it
+    // A photo cut into tiles is several chunks.
     size_t n_chunks = mtmd_input_chunks_size(chunks);
     for (size_t i = 0; i < n_chunks; ++i) {
         const mtmd_input_chunk* chunk = mtmd_input_chunks_get(chunks, i);
@@ -172,82 +279,12 @@ EmbedResult encode_image_to_embeddings(
         float* embd_ptr = mtmd_get_output_embd(mtmd_ctx);
         size_t n_tokens = mtmd_input_chunk_get_n_tokens(chunk);
         size_t n_embd   = static_cast<size_t>(llama_model_n_embd(llama_get_model(llama_ctx)));
-        result.embedding.assign(embd_ptr, embd_ptr + n_tokens * n_embd);
+        result.embedding.insert(result.embedding.end(), embd_ptr, embd_ptr + n_tokens * n_embd);
         result.success = true;
-        break;
     }
     mtmd_input_chunks_free(chunks);
     if (!result.success) result.error_msg = "no image/audio chunk found";
     return result;
-}
-
-// Performs a synchronous pixel copy (RGBA/BGRA → RGB) with optional nearest-
-// neighbor downsampling during the copy. Hardware buffers include alignment
-// padding — always use stride values, not width*bpp, to avoid diagonal skewing.
-mtmd_bitmap* bitmap_from_native_frame(void* nativeHandle, uint32_t width,
-                                       uint32_t height, bool /*isAndroid*/,
-                                       float max_dimension) {
-    float scale = 1.0f;
-    if (max_dimension > 0.0f &&
-        (width  > static_cast<uint32_t>(max_dimension) ||
-         height > static_cast<uint32_t>(max_dimension))) {
-        scale = max_dimension / static_cast<float>(std::max(width, height));
-    }
-    const uint32_t target_w = static_cast<uint32_t>(static_cast<float>(width)  * scale);
-    const uint32_t target_h = static_cast<uint32_t>(static_cast<float>(height) * scale);
-    std::vector<uint8_t> rgb(target_w * target_h * 3);
-
-#if defined(__ANDROID__)
-    AHardwareBuffer* hbuf = static_cast<AHardwareBuffer*>(nativeHandle);
-    AHardwareBuffer_Planes planes{};
-    if (AHardwareBuffer_lockPlanes(hbuf, AHARDWAREBUFFER_USAGE_CPU_READ_RARELY,
-                                   -1, nullptr, &planes) != 0) return nullptr;
-    if (planes.planes[0].pixelStride != 4) {
-        AHardwareBuffer_unlock(hbuf, nullptr);
-        return nullptr; // unsupported pixel format — only RGBA8888 (stride=4) supported
-    }
-    const uint8_t* src        = static_cast<const uint8_t*>(planes.planes[0].data);
-    const uint32_t row_stride = static_cast<uint32_t>(planes.planes[0].rowStride);
-    const uint32_t px_stride  = static_cast<uint32_t>(planes.planes[0].pixelStride); // 4 for RGBA8888
-    for (uint32_t row = 0; row < target_h; ++row) {
-        const uint32_t src_row = static_cast<uint32_t>(static_cast<float>(row) / scale);
-        const uint8_t* rowp   = src + src_row * row_stride;
-        for (uint32_t col = 0; col < target_w; ++col) {
-            const uint32_t src_col = static_cast<uint32_t>(static_cast<float>(col) / scale);
-            const uint8_t* px      = rowp + src_col * px_stride;
-            const uint32_t out_idx = (row * target_w + col) * 3;
-            rgb[out_idx + 0] = px[0]; // R
-            rgb[out_idx + 1] = px[1]; // G
-            rgb[out_idx + 2] = px[2]; // B
-        }
-    }
-    AHardwareBuffer_unlock(hbuf, nullptr);
-
-#elif defined(__APPLE__)
-    CVPixelBufferRef pbuf = static_cast<CVPixelBufferRef>(nativeHandle);
-    CVPixelBufferLockBaseAddress(pbuf, kCVPixelBufferLock_ReadOnly);
-    const uint8_t* src = static_cast<const uint8_t*>(CVPixelBufferGetBaseAddress(pbuf));
-    const size_t bpr   = CVPixelBufferGetBytesPerRow(pbuf); // includes hardware padding
-    for (uint32_t row = 0; row < target_h; ++row) {
-        const uint32_t src_row = static_cast<uint32_t>(static_cast<float>(row) / scale);
-        const uint8_t* rowp   = src + static_cast<size_t>(src_row) * bpr;
-        for (uint32_t col = 0; col < target_w; ++col) {
-            const uint32_t src_col = static_cast<uint32_t>(static_cast<float>(col) / scale);
-            const uint8_t* px      = rowp + static_cast<size_t>(src_col) * 4; // kCVPixelFormatType_32BGRA
-            const uint32_t out_idx = (row * target_w + col) * 3;
-            rgb[out_idx + 0] = px[2]; // R from BGRA
-            rgb[out_idx + 1] = px[1]; // G
-            rgb[out_idx + 2] = px[0]; // B
-        }
-    }
-    CVPixelBufferUnlockBaseAddress(pbuf, kCVPixelBufferLock_ReadOnly);
-
-#else
-    (void)nativeHandle;
-    return nullptr;
-#endif
-
-    return mtmd_bitmap_init(target_w, target_h, rgb.data());
 }
 
 } // namespace facebook::react

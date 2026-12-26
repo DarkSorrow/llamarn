@@ -8,6 +8,7 @@
 
 --dialogs (browserstack, mac) runs perf/dialogs.js instead, and saves in perf/results/next-dialogs.json
 --talk (browserstack, mac) runs the long conversation of perf/dialogs.js, and saves in perf/results/next-talk.json
+--models (browserstack, mac) runs perf/models.js, and saves in perf/results/next-models.json
 --tuning (firebase, browserstack) runs perf/tuning.js instead, and saves in build/tuning
 --as <version> writes to perf/results/<version>.json instead.
 Phones only get an app of perf/build_app.py, and only while the code is still the one it was built from.
@@ -50,26 +51,34 @@ def current_app(app):
     return inside
 
 
-def read_row(line, log):
-    """One PERF line. Android cuts a line after 4,000 characters: a dialog is then put together from its turns."""
-    try:
-        return json.loads(line)
-    except json.JSONDecodeError:
-        name = re.match(r'{"case":"([\w-]+)"', line).group(1)
-        end = re.search(rf"^{name}: (\d+ of \d+) right, on (\w+), load ([\d.]+) s, cores busy ([\d.]+|null) for ([\d.]+|null) s, free (\d+) MB$", log, re.M)
-        turns = [json.loads(turn) for turn in re.findall(rf'^{name}: ({{"ask".*)$', log, re.M)]
-        if not end or sum("right" in turn for turn in turns) != int(end[1].split()[-1]):
-            sys.exit(f"{name}: the log holds {len(turns)} turns, not all")
-        return {"case": name, "backend": end[2], "load_s": float(end[3]), "turns": turns, "score": end[1],
-                "cpu_load": json.loads(end[4]), "cpu_s": json.loads(end[5]), "free_mb": int(end[6])}
+def read_row(line, following, log):
+    """One PERF line. A phone's log sometimes breaks a line in two, and Android cuts one after 4,000 characters: a dialog
+    is then put together from its turns."""
+    for text in (line, line + following):
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError:
+            pass
+    name = re.match(r'{"case":"([\w-]+)"', line).group(1)
+    end = re.search(rf"^{name}: (\d+ of \d+) right, on (\w+), load ([\d.]+) s, cores busy ([\d.]+|null) for ([\d.]+|null) s, free (\d+) MB$", log, re.M)
+    turns = [json.loads(turn) for turn in re.findall(rf'^{name}: ({{"ask".*)$', log, re.M)]
+    if not end or sum("right" in turn for turn in turns) != int(end[1].split()[-1]):
+        raise ValueError(f"{name}: the log holds {len(turns)} turns, not all")
+    return {"case": name, "backend": end[2], "load_s": float(end[3]), "turns": turns, "score": end[1],
+            "cpu_load": json.loads(end[4]), "cpu_s": json.loads(end[5]), "free_mb": int(end[6])}
 
 
 def parse(log, app=None):
     """The PERF lines of a log: first the phone, then one per case. None when the check did not finish, or when
     another app than the wanted one was running."""
-    rows = [read_row(line.split("PERF ", 1)[1], log) for line in log.splitlines() if re.search(r"PERF [{\[]", line)]
+    lines = log.splitlines()
+    try:
+        rows = [read_row(line.split("PERF ", 1)[1], following, log) for line, following in zip(lines, lines[1:] + [""])
+                if re.search(r"PERF [{\[]", line)]
+    except ValueError as error:
+        print(f"  NOT SAVED: {error}")
+        return None
     if not rows or rows[-1] != {"done": True}:
-        lines = log.splitlines()
         # A phone goes on logging after the app is gone, so look for the app and for what ended it.
         ours = [line for line in lines if re.search(r"ReactNativeJS|RNLlamaCpp|llamarn|lowmemorykiller|Fatal signal|FATAL", line)]
         print("  did not finish, last lines:\n  " + "\n  ".join(line[-200:] for line in (ours or lines)[-12:]))
@@ -220,7 +229,7 @@ def main():
         args.remove("--tuning")
         if args[:1] not in (["browserstack"], ["firebase"]):
             sys.exit(__doc__)
-    dialogs = next((name for name in ("dialogs", "talk") if f"--{name}" in args), None)
+    dialogs = next((name for name in ("dialogs", "talk", "models") if f"--{name}" in args), None)
     if dialogs:
         args.remove(f"--{dialogs}")
         if args[:1] not in (["browserstack"], ["mac"]):

@@ -68,7 +68,7 @@ Measured on real iPhones with b13710 and Q4_0, prompt / reply: iPhone 12 429 / 4
 
 Most of the 1.9 s is llama.cpp rearranging the weights for the CPU. Without it the model loads in 0.5 s, but reads prompts half as fast.
 
-**Phones with 4 GB and the CPU.** The rearranged weights are a copy that the system cannot drop, so the library only makes it when 768 MB stay free besides the model: about 1.25 GB for Qwen3.5-0.8B. With less, the model runs from its file, about 40 % slower. The log then says `little free memory`. A Galaxy A06 is close to that limit. So release a model you do not need, and wait for `await model.release()` before you load the next one.
+**Phones with 4 GB and the CPU.** The rearranged weights are a copy that the system cannot drop, so the library only makes it when 512 MB stay free besides the model, or 12 % of the phone's memory when that is more: about 1 GB for Qwen3.5-0.8B. With less, the model runs from its file, about 40 % slower. The log then says `little free memory`. On a Galaxy Tab A9 Plus with 4 GB the copy fits, and a chat of 17 messages takes 166 s instead of 239 s. So release a model you do not need, and wait for `await model.release()` before you load the next one.
 
 ## When something goes wrong
 

@@ -4,6 +4,8 @@
 #include "rn-speculative.h"
 #include "rn-test.h"
 
+#include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -67,8 +69,9 @@ RN_TEST(image_number_png_tokenizes) {
         RN_SKIP("RN_TEST_MODEL and RN_TEST_MMPROJ unset");
     }
     const std::string path = number_image();
-    RN_CHECK_EQ(count_image_chunks(m->rn->mtmd_ctx.get(), path, 1), 1);
-    RN_CHECK_EQ(count_image_chunks(m->rn->mtmd_ctx.get(), path, 2), 2);
+    const int one = count_image_chunks(m->rn->mtmd_ctx.get(), path, 1); // more than one when the model cuts it into tiles
+    RN_CHECK(one >= 1);
+    RN_CHECK_EQ(count_image_chunks(m->rn->mtmd_ctx.get(), path, 2), 2 * one);
 }
 
 static CompletionResult ask_about_images(rn_llama_context * rn, int copies) {
@@ -87,7 +90,7 @@ static CompletionResult ask_about_images(rn_llama_context * rn, int copies) {
 
 // Two images in a row go through the encoder together, one image alone does not.
 RN_TEST(image_chat_reads_the_number) {
-    auto m = rn_test_load_vision();
+    auto m = rn_test_load_vision(0);
     if (!m) {
         RN_SKIP("RN_TEST_MODEL and RN_TEST_MMPROJ unset");
     }
@@ -158,7 +161,7 @@ static bool kv_in_sync(rn_llama_context * rn) {
 }
 
 static std::unique_ptr<rn_test_model> vision_or_skip() {
-    auto m = rn_test_load_vision();
+    auto m = rn_test_load_vision(0);
     if (!m) {
         RN_SKIP("RN_TEST_MODEL and RN_TEST_MMPROJ unset");
     }
@@ -272,7 +275,7 @@ RN_TEST(image_stopped_reply_then_again) {
         rn->abort_generation = true;
         return true;
     });
-    RN_CHECK(!stopped.success);
+    RN_CHECK(stopped.success);
     RN_CHECK(kv_in_sync(rn));
     rn->abort_generation = false;
     const auto again = run_chat_completion(rn, ask, no_stream);
@@ -444,16 +447,120 @@ RN_TEST(photo_chat_with_guesses) {
     RN_CHECK(texts[0] == texts[1]);
 }
 
-// Only the models it was measured with get a limit: another one may have a smaller limit of its own, or not load
-// with less than its minimum.
-RN_TEST(image_tokens_by_default) {
+// The limit follows what the model runs on, not its name. llama.cpp is never told to take more than the model does.
+RN_TEST(image_limit_by_default) {
     const char * mmproj = getenv("RN_TEST_MMPROJ");
     if (!mmproj || !*mmproj) {
         RN_SKIP("set RN_TEST_MMPROJ");
     }
-    const bool qwen = strstr(mmproj, "Qwen") != nullptr;
-    RN_CHECK_EQ(rn_default_image_tokens(mmproj, "cpu"), qwen ? 256 : -1);
-    RN_CHECK_EQ(rn_default_image_tokens(mmproj, "metal"), qwen ? 512 : -1);
-    RN_CHECK_EQ(rn_default_image_tokens(mmproj, "hexagon"), qwen ? 512 : -1);
-    RN_CHECK_EQ(rn_default_image_tokens("/no/such/file.gguf", "cpu"), -1);
+    const auto limits = [&](int wanted, const char * backend, int n_ubatch = 512) {
+        mtmd_context_params params = mtmd_context_params_default();
+        const int photo = rn_set_image_limit(params, mmproj, wanted, backend, n_ubatch);
+        return std::make_pair(photo, params.image_max_tokens);
+    };
+    const auto start = std::chrono::steady_clock::now();
+    const int  tile  = limits(0, "metal").second;
+    printf("     a tile takes %d, looked up in %.0f ms\n", tile, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+    RN_CHECK(tile > 0 && tile <= 512);
+    RN_CHECK(limits(0, "cpu") == std::make_pair(280, std::min(tile, 280)));
+    RN_CHECK(limits(0, "hexagon") == std::make_pair(512, tile));
+    RN_CHECK(limits(700, "cpu", 1024) == std::make_pair(700, 700)); // the app wins
+    RN_CHECK(limits(-1, "cpu") == std::make_pair(-1, strstr(mmproj, "gemma-3") ? tile : -1));
+    if (strstr(mmproj, "LFM2")) {
+        RN_CHECK_EQ(tile, 256);
+    }
+}
+
+// Some models read a picture in one step: Gemma 3, and Gemma 4 from 12B on.
+RN_TEST(image_in_one_step_fits_n_ubatch) {
+    const char * mmproj = getenv("RN_TEST_MMPROJ");
+    if (!mmproj || !strstr(mmproj, "gemma-4-12B")) {
+        RN_SKIP("set RN_TEST_MMPROJ to the image part of Gemma 4 12B"); // the model itself is not needed
+    }
+    for (const auto & [wanted, n_ubatch, tokens] : std::vector<std::array<int, 3>>{ { 0, 512, 280 }, { 0, 256, 256 }, { 1120, 512, 512 }, { -1, 200, 200 }, { 1120, 2048, 1120 } }) {
+        mtmd_context_params params = mtmd_context_params_default();
+        rn_set_image_limit(params, mmproj, wanted, "cpu", n_ubatch);
+        RN_CHECK_EQ(params.image_max_tokens, tokens);
+    }
+}
+
+RN_TEST(image_larger_than_n_ubatch_says_so) {
+    const char * mmproj = getenv("RN_TEST_MMPROJ");
+    if (!mmproj || !strstr(mmproj, "gemma-3")) {
+        RN_SKIP("needs Gemma 3, whose pictures always take 256 tokens, in one step");
+    }
+    for (const int n_ubatch : { 128, 256 }) {
+        auto m = rn_test_load_vision(0, [&](rn_common_params & p) { p.n_ubatch = n_ubatch; });
+        const auto r = ask_about_images(m->rn.get(), 1);
+        printf("     n_ubatch %d: %s\n", n_ubatch, r.success ? r.content.c_str() : r.error_msg.c_str());
+        RN_CHECK_EQ(r.success, n_ubatch == 256);
+        RN_CHECK(r.success || r.error_msg.find("n_ubatch") != std::string::npos);
+    }
+}
+
+static mtmd::bitmap open_photo(const rn_test_model & m, const std::string & path) {
+    return mtmd::bitmap(load_bitmap_from_uri(m.rn->mtmd_ctx.get(), path));
+}
+
+// Whatever the model does with a photo (as large as it is, or cut into tiles), it stays under the limit.
+RN_TEST(photo_stays_under_the_limit) {
+    auto m = rn_test_load_vision();
+    if (!m) {
+        RN_SKIP("RN_TEST_MODEL and RN_TEST_MMPROJ unset");
+    }
+    mtmd_context * ctx = m->rn->mtmd_ctx.get();
+    for (const char * name : { "sign_fr_12mp.jpeg", "sign_fr_sideways.jpeg" }) {
+        const auto full = open_photo(*m, photo_path(name));
+        const int  all  = rn_count_image_tokens(ctx, full.nx(), full.ny());
+        // SmolVLM makes a small picture large again.
+        const bool always_the_same = rn_count_image_tokens(ctx, full.nx() / 16, full.ny() / 16) == all;
+        RN_CHECK(!always_the_same || !strstr(getenv("RN_TEST_MODEL"), "Qwen"));
+        for (const int limit : { -1, 1024, 512, 280 }) {
+            const auto fitted = rn_fit_bitmap(ctx, open_photo(*m, photo_path(name)), limit, 512);
+            const int  n      = rn_count_image_tokens(ctx, fitted.nx(), fitted.ny());
+            printf("     %s, limit %d: %u x %u, %d tokens\n", name, limit, fitted.nx(), fitted.ny(), n);
+            RN_CHECK(n > 0);
+            RN_CHECK(limit < 0 ? n == all : (n <= limit || always_the_same));
+            RN_CHECK_EQ(fitted.id(), full.id());                                                        // still the same photo for the cache
+            RN_CHECK(std::abs(double(fitted.nx()) / fitted.ny() - double(full.nx()) / full.ny()) < 0.02); // not squeezed
+        }
+    }
+}
+
+RN_TEST(photo_small_enough_is_left_alone) {
+    auto m = rn_test_load_vision();
+    if (!m) {
+        RN_SKIP("RN_TEST_MODEL and RN_TEST_MMPROJ unset");
+    }
+    const auto before = open_photo(*m, number_image());
+    const auto after  = rn_fit_bitmap(m->rn->mtmd_ctx.get(), open_photo(*m, number_image()), 512, 512);
+    RN_CHECK_EQ(after.nx(), before.nx());
+    RN_CHECK_EQ(after.ny(), before.ny());
+    RN_CHECK(memcmp(after.data(), before.data(), before.n_bytes()) == 0);
+}
+
+// A limit no picture can meet: the fewest tokens there are, and no endless search.
+RN_TEST(photo_limit_too_low_still_gives_a_photo) {
+    auto m = rn_test_load_vision();
+    if (!m) {
+        RN_SKIP("RN_TEST_MODEL and RN_TEST_MMPROJ unset");
+    }
+    mtmd_context * ctx = m->rn->mtmd_ctx.get();
+    const auto fitted  = rn_fit_bitmap(ctx, open_photo(*m, photo_path("sign_fr_12mp.jpeg")), 1, 512);
+    const int  n       = rn_count_image_tokens(ctx, fitted.nx(), fitted.ny());
+    printf("     %u x %u, %d tokens\n", fitted.nx(), fitted.ny(), n);
+    RN_CHECK(n > 0 && (n <= 280 || strstr(getenv("RN_TEST_MODEL"), "SmolVLM")));
+}
+
+RN_TEST(photo_shrunk_keeps_its_colors) {
+    std::vector<unsigned char> rgb(8 * 4 * 3);
+    for (size_t i = 0; i < 32; i++) {
+        rgb[i * 3] = i % 8 < 4 ? 200 : 100; // red on the left, less on the right
+        rgb[i * 3 + 1] = i < 16 ? 50 : 150; // green below
+        rgb[i * 3 + 2] = 7;
+    }
+    const auto half = rn_shrink_rgb(rgb.data(), 8, 4, 2, 2);
+    RN_CHECK((half == std::vector<unsigned char>{ 200, 50, 7, 100, 50, 7, 200, 150, 7, 100, 150, 7 }));
+    const auto uneven = rn_shrink_rgb(rgb.data(), 8, 4, 3, 1); // the middle one is half of each side
+    RN_CHECK((uneven == std::vector<unsigned char>{ 200, 100, 7, 150, 100, 7, 100, 100, 7 }));
 }

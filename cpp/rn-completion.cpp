@@ -27,6 +27,7 @@
 #include <chrono>
 #include <memory>
 #include <cmath>
+#include <deque>
 #include <optional>
 
 namespace facebook::react {
@@ -198,6 +199,9 @@ static int32_t rn_roll_back(rn_llama_context * rn_ctx, llama_pos pos) {
 
     auto & checkpoints = rn_ctx->kv_checkpoints;
     std::erase_if(checkpoints, [&](const auto & c) { return c.n_tokens > pos; });
+    if (pos > 0 && static_cast<size_t>(pos) == rn_ctx->kv_tokens.size() && llama_memory_seq_pos_max(mem, 0) == pos - 1) {
+        return pos; // stopped between two pieces: nothing to drop
+    }
     int32_t kept = pos > 0 && can_drop_suffix && drop_from(pos) ? pos : 0;
     if (kept == 0 && !checkpoints.empty() &&
         checkpoints.back().load_tgt(rn_ctx->ctx, 0, LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY) &&
@@ -263,6 +267,107 @@ static bool rn_needs_checkpoints(const rn_llama_context * rn_ctx) {
            (llama_model_n_swa(rn_ctx->model) > 0 && !rn_ctx->params.swa_full);
 }
 
+common_chat_msg_delimiters rn_learn_delimiters(const rn_llama_context * rn_ctx, common_chat_templates_inputs inputs) {
+    const auto message = [](const char * role, const char * text) {
+        common_chat_msg msg;
+        msg.role    = role;
+        msg.content = text;
+        return msg;
+    };
+    const auto question = message("user", "qwq1"), reply = message("assistant", "qwq2"), next = message("user", "qwq3");
+    inputs.tools.clear();
+    // What the template writes after `text`.
+    const auto after = [&](const std::string & text, const std::vector<common_chat_msg> & messages, bool reply_header = false) {
+        inputs.messages              = messages;
+        inputs.add_generation_prompt = reply_header;
+        const std::string prompt = common_chat_templates_apply(rn_ctx->chat_templates.get(), inputs).prompt.str();
+        const size_t at = prompt.rfind(text);
+        return at == std::string::npos ? std::string() : prompt.substr(at + text.size());
+    };
+    const auto shared = [](const std::string & a, const std::string & b) {
+        return a.substr(0, static_cast<size_t>(std::mismatch(a.begin(), a.end(), b.begin(), b.end()).first - a.begin()));
+    };
+    const auto think = [&](bool on) {
+        inputs.enable_thinking = on;
+        inputs.chat_template_kwargs["enable_thinking"] = on ? "true" : "false";
+    };
+    common_chat_msg_delimiters learned;
+    try {
+        const std::string question_end = after(question.content, { question });
+        const std::string reply_end    = after(reply.content, { question, reply });
+        const std::string to_next      = after(reply.content, { question, reply, next });
+        const std::string user         = to_next.substr(shared(reply_end, to_next).size(), to_next.find(next.content) - shared(reply_end, to_next).size());
+        // What all replies start with: they may go on with a thought, or an empty one.
+        std::string assistant = after(question.content, { question, reply });
+        for (const bool on : { true, false }) {
+            think(on);
+            assistant = shared(assistant, after(question.content, { question }, true));
+        }
+        assistant = assistant.substr(shared(question_end, assistant).size());
+        if (!user.empty() && !assistant.empty()) {
+            learned.add(COMMON_CHAT_ROLE_ASSISTANT, assistant);
+            learned.add(COMMON_CHAT_ROLE_USER, user);
+            learned.tokenize(rn_ctx->vocab);
+        }
+    } catch (const std::exception &) {
+        // Some templates refuse such a conversation. Then the prompt is read again when it changes, as before.
+    }
+    return learned;
+}
+
+// The token that starts a tool call, such as <tool_call>, or LLAMA_TOKEN_NULL when the model has none.
+static llama_token rn_learn_tool_start(const rn_llama_context * rn_ctx, common_chat_templates_inputs inputs) {
+    common_chat_msg question, reply, call;
+    question.role    = "user";
+    question.content = "qwq1";
+    reply.role       = call.role = "assistant";
+    reply.content    = "qwq2";
+    call.tool_calls  = { { "qwq3", "{}", "abc123def" } };
+    inputs.tool_choice           = COMMON_CHAT_TOOL_CHOICE_AUTO;
+    inputs.add_generation_prompt = false;
+    inputs.grammar.clear();
+    try {
+        std::vector<std::string> thinking; // some templates write an empty thought before a call only
+        const auto after_question = [&](const common_chat_msg & answer) {
+            inputs.messages = { question, answer };
+            const auto params = common_chat_templates_apply(rn_ctx->chat_templates.get(), inputs);
+            thinking = { params.thinking_start_tag };
+            if (!params.thinking_end_tags.empty()) {
+                thinking.push_back(params.thinking_end_tags.front()); // the others may be the start of a tool call
+            }
+            const std::string prompt = params.prompt.str();
+            const size_t at = prompt.rfind(question.content);
+            return at == std::string::npos ? std::string() : prompt.substr(at + question.content.size());
+        };
+        const std::string text = after_question(reply), with_call = after_question(call);
+        const auto at   = static_cast<size_t>(std::mismatch(text.begin(), text.end(), with_call.begin(), with_call.end()).second - with_call.begin());
+        const size_t to = with_call.find(call.tool_calls[0].name, at);
+        if (to == std::string::npos) {
+            // This template leaves tool calls out (LFM2.5), but llama.cpp may know the token.
+            inputs.messages = { question };
+            common_params_sampling sampling;
+            common_chat_session(rn_ctx->chat_templates.get(), rn_ctx->vocab, inputs).apply_sampling(sampling);
+            for (const auto & trigger : sampling.grammar_triggers) {
+                if (trigger.type == COMMON_GRAMMAR_TRIGGER_TYPE_TOKEN) {
+                    return trigger.token;
+                }
+            }
+            return LLAMA_TOKEN_NULL;
+        }
+        for (const llama_token token : common_tokenize(rn_ctx->vocab, with_call.substr(at, to - at), /*add_special=*/false, /*parse_special=*/true)) {
+            const std::string piece = common_token_to_piece(rn_ctx->vocab, token, /*special=*/true);
+            if (piece.find_first_not_of(" \t\r\n") == std::string::npos || std::find(thinking.begin(), thinking.end(), piece) != thinking.end()) {
+                continue;
+            }
+            const auto attr = llama_vocab_get_attr(rn_ctx->vocab, token);
+            return attr & (LLAMA_TOKEN_ATTR_CONTROL | LLAMA_TOKEN_ATTR_USER_DEFINED) ? token : LLAMA_TOKEN_NULL;
+        }
+    } catch (const std::exception &) {
+        // Some templates refuse such a conversation.
+    }
+    return LLAMA_TOKEN_NULL;
+}
+
 // Where the next prompt is likely to leave this one, in order:
 // - the first user message: a new conversation with the same instructions,
 // - the question being answered: a later turn, whose template drops the thinking of this one, or whose app
@@ -272,10 +377,10 @@ static bool rn_needs_checkpoints(const rn_llama_context * rn_ctx) {
 // The header of a reply is a few tokens, and reading so few on their own is slow: a GPU and an NPU take as long
 // for 64, and Apple's CPU path starts at 32. So the last place only counts when it is far enough from the one before,
 // or when a picture lies between them: that takes few places, but long to read.
-static std::vector<int32_t> rn_checkpoint_positions(const common_chat_session & session, const std::vector<llama_token> & prompt,
+static std::vector<int32_t> rn_checkpoint_positions(const common_chat_msg_delimiters & delimiters, const std::vector<llama_token> & prompt,
                                                     const std::vector<common_chat_msg> & messages) {
     constexpr int32_t min_gap = 64;
-    const auto spans = session.message_delimiters().split(prompt).spans;
+    const auto spans = delimiters.split(prompt).spans;
     std::vector<int32_t> users;
     bool tool_spans = false;
     for (const auto & span : spans) {
@@ -289,7 +394,8 @@ static std::vector<int32_t> rn_checkpoint_positions(const common_chat_session & 
     }
     // Some templates (Qwen) write the tool results that follow each other as one user message.
     size_t n_results = 0;
-    if (!tool_spans) {
+    const auto n_questions = static_cast<size_t>(std::count_if(messages.begin(), messages.end(), [](const auto & m) { return m.role == "user"; }));
+    if (!tool_spans && users.size() > n_questions) {
         for (size_t i = messages.size(); i-- > 0 && messages[i].role != "user"; ) {
             if (messages[i].role == "tool" && (i == 0 || messages[i - 1].role != "tool")) {
                 n_results++;
@@ -354,10 +460,12 @@ static int32_t rn_read_tokens(rn_llama_context * rn_ctx, const llama_token * tok
     // The list follows the cache, or is empty when nobody keeps it (a transcription).
     const bool keep_list = rn_ctx->kv_tokens.size() == static_cast<size_t>(*pos);
     const int  n_total   = static_cast<int>(n_tokens);
+    const std::unique_ptr<rn_llama_context, void (*)(rn_llama_context *)> done(rn_ctx, [](rn_llama_context * c) { c->finish_piece = false; });
     for (int i = 0; i < n_total; ) {
         if (rn_ctx->abort_generation.load(std::memory_order_relaxed)) {
             return 2;
         }
+        rn_ctx->finish_piece = *pos > 0 && rn_needs_checkpoints(rn_ctx);
         rn_apply_requested_threads(rn_ctx);
         int chunk = std::min(max_chunk, n_total - i);
         for (const int32_t mark : checkpoint_pos) {
@@ -455,6 +563,7 @@ CompletionResult run_completion(
         // Reset per-request performance counters so timings reflect this request only,
         // not cumulative totals across all prior requests on this context.
         // Mirrors server-context.cpp slot reset behavior.
+        llama_synchronize(rn_ctx->ctx); // or a reply that was stopped is counted here
         llama_perf_context_reset(rn_ctx->ctx);
 
         // Create a copy of sampling parameters and apply per-request overrides.
@@ -496,6 +605,10 @@ CompletionResult run_completion(
         } else if (!options.grammar.empty()) {
             sampling_params.grammar      = common_grammar(COMMON_GRAMMAR_TYPE_USER, options.grammar);
             sampling_params.grammar_lazy = options.grammar_lazy;
+        }
+
+        for (const llama_token token : options.blocked_tokens) {
+            sampling_params.logit_bias.push_back({ token, -INFINITY });
         }
 
         // Wire reasoning budget into sampling params.
@@ -776,7 +889,8 @@ CompletionResult run_completion(
 
                 // kv_tokens holds the prompt and the reply, the same positions as the cache.
                 rn_kv_tokens_shift(rn_ctx->kv_tokens, n_keep, n_discard);
-                rn_ctx->kv_checkpoints.clear();
+                // Those of the part that stays are still true: usually the end of the instructions.
+                std::erase_if(rn_ctx->kv_checkpoints, [&](const auto & c) { return c.n_tokens > n_keep; });
                 rn_speculative_begin(*rn_ctx);
 
                 state.n_past -= n_discard;
@@ -841,6 +955,14 @@ CompletionResult run_completion(
                     result.n_guessed += static_cast<int>(next.size());
                     guesses.tokens = std::move(next);
                 }
+            }
+            if (ret == 2 && state.n_decoded > 1) {
+                // stopCompletion() came in the middle of this step: the reply ends with the word before it.
+                rn_roll_back(rn_ctx, state.n_past);
+                rn_truncate_generated(state, state.generated.text.size() - token_text.size());
+                state.n_decoded--;
+                state.has_next_token = false;
+                break;
             }
             if (ret != 0) {
                 result.content = state.generated.text;
@@ -1076,30 +1198,71 @@ static int32_t rn_system_prefix_end(
 
 // The prompt of a turn with pictures or sound, cut into chunks of text and media. False, with the error in
 // result, when a file cannot be read.
-static bool rn_tokenize_media_prompt(const rn_llama_context * rn_ctx, const std::string & prompt,
-                                     const std::vector<MediaItem> & items, mtmd::input_chunks & chunks, CompletionResult & result) {
+static bool rn_tokenize_media_prompt(const rn_llama_context * rn_ctx, const common_chat_prompt & prompt, const std::vector<MediaItem> & items,
+                                     const rn_photo * frame, mtmd::input_chunks & chunks, CompletionResult & result) {
     std::vector<mtmd::bitmap> bitmaps;
-    std::vector<const mtmd_bitmap *> pointers;
     for (const auto & item : items) {
-        mtmd::bitmap bitmap(load_bitmap_from_uri(rn_ctx->mtmd_ctx.get(), item.url));
+        mtmd::bitmap bitmap = rn_fit_bitmap(rn_ctx->mtmd_ctx.get(),
+            frame && item.url == "frame:" ? rn_bitmap_from_frame(*frame) : load_bitmap_from_uri(rn_ctx->mtmd_ctx.get(), item.url),
+            rn_ctx->params.image_max_tokens, rn_ctx->params.n_ubatch);
         if (!bitmap.ptr) {
             result.success    = false;
             result.error_msg  = "Failed to load media: " + item.url;
             result.error_type = RN_ERROR_INVALID_PARAM;
             return false;
         }
-        pointers.push_back(bitmap.ptr.get());
         bitmaps.push_back(std::move(bitmap));
     }
-    // One flag for the whole text: special tokens are parsed everywhere on media turns.
-    const mtmd_input_text text{prompt.c_str(), prompt.size(), /*add_special=*/true, /*parse_special=*/true};
+
+    // Part by part, as in rn_tokenize_chat_prompt and in the server. In one piece, the last word of the instructions
+    // could become another token than in a turn without a picture, and the whole chat would be read again.
+    const std::string marker = mtmd_get_marker(rn_ctx->mtmd_ctx.get());
+    std::deque<mtmd_input_text> texts; // keeps its addresses
+    std::vector<mtmd_input_part> parts;
+    size_t n_media = 0;
+    for (const auto & part : prompt.parts) {
+        for (size_t start = 0; start < part.text.size(); ) {
+            const size_t next = part.text.find(marker, start);
+            const size_t end  = std::min(next, part.text.size());
+            if (end > start) {
+                texts.push_back({ part.text.data() + start, end - start, /*add_special=*/false, /*parse_special=*/!part.is_input() });
+                parts.push_back({ &texts.back(), nullptr });
+            }
+            if (next == std::string::npos) {
+                break;
+            }
+            parts.push_back({ nullptr, n_media < bitmaps.size() ? bitmaps[n_media].ptr.get() : nullptr });
+            n_media++;
+            start = next + marker.size();
+        }
+    }
+    if (n_media != bitmaps.size()) {
+        result.success    = false;
+        result.error_msg  = "The prompt has " + std::to_string(n_media) + " places for media, but " + std::to_string(bitmaps.size()) + " files were given";
+        result.error_type = RN_ERROR_INVALID_PARAM;
+        return false;
+    }
+    std::vector<const mtmd_input_part *> pointers;
+    for (const auto & part : parts) {
+        pointers.push_back(&part);
+    }
     chunks.ptr.reset(mtmd_input_chunks_init());
-    const int32_t res = mtmd_tokenize(rn_ctx->mtmd_ctx.get(), chunks.ptr.get(), &text, pointers.data(), pointers.size());
+    const int32_t res = mtmd_tokenize_from_parts(rn_ctx->mtmd_ctx.get(), chunks.ptr.get(), pointers.data(), pointers.size(), /*add_special=*/true);
     if (res != 0) {
         result.success    = false;
         result.error_msg  = "mtmd_tokenize failed (" + std::to_string(res) + ")";
         result.error_type = RN_ERROR_INFERENCE;
         return false;
+    }
+    for (size_t i = 0; i < chunks.size(); i++) {
+        if (mtmd_input_chunk_get_type(chunks[i]) == MTMD_INPUT_CHUNK_TYPE_IMAGE
+            && !rn_fits_one_step(rn_ctx->mtmd_ctx.get(), chunks[i], rn_ctx->params.n_ubatch)) {
+            result.success    = false;
+            result.error_msg  = "This model reads a picture in one step of " + std::to_string(mtmd_input_chunk_get_n_tokens(chunks[i]))
+                + " tokens. Set n_ubatch to at least that many";
+            result.error_type = RN_ERROR_INVALID_PARAM;
+            return false;
+        }
     }
     return true;
 }
@@ -1196,6 +1359,30 @@ CompletionResult run_chat_completion(
 
         CompletionOptions cmpl_options = options;
 
+        // Tools forbidden: the token that starts a call is blocked, and a sentence says so, or some models (Gemma 4) write
+        // the call as text. llama.cpp puts its sentence into the last question, and everything after it would be read
+        // again. The newest message is new anyway. The next turn has no such sentence and goes back to that message. A
+        // memory that cannot be cut goes back to the question before it, so there the token alone has to do.
+        if (parsed_tool_choice == COMMON_CHAT_TOOL_CHOICE_NONE && !template_inputs.tools.empty() && !template_inputs.messages.empty()) {
+            if (!rn_ctx->learned_tool_start) {
+                rn_ctx->learned_tool_start = rn_learn_tool_start(rn_ctx, template_inputs);
+            }
+            const bool has_start = *rn_ctx->learned_tool_start != LLAMA_TOKEN_NULL;
+            if (has_start) {
+                cmpl_options.blocked_tokens.push_back(*rn_ctx->learned_tool_start);
+            }
+            template_inputs.prompt_hints = false;
+            auto & newest = template_inputs.messages.back();
+            const bool only_block = has_start && rn_ctx->kv_seq_rm_type != COMMON_CONTEXT_SEQ_RM_TYPE_PART;
+            const std::string hint = only_block ? "" : newest.role == "user" ? parsed_tool_choice.prompt_hint()
+                : newest.role == "tool" ? "Answer the user now, without another tool call." : "";
+            if (!hint.empty() && !newest.content_parts.empty()) {
+                newest.content_parts.push_back({ "text", hint });
+            } else if (!hint.empty()) {
+                newest.content += newest.content.empty() ? hint : "\n\n" + hint;
+            }
+        }
+
         // The session owns prompt parts, grammar, lazy triggers, preserved tokens, stops,
         // thinking tags and the PEG parser (server: oaicompat_chat_params_parse).
         common_chat_session session = rn_make_chat_session(rn_ctx, template_inputs);
@@ -1216,7 +1403,7 @@ CompletionResult run_chat_completion(
         // Also before any KV change: a file that cannot be read leaves the cache as it was.
         mtmd::input_chunks media_prompt;
         if (has_media) {
-            if (!rn_tokenize_media_prompt(rn_ctx, session.prompt().str(), media_items, media_prompt, result)) {
+            if (!rn_tokenize_media_prompt(rn_ctx, session.prompt(), media_items, options.frame.get(), media_prompt, result)) {
                 return result;
             }
             for (size_t i = 0; i < media_prompt.size(); i++) {
@@ -1236,6 +1423,20 @@ CompletionResult run_chat_completion(
         // A non-zero init budget may be replaced for this call by a positive request.
         // 0 and -1 on the request do not change the template or the init cap.
         const bool has_thinking_end = !session.thinking_end_tags().empty();
+        // Thinking is off when the reply starts after an empty thought. Some models (LFM3, Qwen3.5) then open another one
+        // now and then, and the user would read it.
+        if (has_thinking_end && !session.thinking_start_tag().empty()) {
+            const std::string & start = session.thinking_start_tag(), & end = session.thinking_end_tags().front();
+            const size_t at = session.generation_prompt().find(start);
+            if (at != std::string::npos && session.generation_prompt().find(end, at + start.size()) != std::string::npos) {
+                for (const std::string & mark : { start, end }) {
+                    const auto tokens = common_tokenize(rn_ctx->vocab, mark, /*add_special=*/false, /*parse_special=*/true);
+                    if (tokens.size() == 1) {
+                        cmpl_options.blocked_tokens.push_back(tokens[0]);
+                    }
+                }
+            }
+        }
         const rn_reasoning_cap reasoning_cap = rn_select_reasoning_cap(
             rn_ctx->params.reasoning_budget, options.reasoning_budget, has_thinking_end);
         const bool budget_active = reasoning_cap.active;
@@ -1301,7 +1502,14 @@ CompletionResult run_chat_completion(
         }
         cmpl_options.kv_hint_pos = kv_hint_pos;
         if (rn_needs_checkpoints(rn_ctx)) {
-            cmpl_options.kv_checkpoint_pos = rn_checkpoint_positions(session, cmpl_options.prompt_tokens, template_inputs.messages);
+            const common_chat_msg_delimiters * delimiters = &session.message_delimiters();
+            if (delimiters->delimiters.empty()) {
+                if (!rn_ctx->learned_delimiters) {
+                    rn_ctx->learned_delimiters = rn_learn_delimiters(rn_ctx, template_inputs);
+                }
+                delimiters = &*rn_ctx->learned_delimiters;
+            }
+            cmpl_options.kv_checkpoint_pos = rn_checkpoint_positions(*delimiters, cmpl_options.prompt_tokens, template_inputs.messages);
         }
 
         // Multimodal: read the text and images that are not in the cache yet. On success, sets
@@ -1358,11 +1566,22 @@ CompletionResult run_chat_completion(
             // Splits reasoning from content even without tools.
             common_chat_msg parsed_msg;
             bool has_parsed_content = false;
+            // By a stop or by max_tokens, perhaps in the middle of a tool call: the app must not run half a call.
+            const bool cut_off = !template_inputs.tools.empty() && (result.stopped_by_length || rn_ctx->abort_generation.load());
             if (!result.generated.text.empty()) {
                 try {
-                    // One finish of the token-aligned reply. Do not re-tokenize result.content.
-                    parsed_msg = session.finish(result.generated);
+                    // One parse of the token-aligned reply. Do not re-tokenize result.content.
+                    parsed_msg = cut_off ? session.feed(result.generated) : session.finish(result.generated);
                     has_parsed_content = true;
+                    if (cut_off) {
+                        std::erase_if(parsed_msg.tool_calls, [](const auto & call) { return !json::accept(call.arguments); });
+                    }
+                    // As the server does, for models that write no id. Mistral's templates refuse any other length.
+                    for (auto & call : parsed_msg.tool_calls) {
+                        if (call.id.empty()) {
+                            call.id = rn_random_id(9);
+                        }
+                    }
                 } catch (const std::exception& e) {
                     if (!template_inputs.tools.empty()) {
                         result.tool_call_parse_failed = true;
@@ -1400,7 +1619,7 @@ CompletionResult run_chat_completion(
                 choice["finish_reason"] = "tool_call_parse_error";
                 choice["tool_call_parse_error"] = result.tool_call_parse_error;
             } else if (has_parsed_content &&
-                       (!parsed_msg.content.empty() || !parsed_msg.reasoning_content.empty())) {
+                       (cut_off || !parsed_msg.content.empty() || !parsed_msg.reasoning_content.empty())) {
                 choice["message"]["content"] = parsed_msg.content;
                 if (!parsed_msg.reasoning_content.empty()) {
                     choice["message"]["reasoning_content"] = parsed_msg.reasoning_content;

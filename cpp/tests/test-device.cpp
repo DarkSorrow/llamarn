@@ -54,6 +54,9 @@ RN_TEST(device_threads_leave_two_cores_free) {
 
 RN_TEST(device_threads_fewer_for_the_reply) {
     auto m = rn_test_load_model(512, 64, 64);
+    if (!m) {
+        RN_SKIP("RN_TEST_MODEL unset");
+    }
     const auto check = [&](int n, int reply) {
         rn_set_threads(m->rn->ctx, n);
         RN_CHECK_EQ(llama_n_threads_batch(m->rn->ctx), n); // reads the prompt
@@ -230,6 +233,16 @@ RN_TEST(device_cpu_plan_uses_no_gpu) {
     params.n_ctx = 0; // upstream still has to choose the context size
     rn_apply_gpu_plan(params, rn_gpu_plan{});
     RN_CHECK(params.fit_params);
+}
+
+RN_TEST(device_cpu_copy_budget) {
+    // Galaxy Tab A9 Plus, 3,404 MB with 1,199 free: Qwen3.5-0.8B (483 MB) has room for its faster copy.
+    RN_CHECK_EQ(rn_cpu_copy_budget(1199 * MiB, 3404 * MiB), 687 * MiB);
+    // Nearly full, as a Galaxy A06 at every second load: no copy.
+    RN_CHECK(rn_cpu_copy_budget(900 * MiB, 3600 * MiB) < 483 * MiB);
+    RN_CHECK_EQ(rn_cpu_copy_budget(400 * MiB, 3404 * MiB), 0);
+    // From 8 GB on as for a GPU.
+    RN_CHECK_EQ(rn_cpu_copy_budget(4 * GiB, 8 * GiB), rn_gpu_budget(-1, 4 * GiB, 8 * GiB));
 }
 
 RN_TEST(device_repacks_only_with_room) {

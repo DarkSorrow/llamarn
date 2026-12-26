@@ -28,8 +28,7 @@ export {
   type ImageEmbedResult,
   type TranscriptSegment,
   type TranscriptResult,
-  type DetectedObject,
-  type DetectionResult,
+  type CameraFrameOptions,
   type LlamaContextMethods,
   type Spec,
 } from './NativeRNLlamaCpp';

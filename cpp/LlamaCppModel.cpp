@@ -17,6 +17,7 @@
 #include "rn-async.h"
 #include "rn-device.h"
 #include "rn-multimodal.h"
+#include "rn-photo.h"
 #include "rn-transcribe.h"
 
 namespace facebook::react {
@@ -836,17 +837,15 @@ jsi::Value LlamaCppModel::embeddingJsi(jsi::Runtime& rt, const jsi::Value* args,
       });
 }
 
-using BitmapPtr = std::unique_ptr<mtmd_bitmap, decltype(&mtmd_bitmap_free)>;
-
 struct ImageEmbedding {
   std::vector<float> values;
   size_t n_tokens = 0;
   size_t n_embd   = 0;
 };
 
-static ImageEmbedding embedBitmap(rn_llama_context& model, const mtmd_bitmap* bitmap) {
-  EmbedResult res = encode_image_to_embeddings(model.mtmd_ctx.get(), model.ctx,
-                                               const_cast<mtmd_bitmap*>(bitmap), model.params.n_batch);
+static ImageEmbedding embedBitmap(rn_llama_context& model, mtmd::bitmap bitmap) {
+  const mtmd::bitmap fitted = rn_fit_bitmap(model.mtmd_ctx.get(), std::move(bitmap), model.params.image_max_tokens, model.params.n_ubatch);
+  EmbedResult res = encode_image_to_embeddings(model.mtmd_ctx.get(), model.ctx, fitted.ptr.get(), model.params.n_batch);
   if (!res.success) {
     throw std::runtime_error(res.error_msg);
   }
@@ -874,64 +873,6 @@ void LlamaCppModel::requireMultimodal(jsi::Runtime& rt, ModelCapability capabili
   }
 }
 
-jsi::Value LlamaCppModel::runOnFrameJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
-  if (count < 4)
-    throw jsi::JSError(rt, "runOnFrame requires 4 arguments: buffer, width, height, capability");
-  if (!args[0].isObject())
-    throw jsi::JSError(rt, "runOnFrame arg[0] must be a NativeBuffer object");
-  if (!model_ || !model_->mtmd_ctx)
-    throw jsi::JSError(rt, "No multimodal context loaded");
-
-  const std::string cap_str = args[3].isString() ? args[3].asString(rt).utf8(rt) : "";
-  const uint32_t cap_flag = capabilities_from_strings({cap_str});
-  if (cap_flag == 0 || !has_capability(model_->declared_capabilities, static_cast<ModelCapability>(cap_flag))) {
-    throw jsi::JSError(rt, "Capability '" + cap_str + "' was not declared at initLlama time");
-  }
-
-  // Drop this frame while the previous one is still being encoded, instead of queueing at 30 fps.
-  if (is_processing_frame_.exchange(true)) {
-    return jsi::Value::null();
-  }
-  const std::shared_ptr<void> frame_done(nullptr, [self = shared_from_this()](void*) {
-    self->is_processing_frame_ = false;
-  });
-
-  // Extract the native pointer from the VisionCamera NativeBuffer JSI host object.
-  auto bufObj = args[0].getObject(rt);
-  void* nativePtr = nullptr;
-  if (bufObj.hasNativeState(rt)) {
-    auto state = bufObj.getNativeState(rt);
-    if (state) nativePtr = reinterpret_cast<void*>(state.get());
-  }
-  if (!nativePtr) {
-    throw jsi::JSError(rt, "Could not extract native buffer pointer from NativeBuffer");
-  }
-
-  const auto width  = static_cast<uint32_t>(args[1].asNumber());
-  const auto height = static_cast<uint32_t>(args[2].asNumber());
-
-  float max_size = 0.0f;
-  if (count > 4 && args[4].isObject()) {
-    SystemUtils::setIfExists(rt, args[4].getObject(rt), "maxSize", max_size);
-  }
-
-  // Copy the pixels here, on the JS thread: VisionCamera reuses the buffer once the frame processor returns.
-#if defined(__ANDROID__)
-  constexpr bool is_android = true;
-#else
-  constexpr bool is_android = false;
-#endif
-  BitmapPtr bitmap(bitmap_from_native_frame(nativePtr, width, height, is_android, max_size), &mtmd_bitmap_free);
-  if (!bitmap) {
-    throw jsi::JSError(rt, "Failed to convert camera frame to bitmap (unsupported platform?)");
-  }
-
-  return runWithModel(
-      rt,
-      [bitmap = std::move(bitmap), frame_done](rn_llama_context& model) { return embedBitmap(model, bitmap.get()); },
-      imageEmbeddingToJsi);
-}
-
 jsi::Value LlamaCppModel::embedImageJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
   if (count < 1 || !args[0].isString())
     throw jsi::JSError(rt, "embedImage requires a string path argument");
@@ -945,11 +886,11 @@ jsi::Value LlamaCppModel::embedImageJsi(jsi::Runtime& rt, const jsi::Value* args
   return runWithModel(
       rt,
       [path = args[0].asString(rt).utf8(rt), normalize](rn_llama_context& model) {
-        const BitmapPtr bitmap(load_bitmap_from_uri(model.mtmd_ctx.get(), path), &mtmd_bitmap_free);
-        if (!bitmap) {
+        mtmd::bitmap bitmap(load_bitmap_from_uri(model.mtmd_ctx.get(), path));
+        if (!bitmap.ptr) {
           throw std::runtime_error("Failed to load image: " + path);
         }
-        ImageEmbedding image = embedBitmap(model, bitmap.get());
+        ImageEmbedding image = embedBitmap(model, std::move(bitmap));
         if (normalize) {
           float norm = 0.0f;
           for (float v : image.values) norm += v * v;
@@ -961,9 +902,10 @@ jsi::Value LlamaCppModel::embedImageJsi(jsi::Runtime& rt, const jsi::Value* args
       imageEmbeddingToJsi);
 }
 
-// Asks the model one question about one file and returns the text of its answer.
-static std::string askAboutFile(rn_llama_context& model, json content) {
+// Asks the model one question about one file, or camera frame, and returns the text of its answer.
+static std::string askAboutFile(rn_llama_context& model, json content, std::shared_ptr<const rn_photo> frame = nullptr) {
   CompletionOptions options;
+  options.frame     = std::move(frame);
   options.messages  = json::array({{{"role", "user"}, {"content", std::move(content)}}});
   options.n_predict = 2048;
   const CompletionResult result = runCompletion(model, options, nullptr);
@@ -1023,29 +965,95 @@ jsi::Value LlamaCppModel::transcribeAudioJsi(jsi::Runtime& rt, const jsi::Value*
       });
 }
 
-jsi::Value LlamaCppModel::visionReasoningJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
-  if (count < 1 || !args[0].isString())
-    throw jsi::JSError(rt, "visionReasoning requires a string path argument");
-  requireMultimodal(rt, ModelCapability::VisionReasoning, "vision-reasoning");
+// What visionReasoning and runOnFrame have in common. url is "frame:" for a frame.
+static std::string askAboutPicture(rn_llama_context& model, const std::string& prompt, const std::string& url,
+                                   std::shared_ptr<const rn_photo> frame = nullptr) {
+  return askAboutFile(model, json::array({
+      {{"type", "text"}, {"text", prompt}},
+      {{"type", "image_url"}, {"image_url", {{"url", url}}}},
+  }), std::move(frame));
+}
 
+static std::string picturePrompt(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
   std::string prompt = "Describe what you see in this image in detail.";
   if (count > 1 && args[1].isObject()) {
     SystemUtils::setIfExists(rt, args[1].getObject(rt), "prompt", prompt);
   }
+  return prompt;
+}
 
+static jsi::Object rawTextToJsi(jsi::Runtime& rt, const std::string& text) {
+  jsi::Object result(rt);
+  result.setProperty(rt, "raw_text", jsi::String::createFromUtf8(rt, text));
+  return result;
+}
+
+jsi::Value LlamaCppModel::visionReasoningJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
+  if (count < 1 || !args[0].isString())
+    throw jsi::JSError(rt, "visionReasoning requires a string path argument");
+  requireMultimodal(rt, ModelCapability::VisionReasoning, "vision-reasoning");
   return runWithModel(
       rt,
-      [path = args[0].asString(rt).utf8(rt), prompt](rn_llama_context& model) {
-        return askAboutFile(model, json::array({
-            {{"type", "text"}, {"text", prompt}},
-            {{"type", "image_url"}, {"image_url", {{"url", path}}}},
-        }));
+      [path = args[0].asString(rt).utf8(rt), prompt = picturePrompt(rt, args, count)](rn_llama_context& model) {
+        return askAboutPicture(model, prompt, path);
       },
-      [](jsi::Runtime& rt, const std::string& text) {
-        jsi::Object result(rt);
-        result.setProperty(rt, "raw_text", jsi::String::createFromUtf8(rt, text));
-        return result;
-      });
+      rawTextToJsi);
+}
+
+jsi::Value LlamaCppModel::runOnFrameJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
+  const jsi::Value pointer = count > 0 && args[0].isObject() ? args[0].getObject(rt).getProperty(rt, "pointer") : jsi::Value();
+  if (!pointer.isBigInt())
+    throw jsi::JSError(rt, "runOnFrame needs the camera's native buffer: an object with the pointer as a bigint");
+  void* buffer = reinterpret_cast<void*>(static_cast<uintptr_t>(pointer.getBigInt(rt).asUint64(rt)));
+  if (!buffer)
+    throw jsi::JSError(rt, "runOnFrame: the native buffer is empty");
+
+  const std::string capability = count > 1 && args[1].isString() ? args[1].getString(rt).utf8(rt) : "";
+  const bool ask = capability == "vision-reasoning";
+  if (!ask && capability != "image-encode")
+    throw jsi::JSError(rt, "runOnFrame: the capability must be 'image-encode' or 'vision-reasoning'");
+  requireMultimodal(rt, ask ? ModelCapability::VisionReasoning : ModelCapability::ImageEncode, capability.c_str());
+
+  rn_frame_options options;
+  if (count > 2 && args[2].isObject()) {
+    const jsi::Object given = args[2].getObject(rt);
+    int max_size = 0;
+    std::string orientation = "up";
+    SystemUtils::setIfExists(rt, given, "maxSize", max_size);
+    SystemUtils::setIfExists(rt, given, "orientation", orientation);
+    SystemUtils::setIfExists(rt, given, "isMirrored", options.mirrored);
+    if (max_size > 0) options.max_side = static_cast<uint32_t>(max_size);
+    if (!rn_frame_orientation(orientation, options.turn))
+      throw jsi::JSError(rt, "runOnFrame: orientation must be 'up', 'right', 'down' or 'left'");
+  }
+
+  // Frames that come while one is running are left out: a queue would only grow.
+  if (is_processing_frame_.exchange(true)) {
+    return resolvedPromise(rt, jsi::Value::null());
+  }
+  const std::shared_ptr<void> frame_done(nullptr, [self = shared_from_this()](void*) {
+    self->is_processing_frame_ = false;
+  });
+
+  // The pixels are copied before this returns, so the app can release the buffer at once.
+  std::string error;
+  auto pixels = rn_read_frame(buffer, options, error);
+  if (!pixels)
+    throw jsi::JSError(rt, "runOnFrame: " + error);
+  auto frame = std::make_shared<const rn_photo>(std::move(*pixels));
+
+  if (ask) {
+    return runWithModel(
+        rt,
+        [frame, prompt = picturePrompt(rt, args + 1, count - 1), frame_done](rn_llama_context& model) {
+          return askAboutPicture(model, prompt, "frame:", frame);
+        },
+        rawTextToJsi);
+  }
+  return runWithModel(
+      rt,
+      [frame, frame_done](rn_llama_context& model) { return embedBitmap(model, mtmd::bitmap(rn_bitmap_from_frame(*frame))); },
+      imageEmbeddingToJsi);
 }
 
 jsi::Value LlamaCppModel::isMultimodalEnabledJsi(jsi::Runtime& rt, const jsi::Value*, size_t) {
@@ -1186,6 +1194,12 @@ jsi::Value LlamaCppModel::get(jsi::Runtime& rt, const jsi::PropNameID& name) {
   else if (nameStr == "n_gpu_layers") {
     return jsi::Value(loadedModel().params.n_gpu_layers);
   }
+  else if (nameStr == "cache_type_k") {
+    return jsi::String::createFromAscii(rt, ggml_type_name(loadedModel().params.cache_type_k));
+  }
+  else if (nameStr == "cache_type_v") {
+    return jsi::String::createFromAscii(rt, ggml_type_name(loadedModel().params.cache_type_v));
+  }
   else if (nameStr == "n_threads") {
     // A new number from setNThreads() is used from the next piece of work on.
     const int requested = loadedModel().requested_n_threads.load();
@@ -1220,6 +1234,8 @@ std::vector<jsi::PropNameID> LlamaCppModel::getPropertyNames(jsi::Runtime& rt) {
   result.push_back(jsi::PropNameID::forAscii(rt, "n_embd"));
   result.push_back(jsi::PropNameID::forAscii(rt, "backend"));
   result.push_back(jsi::PropNameID::forAscii(rt, "n_gpu_layers"));
+  result.push_back(jsi::PropNameID::forAscii(rt, "cache_type_k"));
+  result.push_back(jsi::PropNameID::forAscii(rt, "cache_type_v"));
   result.push_back(jsi::PropNameID::forAscii(rt, "n_threads"));
   result.push_back(jsi::PropNameID::forAscii(rt, "setNThreads"));
   return result;

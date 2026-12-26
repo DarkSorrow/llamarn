@@ -573,83 +573,6 @@ jobs:
           
           echo "✅ iOS library setup validated"
   
-  # Test Android-specific code
-  test-android:
-    name: Test Android Code
-    needs: [setup, android-build]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download Repository
-        uses: actions/download-artifact@v8
-        with:
-          name: repo-state
-          path: .
-          
-      - name: Download Android Libraries
-        uses: actions/download-artifact@v8
-        with:
-          name: android-native-libs
-          path: android/src/main/jniLibs/
-      
-      - name: Restore file permissions
-        run: |
-          chmod +x scripts/*.sh
-          find android -name "*.sh" -exec chmod +x {} \; || true
-          find android -name "gradlew" -exec chmod +x {} \; || true
-      
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: 'zulu'
-          java-version: '17'
-          cache: 'gradle'
-      
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          cache: 'npm'
-      
-      - name: Install dependencies
-        run: npm install
-      
-      - name: Run Android-specific tests
-        run: npm run test-android || echo "No Android-specific tests defined, skipping"
-  
-  # Test iOS-specific code
-  test-ios:
-    name: Test iOS Code
-    needs: [setup, ios-build]
-    runs-on: macos-latest
-    steps:
-      - name: Download Repository
-        uses: actions/download-artifact@v8
-        with:
-          name: repo-state
-          path: .
-          
-      - name: Download iOS Framework
-        uses: actions/download-artifact@v8
-        with:
-          name: ios-framework
-          path: ios/libs/llama.xcframework/
-      
-      - name: Restore file permissions
-        run: |
-          chmod +x scripts/*.sh
-      
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          cache: 'npm'
-      
-      - name: Install dependencies
-        run: npm install
-      
-      - name: Run iOS-specific tests
-        run: npm run test-ios || echo "No iOS-specific tests defined, skipping"
-  
   # Run general JS/TS tests
   test-js:
     name: Test JavaScript/TypeScript
@@ -677,7 +600,7 @@ jobs:
   # Job to report successful build and tests
   build-success:
     name: CI and Native Build Success
-    needs: [setup, android-build, ios-build, test-android, test-ios, test-js]
+    needs: [setup, android-build, ios-build, test-js]
     runs-on: ubuntu-latest
     if: ${{ always() }}
     steps:
@@ -686,8 +609,6 @@ jobs:
           if [ "${{ needs.setup.result }}" = "success" ] && 
              [ "${{ needs.android-build.result }}" = "success" ] && 
              [ "${{ needs.ios-build.result }}" = "success" ] && 
-             [ "${{ needs.test-android.result }}" = "success" ] && 
-             [ "${{ needs.test-ios.result }}" = "success" ] && 
              [ "${{ needs.test-js.result }}" = "success" ]; then
             echo "All CI and Native Build steps passed!"
             exit 0
@@ -696,8 +617,6 @@ jobs:
             echo "Setup: ${{ needs.setup.result }}"
             echo "Android Build: ${{ needs.android-build.result }}"
             echo "iOS Build: ${{ needs.ios-build.result }}"
-            echo "Android Tests: ${{ needs.test-android.result }}"
-            echo "iOS Tests: ${{ needs.test-ios.result }}"
             echo "JS Tests: ${{ needs.test-js.result }}"
             exit 1
           fi

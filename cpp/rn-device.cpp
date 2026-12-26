@@ -183,6 +183,18 @@ int rn_default_thread_count() {
     return rn_pick_thread_count(capacities, static_cast<int>(std::thread::hardware_concurrency()));
 }
 
+int64_t rn_cpu_copy_budget(int64_t app_available, int64_t total_ram) {
+    return std::max<int64_t>(0, app_available - std::max<int64_t>(512 * MiB, total_ram / 100 * 12));
+}
+
+void rn_log_warning(const std::string & text) {
+#if defined(__ANDROID__)
+    __android_log_write(ANDROID_LOG_WARN, "RNLlamaCpp", text.c_str());
+#else
+    fprintf(stderr, "%s\n", text.c_str());
+#endif
+}
+
 int64_t rn_gpu_budget(int64_t device_free, int64_t app_available, int64_t total_ram) {
     int64_t usable = app_available;
     if (device_free >= 0) {
@@ -1059,6 +1071,7 @@ static int64_t measure_gpu_bytes(common_params params, ggml_backend_dev_t dev, i
     const bool   mtp   = std::find(kinds.begin(), kinds.end(), COMMON_SPECULATIVE_TYPE_DRAFT_MTP) != kinds.end();
     std::ostringstream note;
     note << "gpu bytes " << model << " " << ggml_backend_dev_name(dev) << " layers " << n_gpu_layers << " ctx " << params.n_ctx
+         << " cache " << ggml_type_name(params.cache_type_k) << " " << ggml_type_name(params.cache_type_v)
          << " batch " << params.n_batch << " " << params.n_ubatch << " embedding " << params.embedding
          << " outputs " << params.n_outputs_max << " undo " << params.speculative.need_n_rs_seq() << " mtp " << mtp;
     if (const auto known = model.empty() ? std::nullopt : rn_notes().get(note.str())) {
@@ -1110,7 +1123,7 @@ static int64_t measure_gpu_bytes(common_params params, ggml_backend_dev_t dev, i
 rn_gpu_plan rn_plan_gpu(const common_params & params, int64_t reserved_bytes,
                         int64_t app_available, int64_t total_ram) {
     rn_gpu_plan plan;
-    plan.app_budget = std::max<int64_t>(0, rn_gpu_budget(-1, app_available, total_ram) - reserved_bytes);
+    plan.app_budget = std::max<int64_t>(0, rn_cpu_copy_budget(app_available, total_ram) - reserved_bytes);
     for (const std::string & path : params.model.get_paths()) {
         std::error_code error;
         const auto size = std::filesystem::file_size(path, error);

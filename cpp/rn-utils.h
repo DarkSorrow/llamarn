@@ -13,6 +13,7 @@
 #include "nlohmann/json.hpp"
 #include "base64.hpp"
 #include "chat.h"
+#include "rn-photo.h"
 
 #include <mutex>
 #include <random>
@@ -78,14 +79,19 @@ struct CompletionOptions {
     json tool_choice = "auto";
 
     // Internal: set by run_chat_completion.
+    // blocked_tokens: never written. The start of a tool call when tools are forbidden, thinking marks when it is off.
     // prompt_tokens: part-aware tokenized chat prompt; when non-empty it replaces tokenizing `prompt`.
     // chat_session: owns grammar, triggers and preserved tokens; applied to the sampler via apply_sampling.
+    llama_tokens blocked_tokens;
     llama_tokens prompt_tokens;
     const common_chat_session * chat_session = nullptr;
     // stream_session: a copy of chat_session, fed while streaming (feed() mutates it) so the
     // final session.finish(result.generated) on chat_session stays a single clean parse.
     // Null when the call does not stream.
     common_chat_session * stream_session = nullptr;
+
+    // Internal: the picture that a message names as "frame:", already open. A camera frame has no file.
+    std::shared_ptr<const facebook::react::rn_photo> frame;
 
     // KV cache control
     bool    reset_kv_cache = false; // force a full KV cache clear even when the tokens match
@@ -192,13 +198,18 @@ static T json_value(const json & body, const std::string & key, const T & defaul
     }
 }
 
-inline std::string gen_chatcmplid() {
+// Random letters and digits.
+inline std::string rn_random_id(size_t length) {
     static const std::string chars("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
     static thread_local std::mt19937_64 gen(std::random_device{}());
     static thread_local std::uniform_int_distribution<size_t> dist(0, chars.size() - 1);
-    std::string result(29, ' ');
+    std::string result(length, ' ');
     for (auto & c : result) c = chars[dist(gen)];
-    return "chatcmpl-" + result;
+    return result;
+}
+
+inline std::string gen_chatcmplid() {
+    return "chatcmpl-" + rn_random_id(29);
 }
 
 inline bool ends_with(const std::string & str, const std::string & suffix) {

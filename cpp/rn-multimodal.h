@@ -52,9 +52,24 @@ struct MediaItem {
     MediaType   type = MediaType::Image;
 };
 
-// The most tokens a picture may take when the app does not say (image_max_tokens), for what the model runs on
-// (rn_backend_name). -1 = the model's own limit.
-int rn_default_image_tokens(const std::string& mmproj_path, const std::string& backend);
+// Decides how many tokens a photo may take, and sets what llama.cpp needs to know of it. wanted: the app's
+// image_max_tokens, 0 = not given, -1 = the model's own limit. backend: what the model runs on (rn_backend_name).
+// Returns the limit for rn_fit_bitmap.
+int rn_set_image_limit(mtmd_context_params& params, const char* mmproj_path, int wanted, const std::string& backend, int n_ubatch);
+
+// Tokens of a picture of this size, all its tiles together. 0 when the model cannot take it.
+int rn_count_image_tokens(const mtmd_context* ctx, uint32_t nx, uint32_t ny);
+
+// Some models read a picture in one step, which has to fit n_ubatch.
+bool rn_fits_one_step(const mtmd_context* ctx, const mtmd_input_chunk* chunk, int n_ubatch);
+
+// Makes a picture smaller until it takes at most max_tokens (-1 = no limit) and can be read. One that is small enough,
+// and sound, come back as they are. llama.cpp's own limit is not enough: it counts for each tile, and not every model
+// follows it.
+mtmd::bitmap rn_fit_bitmap(const mtmd_context* ctx, mtmd::bitmap bitmap, int max_tokens, int n_ubatch);
+
+// Makes nx * ny pixels smaller. Each new one is the average of the area it covers.
+std::vector<unsigned char> rn_shrink_rgb(const unsigned char* rgb, uint32_t nx, uint32_t ny, uint32_t to_nx, uint32_t to_ny);
 
 // ---- Base64 decode -------------------------------------------------------
 std::vector<unsigned char> base64_decode_bytes(const std::string& encoded);
@@ -71,10 +86,10 @@ std::vector<MediaItem> extract_media_from_messages(
 // Returns nullptr on failure. Caller must call mtmd_bitmap_free().
 mtmd_bitmap* load_bitmap_from_uri(mtmd_context* ctx, const std::string& url);
 
-// Load a bitmap directly from raw RGB bytes (nx * ny * 3).
-// Returns nullptr on failure. Caller must call mtmd_bitmap_free().
-mtmd_bitmap* load_bitmap_from_rgb(uint32_t nx, uint32_t ny,
-                                   const unsigned char* rgb_data);
+struct rn_photo;
+
+// The same for a camera frame that is already open.
+mtmd_bitmap* rn_bitmap_from_frame(const rn_photo& frame);
 
 // ---- Embedding result ----------------------------------------------------
 struct EmbedResult {
@@ -90,32 +105,5 @@ EmbedResult encode_image_to_embeddings(
     llama_context* ctx,
     mtmd_bitmap* bitmap,
     int n_batch);
-
-// ---- Detection result ----------------------------------------------------
-struct DetectedObject {
-    std::string label;
-    float confidence;
-    struct { float x, y, w, h; } bbox; // normalised [0,1]
-};
-
-struct DetectionResult {
-    std::vector<DetectedObject> objects;
-    bool success = false;
-    std::string error_msg;
-};
-
-// ---- Platform camera frame conversion ------------------------------------
-// Performs a synchronous pixel copy (RGBA/BGRA → RGB) with optional nearest-
-// neighbor downsampling during the copy. Hardware buffers include alignment
-// padding — always use stride values, not width*bpp, to avoid diagonal skewing.
-// max_dimension=0 preserves original resolution (full quality for OCR).
-// max_dimension=336 shrinks ~8 MB 1080p → ~330 KB (LLaVA/CLIP recommended).
-// Returns nullptr on failure. Caller must call mtmd_bitmap_free().
-mtmd_bitmap* bitmap_from_native_frame(
-    void* nativeHandle,
-    uint32_t width,
-    uint32_t height,
-    bool isAndroid,
-    float max_dimension = 0.0f);
 
 } // namespace facebook::react

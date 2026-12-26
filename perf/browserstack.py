@@ -1,6 +1,6 @@
 """Real phones at BrowserStack App Automate, for perf/run.py browserstack.
 
-Presses "Phone Check", "Phone Dialogs", "Phone Talk" or "Phone Tuning" in the example app and waits until it is done. Screenshots, the lines on the screen and
+Presses "Phone Check", "Phone Dialogs", "Phone Talk", "Phone Tuning" or "Phone Models" in the example app and waits until it is done. Screenshots, the lines on the screen and
 the phone's own log are kept in build/browserstack/, in a folder for each app. Phones run side by side, one session each. Every session
 is billed until it ends, so each one stops as soon as the check is done, and after MAX_SECONDS at the latest.
 Needs bs_username and bs_key in .env.
@@ -117,6 +117,11 @@ def device_log(session, ios):
     return [entry["message"] for entry in entries]
 
 
+def with_screen(messages, lines):
+    """An iPhone's log and its screen. The log may hold the PERF lines too, but cut and with other marks for the letters."""
+    return [message for message in messages if "PERF " not in message] + lines
+
+
 def file_name(device, version):
     return re.sub(r"\W+", "-", f"{device}-{version}").lower()
 
@@ -147,8 +152,8 @@ def check(app, title, folder, device, version, results):
         (folder / f"{name}.txt").write_text("\n".join(lines) + "\n")
         try:
             messages = device_log(session, ios)
-            if ios:  # there the PERF lines are only on the screen
-                messages += lines
+            if ios:
+                messages = with_screen(messages, lines)
             (folder / f"{name}.log").write_text("\n".join(messages) + "\n")
             wanted = re.compile(r" [EF]/|has died|not loaded")
             log += [m for m in messages if m not in lines and wanted.search(m) and re.search("RNLlamaCpp|libc |llama", m) and ".none" not in m][-12:]

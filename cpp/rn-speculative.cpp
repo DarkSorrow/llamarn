@@ -96,9 +96,7 @@ void rn_start_speculative(rn_llama_context & rn_ctx, common_params & params) {
             const rn_core_scope keep_cores(-1); // creating ggml's threads also pins this one
             s->threads.init(ctx, params_mtp);
             rn_set_threads(ctx, params.cpuparams_batch.n_threads);
-            llama_set_abort_callback(ctx, [](void * data) -> bool {
-                return static_cast<rn_llama_context *>(data)->abort_generation.load(std::memory_order_relaxed);
-            }, &rn_ctx);
+            llama_set_abort_callback(ctx, &rn_llama_context::should_abort, &rn_ctx);
             s->params.draft.ctx_tgt = rn_ctx.ctx;
             s->params.draft.ctx_dft = ctx;
             s->params.draft.n_max   = std::min(params.speculative.draft.n_max, MTP_MAX);

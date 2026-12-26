@@ -134,3 +134,23 @@ RN_TEST(kv_window_reaches_back) {
     RN_CHECK( rn_window_intact(389, 900, 512));  // the token at 900 looks back to 389
     RN_CHECK(!rn_window_intact(390, 900, 512));
 }
+
+RN_TEST(kv_smaller_cache_takes_half) {
+    size_t bytes[2] = {};
+    for (const bool small : { false, true }) {
+        const auto m = rn_test_load_model(1024, 512, 128, [&](rn_common_params & params) {
+            params.cache_type_k = params.cache_type_v = small ? GGML_TYPE_Q8_0 : GGML_TYPE_F16;
+        });
+        if (!m) {
+            RN_SKIP("set RN_TEST_MODEL");
+        }
+        if (common_context_can_seq_rm(m->rn->ctx) != COMMON_CONTEXT_SEQ_RM_TYPE_PART) {
+            RN_SKIP("only part of this model's memory is a cache that can be made smaller");
+        }
+        std::vector<llama_token> tokens(512, 100);
+        RN_CHECK_EQ(llama_decode(m->rn->ctx, llama_batch_get_one(tokens.data(), 512)), 0);
+        bytes[small] = llama_state_seq_get_size(m->rn->ctx, 0);
+    }
+    printf("     %zu KB instead of %zu KB for 512 tokens\n", bytes[1] / 1024, bytes[0] / 1024);
+    RN_CHECK(static_cast<double>(bytes[1]) < 0.55 * static_cast<double>(bytes[0]));
+}

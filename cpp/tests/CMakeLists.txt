@@ -69,6 +69,7 @@ if (RN_TESTS_WITH_BRIDGE)
         test-chat-session.cpp
         test-completion.cpp
         test-device.cpp
+        test-camera.cpp
         test-image.cpp
         test-speculative.cpp
         ${RN_CPP_DIR}/rn-completion.cpp

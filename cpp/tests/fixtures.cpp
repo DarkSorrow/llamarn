@@ -74,6 +74,9 @@ std::unique_ptr<rn_test_model> rn_test_load_model(
 #else
     rn_place_threads(params, 4, {});
 #endif
+    if (const char * cache = getenv("RN_TEST_CACHE"); cache && std::string(cache) == "q8_0") { // the whole suite with a small cache
+        params.cache_type_k = params.cache_type_v = GGML_TYPE_Q8_0;
+    }
     if (tweak) {
         tweak(params);
     }
@@ -101,9 +104,7 @@ std::unique_ptr<rn_test_model> rn_test_load_model(
 
     llama_set_abort_callback(
         m->rn->ctx,
-        [](void * data) -> bool {
-            return static_cast<rn_llama_context *>(data)->abort_generation.load(std::memory_order_relaxed);
-        },
+        &rn_llama_context::should_abort,
         m->rn.get());
 
     return m;
@@ -123,7 +124,7 @@ std::unique_ptr<rn_test_model> rn_test_load_vision(int image_max_tokens, const s
     mparams.n_threads     = 4;
     mparams.print_timings = false;
     mparams.warmup        = false;
-    mparams.image_max_tokens = image_max_tokens;
+    m->rn->params.image_max_tokens = rn_set_image_limit(mparams, mmproj, image_max_tokens, "cpu", m->rn->params.n_ubatch);
     m->rn->mtmd_ctx.reset(mtmd_init_from_file(mmproj, m->rn->model, mparams));
     if (!m->rn->mtmd_ctx) {
         throw std::runtime_error(std::string("failed to load mmproj ") + mmproj);

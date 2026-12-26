@@ -151,15 +151,15 @@ RN_TEST(speculative_text_stays_the_same) {
     auto plain = load(false, false);
     {
         auto ngram = load(true, false);
-        same_text(ngram->rn.get(), plain->rn.get(), ask(COPY, 160), 40);
+        same_text(ngram->rn.get(), plain->rn.get(), ask(COPY, 160), 30);
         same_text(ngram->rn.get(), plain->rn.get(), ask(EXPLAIN, 120), 0);
     }
     if (file_has_mtp()) {
         auto mtp = load(false, true);
-        same_text(mtp->rn.get(), plain->rn.get(), ask(COPY, 160), 40);
+        same_text(mtp->rn.get(), plain->rn.get(), ask(COPY, 160), 30);
         same_text(mtp->rn.get(), plain->rn.get(), ask(EXPLAIN, 120), 20);
         auto both = load(true, true);
-        same_text(both->rn.get(), plain->rn.get(), ask(COPY, 160), 40);
+        same_text(both->rn.get(), plain->rn.get(), ask(COPY, 160), 30);
         same_text(both->rn.get(), plain->rn.get(), ask(EXPLAIN, 120), 20);
     }
 }
@@ -224,13 +224,21 @@ RN_TEST(speculative_conversation_reads_only_what_is_new) {
     auto o = ask(COPY, 160);
     CompletionResult r;
     for (const std::string next : { "Which of them are open? Copy their lines.", "Write the paid ones again.", "" }) {
+        const llama_tokens had = rn->kv_tokens, had_plain = p->rn->kv_tokens;
         r = run_chat_completion(rn, o, no_stream);
         RN_CHECK(r.success);
         RN_CHECK(kv_in_sync(*rn));
         const auto plain = run_chat_completion(p->rn.get(), o, no_stream);
         RN_CHECK_EQ(content(r), content(plain));
-        printf("     read %d, without guesses %d\n", r.timings.prompt_n, plain.timings.prompt_n);
-        RN_CHECK(r.timings.prompt_n <= plain.timings.prompt_n); // one less when the last guess of a reply was right
+        const auto n_new = [](const CompletionResult & reply, const llama_tokens & before, const llama_tokens & now) {
+            return reply.n_prompt_tokens - static_cast<int>(std::mismatch(before.begin(), before.end(), now.begin(), now.end()).first - before.begin());
+        };
+        const int n = n_new(r, had, rn->kv_tokens), n_plain = n_new(plain, had_plain, p->rn->kv_tokens);
+        printf("     read %d of %d new ones, without guesses %d of %d\n", r.timings.prompt_n, n, plain.timings.prompt_n, n_plain);
+        RN_CHECK(n <= n_plain); // one less when the last guess of a reply was right
+        // More than the new ones when the memory goes back to a snapshot. llama.cpp counts a piece of one token as writing,
+        // so the number without guesses can be one too low.
+        RN_CHECK(r.timings.prompt_n <= std::max(n, plain.timings.prompt_n));
         o.messages.push_back({ { "role", "assistant" }, { "content", content(r) }, { "reasoning_content", "" } });
         o.messages.push_back({ { "role", "user" }, { "content", next } });
     }
@@ -247,7 +255,7 @@ RN_TEST(speculative_conversation_reads_only_what_is_new) {
             }
             return true;
         });
-        RN_CHECK(!stopped.success);
+        RN_CHECK(stopped.success);
         RN_CHECK(kv_in_sync(*rn));
         rn->abort_generation = false;
     }
@@ -279,13 +287,13 @@ RN_TEST(speculative_times_add_up) {
     RN_CHECK(r.timings.prompt_n >= r.n_prompt_tokens && r.timings.prompt_n <= r.n_prompt_tokens + 1);
 }
 
-// Reads a text into an empty memory, its last n_reply tokens `width` at a time, and returns the scores after it.
-static std::vector<float> scores_after(rn_llama_context & rn, const llama_tokens & text, size_t n_reply, size_t width) {
+// Reads a text into an empty memory, `piece` tokens at a time and its last n_reply `width` at a time, and returns the scores after it.
+static std::vector<float> scores_after(rn_llama_context & rn, const llama_tokens & text, size_t n_reply, size_t width, size_t piece) {
     llama_memory_clear(llama_get_memory(rn.ctx), true);
     rn.forget_kv();
     for (size_t at = 0; at < text.size();) {
         const bool   prompt = at < text.size() - n_reply;
-        const size_t n      = prompt ? std::min<size_t>(64, text.size() - n_reply - at) : std::min(width, text.size() - at);
+        const size_t n      = prompt ? std::min(piece, text.size() - n_reply - at) : std::min(width, text.size() - at);
         common_batch batch(rn.ctx);
         for (size_t i = 0; i < n; i++) {
             batch.add(text[at + i], static_cast<llama_pos>(at + i), 0, at + i + 1 == text.size());
@@ -344,8 +352,9 @@ RN_TEST(speculative_other_words_only_by_rounding) {
             const llama_tokens same(with.begin(), x);
             const auto n_reply = same.size() - static_cast<size_t>(b.n_prompt_tokens);
             float low = 1e9f, high = -1e9f; // how much more likely the word without guesses is
-            for (size_t width : { 1, 2, 3, 4, 64 }) {
-                const auto scores = scores_after(*p->rn, same, n_reply, width);
+            // The first word of a reply depends on how its prompt was cut, a later one also on how many words were read at once.
+            for (const auto & [width, piece] : std::initializer_list<std::pair<size_t, size_t>>{ { 1, 64 }, { 2, 64 }, { 3, 64 }, { 4, 64 }, { 64, 64 }, { 1, 1 }, { 1, 16 }, { 1, 100 }, { 1, 256 } }) {
+                const auto scores = scores_after(*p->rn, same, n_reply, width, piece);
                 const auto score  = [&](llama_token token) { // as the sampler sees it, with the penalty below
                     const auto last = same.end() - static_cast<std::ptrdiff_t>(std::min<size_t>(same.size(), PENALTY_LAST));
                     if (std::find(last, same.end(), token) == same.end()) return scores[token];

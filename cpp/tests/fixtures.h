@@ -25,6 +25,7 @@ std::unique_ptr<rn_test_model> rn_test_load_model(
     const std::function<void(facebook::react::rn_common_params &)> & tweak = {});
 
 // RN_TEST_MODEL plus RN_TEST_MMPROJ. nullptr when either is unset.
+// image_max_tokens: as in initLlama, 0 = the default.
 std::unique_ptr<rn_test_model> rn_test_load_vision(int image_max_tokens = -1, const std::function<void(facebook::react::rn_common_params &)> & configure = {});
 
 // Everything `run` writes to stderr, where the logs go on every system but Android, without the notice about

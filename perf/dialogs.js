@@ -102,6 +102,19 @@ const LONG_TALKS = {
   before: { window: 4096, cut: 'a bit each turn', system: AGENT, tools: TOOLS, settings: { temperature: 1, top_p: 1, top_k: 20, min_p: 0, repeat_penalty: 1.1, repeat_last_n: 32, presence_penalty: 0, seed: 1 } },
   after: { window: 8192, cut: 'a lot at once', system: CLEAR_AGENT, tools: WORD_TOOLS, settings: { temperature: 0.2, top_p: 0.8, top_k: 20, min_p: 0, repeat_penalty: 1.05, repeat_last_n: 64, presence_penalty: 0, seed: 1 } },
 };
+// The same, but the chat starts with few tools and the model loads another one by its name when it needs it. The prompt is
+// shorter, and every load changes it at the front, so all of it is read again.
+const FIRST_TOOLS = ['get_order', 'get_customer', 'list_invoices'];
+const LOAD_TOOL = tool('load_tool', 'Loads one more tool by its exact name from the menu in your instructions. Then call that tool.', { name: text('Exact name from the menu') }, ['name']);
+LONG_TALKS['after-load'] = {
+  ...LONG_TALKS.after, tools: [...WORD_TOOLS.filter((one) => FIRST_TOOLS.includes(one.function.name)), LOAD_TOOL],
+  system: `${CLEAR_AGENT}\nFor anything else, load a tool from this menu with load_tool, then call it:\n` +
+    WORD_TOOLS.filter((one) => !FIRST_TOOLS.includes(one.function.name)).map(({ function: { name, description } }) => `- ${name}: ${description.split('.')[0]}`).join('\n'),
+};
+// The same with a photo from the camera in the middle, for the memory it takes. Needs the image part.
+const PHOTO_AFTER = 8; // questions
+const PHOTO_TURN = { ask: 'This sign hangs at the bakery next door. On which days is it closed?', photo: 'sign_fr_12mp', says: /(sunday|dimanche)[^]*(monday|lundi)/i };
+LONG_TALKS.photo = { ...LONG_TALKS.after, photo: true };
 const REPLY_ROOM = 1024;
 // Without call: any way to the answer is fine.
 const TALK_TURNS = [
@@ -148,7 +161,7 @@ function rightShare(found, wanted) {
 
 /**
  * @param photos  { name: path } of the pictures in PHOTOS
- * @param talk    true: only the long conversation, 'after': only that form of it, false: only the other dialogs
+ * @param talk    true: only the long conversations, 'after' or another name: only that one, false: only the other dialogs
  * @param prefix  put before the names of the dialogs, for a second model
  * The other parameters are those of cases.js. Every dialog runs on the processor the library picks.
  */
@@ -164,13 +177,13 @@ module.exports = async function runDialogs({ initLlama, chat, speech, vision, ph
   });
 
   // temperature 0, so that two versions can be compared. The rest is what an app would send.
-  const ask = async (model, messages, tools, repeat, max_tokens = 160) => {
+  const ask = async (model, messages, tools, repeat, max_tokens = 160, tool_choice = 'auto') => {
     if (tools === undefined) throw new Error('no tools given');
     const start = Date.now();
     let first = 0;
     const reply = await model.completion({
       messages, max_tokens, temperature: 0, top_k: 40, top_p: 0.85,
-      ...repeat, ...(tools ? { tools, tool_choice: 'auto' } : {}),
+      ...repeat, ...(tools ? { tools, tool_choice } : {}),
     }, (chunk) => { if (chunk.content) first = first || Date.now() - start; });
     if (!reply.success) throw new Error(reply.error);
     const message = reply.choices[0].message;
@@ -180,32 +193,55 @@ module.exports = async function runDialogs({ initLlama, chat, speech, vision, ph
     };
   };
 
-  /** One question to an agent: tools run until it answers. */
-  const agentTurn = async (model, messages, turn, tools, settings = EXACT, fit = (all) => all, max_tokens = 160) => {
+  /**
+   * One question to an agent: tools run until it answers.
+   * @param app  as a chat app keeps its history: no text beside a call, arguments written again, and after two notes about
+   *             a repeated call one last reply without tools. `tools` then grows when the model loads one.
+   */
+  const agentTurn = async (model, messages, turn, tools, settings = EXACT, fit = (all) => all, max_tokens = 160, app = false) => {
     const start = Date.now();
     const row = { read_n: [], calls: [] };
-    for (let round_ = 0; round_ < 5; round_++) {
+    let [notes, last] = [0, false];
+    for (let round_ = 0; round_ < (app ? 10 : 5); round_++) {
       const from = Date.now() - start;
-      const reply = await ask(model, fit(messages), tools, settings, max_tokens);
+      last = last || (app && (notes >= 2 || round_ === 9));
+      const reply = await ask(model, fit(messages), tools, settings, max_tokens, last ? 'none' : 'auto');
+      if (last) row.last_read_n = reply.read;
       row.read_n.push(reply.read);
       row.prompt_n = reply.prompt;
       if (reply.calls.length === 0) {
-        messages.push({ role: 'assistant', content: reply.text });
+        if (app && !last && !reply.text && row.calls.length) {
+          last = true;
+          continue;
+        }
+        messages.push({ role: 'assistant', content: reply.text, ...(app ? { reasoning_content: '' } : {}) });
         row.first_word_s = round((from + reply.first) / 1000);
         row.text = reply.text;
         break;
       }
-      messages.push({ role: 'assistant', content: reply.text, tool_calls: reply.calls });
+      const again = (words) => { try { return JSON.stringify(JSON.parse(words)); } catch (error) { return '{}'; } };
+      messages.push(app
+        ? { role: 'assistant', content: '', reasoning_content: '', tool_calls: reply.calls.map((one) => ({ id: one.id, type: 'function', function: { name: one.function.name, arguments: again(one.function.arguments) } })) }
+        : { role: 'assistant', content: reply.text, tool_calls: reply.calls });
       for (const { id, function: { name, arguments: given } } of reply.calls) {
         let result;
         // A small model sometimes makes the same call again. It must not run twice, so the model gets this note.
-        // Taking the tools away, or tool_choice 'none', changes earlier words, and those would be read again.
+        // Taking the tools away changes earlier words, and those would be read again.
         if (row.calls.includes(`${name} ${given}`)) {
           row.repeated = true;
+          notes++;
           messages.push({ role: 'tool', tool_call_id: id, name, content: 'This call was already made. Its result is above. Answer the user with it now.' });
           continue;
         }
         try {
+          if (app && name === 'load_tool') {
+            const wanted = WORD_TOOLS.find((one) => one.function.name === JSON.parse(given).name);
+            if (wanted && !tools.includes(wanted)) tools.push(wanted);
+            row.calls.push(`${name} ${given}`);
+            messages.push({ role: 'tool', tool_call_id: id, name, content: wanted ? `${wanted.function.name} is loaded. Call it now.` : 'Error: no such tool. Pick one exact name from the menu.' });
+            continue;
+          }
+          if (app && !tools.some((one) => one.function.name === name)) throw new Error(`${name} is not loaded`);
           result = RESULTS[name] ? RESULTS[name](JSON.parse(given)) : { error: `${name} is not available` };
         } catch (error) {
           result = { error: `bad arguments: ${error.message}` };
@@ -223,7 +259,7 @@ module.exports = async function runDialogs({ initLlama, chat, speech, vision, ph
 
   /** Runs a dialog and adds what all have in common. */
   const dialog = async (title, load, play) => {
-    if (talk ? !title.startsWith(`talk-${talk === true ? '' : talk}`) : title.startsWith('talk-')) return;
+    if (typeof talk === 'string' ? title !== `talk-${talk}` : talk !== title.startsWith('talk-')) return;
     const name = prefix + title;
     const start = Date.now();
     const models = await load();
@@ -276,26 +312,32 @@ module.exports = async function runDialogs({ initLlama, chat, speech, vision, ph
       return [system, ...rest.slice(start)];
     };
   };
-  for (const [name, { window, cut, system, tools, settings }] of Object.entries(LONG_TALKS)) {
-    // Reads half as much with 0.8B. The 2B model (the one with a prefix) then calls tools without end.
-    const more = name === 'after' && !prefix ? { preserve_reasoning: true } : {};
+  for (const [name, { window, cut, system, tools, settings, photo }] of Object.entries(LONG_TALKS)) {
+    if (photo && !vision) continue;
+    const turns = photo ? [...TALK_TURNS.slice(0, PHOTO_AFTER), PHOTO_TURN, ...TALK_TURNS.slice(PHOTO_AFTER)] : TALK_TURNS;
+    // Reads half as much with Qwen3.5. Other models do not change.
+    const more = name !== 'before' ? { preserve_reasoning: true } : {};
     await dialog(`talk-${name}`, async () => [await loadChat(window, more)], async (add, model) => {
-      if (name === 'after') {
+      const app = name !== 'before';
+      const own = [...tools]; // grows when the model loads one
+      if (app) {
         const start = Date.now();
-        const ready = await ask(model, [{ role: 'system', content: system }, { role: 'user', content: 'Hi' }], tools, settings, 1);
+        const ready = await ask(model, [{ role: 'system', content: system }, { role: 'user', content: 'Hi' }], own, settings, 1);
         add({ ask: '(prepare)', all_s: round((Date.now() - start) / 1000), read_n: [ready.read], prompt_n: ready.prompt });
       }
       const messages = [{ role: 'system', content: system }];
       const fit = makeRoom(window, cut);
-      for (const turn of TALK_TURNS) {
-        messages.push({ role: 'user', content: turn.ask });
+      for (const turn of turns) {
+        const asked = { role: 'user', content: turn.photo ? [{ type: 'image_url', image_url: { url: `file://${photos[turn.photo]}` } }, { type: 'text', text: turn.ask }] : turn.ask };
+        messages.push(asked);
         const row = { ask: turn.ask };
         try {
-          Object.assign(row, await agentTurn(model, messages, turn, tools, settings, fit, REPLY_ROOM));
+          Object.assign(row, await agentTurn(model, messages, turn, own, settings, fit, REPLY_ROOM, app));
         } catch (error) {
           Object.assign(row, { read_n: [], calls: [], text: `FAILED: ${error.message}`, right: false });
-          messages.push({ role: 'assistant', content: 'Sorry, something went wrong.' });
+          messages.push({ role: 'assistant', content: 'Sorry, something went wrong.', ...(app ? { reasoning_content: '' } : {}) });
         }
+        if (turn.photo) asked.content = `[photo] ${turn.ask}`; // from the next question on, a line of text stands for it
         add(row);
       }
     });

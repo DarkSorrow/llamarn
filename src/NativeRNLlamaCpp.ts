@@ -15,6 +15,8 @@ export interface LlamaContextType {
   readonly n_gpu_layers: number;  // layers on that GPU or NPU, 0 on the CPU
   readonly n_threads: number;     // CPU threads that read prompts. A reply uses at most 3 of them
   readonly n_ctx: number;         // context size in tokens
+  readonly cache_type_k: 'f16' | 'q8_0';
+  readonly cache_type_v: 'f16' | 'q8_0';
   readonly n_vocab: number;       // tokens the model knows
   readonly n_embd: number;        // length of an embedding
 }
@@ -86,6 +88,10 @@ export interface LlamaModelParams {
   // Model loading parameters
   model: string;               // path to the model file
   n_ctx?: number;             // context size (default: 2048)
+  // How the chat is kept in memory (default: 'f16'). 'q8_0' takes half: for long chats on phones with little memory.
+  // Models with little of this memory, such as Qwen3.5 and LFM, gain almost nothing.
+  cache_type_k?: 'f16' | 'q8_0';
+  cache_type_v?: 'f16' | 'q8_0';
   n_batch?: number;           // batch size (default: 512)
   n_ubatch?: number;          // micro batch size for prompt processing
   n_threads?: number;         // number of threads (default: the fast cores, 2 to 6, with two cores left free)
@@ -146,8 +152,8 @@ export interface LlamaModelParams {
   // Multimodal
   mmproj?: string;               // path to multimodal projection model (.gguf)
   image_marker?: string;         // custom placeholder token (default: <__media__>)
-  image_max_tokens?: number;     // most tokens one photo may take: more reads smaller print, and takes longer
-                                 // (default for Qwen: 256 on the CPU, 512 on a GPU or NPU; others: the model's own limit)
+  image_max_tokens?: number;     // most tokens one whole photo may take: more reads smaller print, and takes longer
+                                 // (default: 280 on the CPU, 512 on a GPU or NPU; -1: the model's own limit)
   capabilities?: ModelCapability[]; // declare which modalities are active
 
   // Cooperative prompt-ingestion loop (values from loadLlamaModelInfo.suggestedChunkSize / isCpuOnly)
@@ -335,14 +341,13 @@ export interface TranscriptResult {
   stopped: boolean;
 }
 
-export interface DetectedObject {
-  label: string;
-  confidence: number;
-  bbox: { x: number; y: number; w: number; h: number };
-}
-
-export interface DetectionResult {
-  objects: DetectedObject[];
+export interface CameraFrameOptions {
+  /** Longest side in pixels after the frame is made smaller, by a whole number. Default 1024. */
+  maxSize?: number;
+  /** `frame.orientation` of VisionCamera: how the pixels lie. The model gets them upright. Default 'up'. */
+  orientation?: 'up' | 'right' | 'down' | 'left';
+  /** `frame.isMirrored` of VisionCamera. */
+  isMirrored?: boolean;
 }
 
 export interface LlamaContextMethods {
@@ -437,13 +442,18 @@ export interface LlamaContextMethods {
   // Needs capabilities: ['vision-reasoning']. raw_text is the unparsed reply. Output cap: 2048 tokens.
   visionReasoning(imagePath: string, options?: { prompt?: string }): Promise<{ raw_text: string }>;
 
+  /**
+   * embedImage and visionReasoning for a frame of the camera, given as the native buffer of VisionCamera 5
+   * (`frame.getNativeBuffer()`), in the pixel format 'yuv' or 'rgb'. The pixels are copied before this returns,
+   * so the buffer can be released right after the call. Resolves to null for a frame that comes while the last one
+   * is still running.
+   */
+  runOnFrame(buffer: { pointer: bigint }, capability: 'image-encode', options?: CameraFrameOptions): Promise<ImageEmbedResult | null>;
   runOnFrame(
-    buffer: Object,
-    width: number,
-    height: number,
-    capability: ModelCapability,
-    options?: { maxSize?: number },
-  ): Promise<ImageEmbedResult | TranscriptResult | DetectionResult | LlamaCompletionResult | null>;
+    buffer: { pointer: bigint },
+    capability: 'vision-reasoning',
+    options?: CameraFrameOptions & { prompt?: string },
+  ): Promise<{ raw_text: string } | null>;
 }
 
 export interface Spec extends TurboModule {

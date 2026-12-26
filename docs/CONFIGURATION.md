@@ -36,6 +36,16 @@ const ctx = await initLlama({
 });
 ```
 
+**What to add for your use.** Everything not named here has a default that was measured on phones, so leave it out.
+
+| Use | `initLlama` | `completion` |
+| --- | --- | --- |
+| Chat | as above | the values of the model's maker |
+| Agent with tools | `n_ctx: 8192`; Qwen3.5: `preserve_reasoning: true` ([2B only with a way out](#when-a-model-repeats-a-tool-call)) | `temperature: 0.2`, `top_p: 0.8`, `top_k: 20`, `repeat_penalty: 1.05`; the same `tools` in every call |
+| Photos | `mmproj`, `capabilities: ['vision-chat']` | `temperature: 0` for text in a photo |
+| Speech to text | `mmproj`, `capabilities: ['audio-transcribe']`, `n_ctx: 1024` | `transcribeAudio(path, { language })` |
+| Long chat, little memory | `cache_type_k: 'q8_0'`, `cache_type_v: 'q8_0'` (Llama, Qwen3, MiniCPM) | |
+
 What `loadLlamaModelInfo` returns that matters for configuration:
 
 | Field | Meaning |
@@ -59,8 +69,9 @@ What `loadLlamaModelInfo` returns that matters for configuration:
 | --- | --- | --- |
 | `model` | required | Path to the `.gguf`. `file://` prefixes are stripped. |
 | `n_ctx` | `2048` | Context window in tokens (prompt plus reply). llama.cpp rounds it **up** to a multiple of 256 (ask for 3000, get 3072), and the KV cache is allocated for the rounded size. With `n_ctx: 0`, llama.cpp picks the largest size that fits. A change is logged as `n_ctx changed from A to B`. |
+| `cache_type_k` / `cache_type_v` | `'f16'` | How the chat is kept in memory. `'q8_0'` takes about half, for a long chat on a phone with little memory. It helps models such as Llama and Qwen3. Qwen3.5 and LFM keep little of this kind, so they gain almost nothing. Set both. |
 | `n_batch` | `512` | Logical batch for prompt processing. One prompt chunk never exceeds it. |
-| `n_ubatch` | `512` | Physical micro-batch. Lower it (128–256) on low-memory GPUs. |
+| `n_ubatch` | `512` | Physical micro-batch. Lower it (128–256) on low-memory GPUs. Some vision models (Gemma 3) read a whole picture in one step and need at least that many: the reply then says how many. |
 | `n_threads` | Fast cores only, 2 to 6 | CPU threads. On an iPhone that is 2. On Android, cores with less than half the speed of the fastest one are left out: one slow core holds up all the others. Two cores are left free for the rest of the phone, so a phone with 4 cores uses 2. With 3 cores it uses 2, and with 2 cores 1. The reply is written with 3 threads at most: more are not faster, and use more battery. Can be changed at runtime with `setNThreads`. |
 | `n_gpu_layers` | `0` | Layers to run on the GPU. `0`: CPU only, no GPU memory used. `-1`: as many as fit in free memory with your `n_ctx`. `> 0`: at most this many; lowered when they do not fit, with a log line. If a GPU load still fails, the bridge tries half the layers, then the CPU. One GPU is used per model: Metal on iOS, OpenCL on Android. |
 | `use_mmap` / `use_mlock` | unset | Leave both unset for `LLAMA_LOAD_MODE_AUTO`, which falls back on its own where the backend cannot mmap (Android OpenCL and Hexagon always). Setting either selects an explicit mode. |
@@ -87,7 +98,7 @@ What `loadLlamaModelInfo` returns that matters for configuration:
 | `use_jinja` | `false` | Render the model's Jinja chat template. **Required for tool calls and for the reasoning parser.** Turn it on for every modern chat model. |
 | `chat_template` | GGUF template | Override with Jinja template source (the full template text). Yours is used as it is; without one, `preserve_reasoning` changes the template of Qwen3.5 in one place. If the template throws, the bridge falls back to plain-content rendering, then to the non-Jinja path. |
 | `reasoning_budget` | `0` | `0` (or omitted) renders the template with `enable_thinking = false`. `-1` turns thinking on with no limit. `> 0` turns it on and caps thinking tokens with the reasoning-budget sampler. Thinking can only be turned on at init. |
-| `preserve_reasoning` | `false` | Keeps the thinking part of earlier replies in the prompt. Meant for Qwen3.5 without thinking: its template takes an empty mark out of the last reply when the next question comes, so that reply and its tool results are read a second time. With `true` a question reads only itself. In a chat of 17 messages with tools, Qwen3.5-0.8B read half as much and answered as well. **Leave it off for Qwen3.5-2B**: it then called tools again and again and gave no answer on 4 or 5 of the 17 messages. Try your own model with real chats before you turn it on. |
+| `preserve_reasoning` | `false` | Keeps the thinking part of earlier replies in the prompt. Meant for Qwen3.5 without thinking: its template takes an empty mark out of the last reply when the next question comes, so that reply and its tool results are read a second time. With `true` a question reads only itself. In a chat of 17 messages with tools, Qwen3.5-0.8B and 2B read half as much and answered as well. **Qwen3.5-2B needs one thing for it**: with `true` it sometimes calls the same tool again and again. So end such a turn yourself, see [When a model repeats a tool call](#when-a-model-repeats-a-tool-call). Without that, leave it off for 2B. |
 | `reasoning_format` | `'auto'` | `'auto'` (same as `'deepseek'`): thinking goes to `message.reasoning_content` and `content` holds only the answer. `'deepseek-legacy'`: the same split in the final message. It differs only in how llama-server streams, so use `'auto'`. `'none'`: no split, so the raw `…</think>` ends up in `content`. Any other string makes `initLlama` throw. |
 | `parallel_tool_calls` | template | Allow more than one tool call per reply. Omitted = what the chat template supports (llama-server's default). `false` limits the grammar to one call. |
 
@@ -96,7 +107,7 @@ What `loadLlamaModelInfo` returns that matters for configuration:
 | Key | Default | What it does |
 | --- | --- | --- |
 | `mmproj` | none | Path to the projector `.gguf` that matches the text model. A load failure does not fail `initLlama`: check `isMultimodalEnabled()`. It runs on the GPU when `n_gpu_layers != 0`. Take the Q8_0 file, or F16, but not BF16: BF16 runs on the CPU on iPhones. See [recipe 3.3](#33-vision-chat). |
-| `image_max_tokens` | Qwen: 256 on the CPU, 512 on a GPU or NPU. Others: the model's own limit | The most tokens one picture may take. More reads smaller print, and the first word comes later ([recipe 3.3](#33-vision-chat)). Models that cut every picture to the same size ignore it. |
+| `image_max_tokens` | 280 on the CPU, 512 on a GPU or NPU | The most tokens one whole photo may take, for every vision model. A larger photo is made smaller first. More reads smaller print, and the first word comes later ([recipe 3.3](#33-vision-chat)). `-1`: the model's own limit, up to 2,800 tokens for some. |
 | `image_marker` | `<__media__>` | Media placeholder used inside the rendered prompt. Change it only if your prompts contain that literal. |
 | `capabilities` | `[]` | Gates the dedicated methods: `image-encode` → `embedImage`, `audio-transcribe` → `transcribeAudio`, `vision-reasoning` → `visionReasoning`, and the matching `runOnFrame` capability. `completion` with `image_url` / `audio_url` parts only needs a loaded `mmproj`. `vision-chat` is accepted and gates nothing today. |
 
@@ -166,6 +177,17 @@ const answer = r.choices?.[0]?.message.content;
 
 Send the whole history on the next turn: what was already read is reused ([section 6](#6-completion-parameters)).
 
+**Translating.** Put the sentence inside the request. Small models answer a bare sentence instead of translating it, even when the system message asks for a translation: "Where is the nearest pharmacy?" gets "I don't have access to your location".
+
+```ts
+await model.completion({
+  messages: [{ role: 'user', content: `Translate this from English to French. Reply with the translation only, do not answer it.\n\n"${sentence}"` }],
+  temperature: 0, repeat_penalty: 1,
+});
+```
+
+Of 48 travel sentences in six languages, LFM3-1.7B then got 42 right instead of 23. The best small one was LFM2.5-1.2B with 46.
+
 ### 3.2 Thinking models (Qwen3, Qwen3.5, QwQ, DeepSeek-R1 distills)
 
 ```ts
@@ -206,7 +228,7 @@ const info = await loadLlamaModelInfo(model, mmprojPath); // VRAM hint includes 
 const ctx = await initLlama({
   model,
   mmproj: mmprojPath,
-  n_ctx: 4096,              // a photo takes up to 256 (CPU) or 512 tokens with Qwen
+  n_ctx: 4096,              // a photo takes up to 280 (CPU) or 512 tokens
   n_gpu_layers: info.optimalGpuLayers,
   chunk_size: info.suggestedChunkSize,
   is_cpu_only: info.isCpuOnly,
@@ -233,7 +255,7 @@ const r = await ctx.completion({
   | Galaxy S25, CPU | 3.9 s | 1.8 s |
   | Pixel 9, CPU | not measured | 7.5 s |
 
-- **The size of a photo is chosen for the phone.** Qwen3.5 makes one token of every 32 x 32 pixels, and the wait grows at least as fast as the tokens. A photo of 12 megapixels would take 2,116, so the library limits it to 256 on the CPU and 512 on a GPU or NPU. For a page of small print, or when the user asks for a second try, load the model with a larger `image_max_tokens`. First word after a question with a photo of 12 megapixels, Qwen3.5-0.8B `Q4_0`, in seconds:
+- **The size of a photo is chosen for the phone.** A larger photo takes more tokens, and the wait grows at least as fast. A photo of 12 megapixels would take 2,116 tokens with Qwen3.5 and 1,770 with LFM2.5-VL, so the library limits it to 280 on the CPU and 512 on a GPU or NPU, for every model. For a page of small print, or when the user asks for a second try, load the model with a larger `image_max_tokens`. First word after a question with a photo of 12 megapixels, Qwen3.5-0.8B `Q4_0`, in seconds:
 
   | At most | Galaxy S24 Ultra (NPU) | iPhone 12 | Pixel 9 (CPU) | Galaxy M32 (CPU) |
   | --- | --- | --- | --- | --- |
@@ -244,6 +266,26 @@ const r = await ctx.completion({
   All of them read a sign without a mistake, also from HEIC and lying on its side. A receipt was complete on every phone with 512. With 256, one of four phones left out the last line. These were made-up photos: sharp, evenly lit, and filling the frame.
 - **Send a photo as the camera saved it.** The phone's own decoder opens it, HEIC and WebP included, turns it upright as the camera noted, and makes it smaller. No other image library is needed.
 - **A picture is read once.** As long as a picture stays at the same place in `messages`, the next calls continue after it: a tool round, or a second question about it. The file's content counts, not its name. A picture you replace by text once its turn is over costs only the messages from there on.
+- **Live camera.** `runOnFrame` takes a frame of [VisionCamera](https://github.com/mrousavy/react-native-vision-camera) 5 without saving it, for `capabilities: ['vision-reasoning']` (a question) or `['image-encode']` (an embedding). Set the camera's pixel format to `yuv` or `rgb`. The pixels are copied before the call returns, so release the buffer right after it:
+
+  ```js
+  // on the JS thread
+  const look = async (buffer, orientation, isMirrored) => {
+    let running;
+    try {
+      running = model.runOnFrame(buffer, 'vision-reasoning', { orientation, isMirrored, prompt: 'What does the sign say?' });
+    } finally {
+      buffer.release(); // at once, or the camera stops
+    }
+    const answer = await running;
+    if (answer) setText(answer.raw_text); // null: the last frame is still running
+  };
+  // in the frame's worklet, for one frame every few seconds
+  scheduleOnRN(look, frame.getNativeBuffer(), frame.orientation, frame.isMirrored);
+  frame.dispose();
+  ```
+
+  An answer takes as long as one about a photo, so send a frame when the user asks or every few seconds, not every frame. The question goes through the same model as the chat: the chat before it is read again afterwards.
 - The context window does not shift on a turn with media. Budget `n_ctx` for the image tokens plus the reply.
 - `mmproj` must come from the same model release as the text weights. A mismatched projector fails to load, and `isMultimodalEnabled()` returns `false`.
 - Vision with thinking (e.g. Qwen3.5 VL thinking): combine this recipe with 3.2.
@@ -345,7 +387,14 @@ The prompt is encoded in chunks of `chunk_size` tokens. This pacing was added af
 
 Pacing applies only to prompt encoding, not to token generation. None of these settings lowers sustained heat. To respond to heat, use:
 
-- `setNThreads(n)`: non-blocking, applies before the next prompt chunk or reply token. Drive it from `ProcessInfo.thermalState` (iOS) or `PowerManager.getThermalStatus()` (Android).
+- `setNThreads(n)`: non-blocking, applies before the next prompt chunk or reply token. Drive it from `ProcessInfo.thermalState` (iOS) or `PowerManager.getCurrentThermalStatus()` (Android). React Native has no call for these two, so your app needs a small native module. In both, 2 and more means the phone is hot:
+
+  ```js
+  const usual = model.n_threads;
+  onThermalLevel((level) => { // from your native module
+    model.setNThreads(level >= 2 ? Math.max(1, usual - 2) : usual);
+  });
+  ```
 - Fewer `n_gpu_layers`, a smaller model, or a smaller `n_ctx`.
 
 On Android, CPU-only models give each thread a fast core of its own, because on a warm phone two threads on one core stall each other. Asking for more threads than there are fast cores turns this off, so leave `n_threads` unset unless you have measured.
@@ -365,7 +414,7 @@ Idle CPU threads sleep almost at once instead of spinning, so a model that runs 
 | `seed` | init seed | |
 | `grammar` | none | GBNF. Cannot be combined with `tools` unless `tool_choice` is `'none'` (that combination is an invalid-parameter error). |
 | `tools` | none | OpenAI function tools. Needs `use_jinja: true` at init. |
-| `tool_choice` | `'auto'` | `'auto'`, `'none'`, `'required'`, `{ type: 'function', function: { name } }`, or `{ type: 'allowed_tools', allowed_tools: { mode: 'auto' \| 'required', tools: [{ type: 'function', function: { name } }] } }`. A name that does not match exactly one tool fails the call with an invalid-parameter error and leaves the cache untouched. Required mode is always enforced. Whether the grammar also excludes the other tools depends on the model's template handler upstream (at b12780 Qwen3.5 still allows every listed tool), so pass only the tools you want when it matters. |
+| `tool_choice` | `'auto'` | `'auto'`, `'none'`, `'required'`, `{ type: 'function', function: { name } }`, or `{ type: 'allowed_tools', allowed_tools: { mode: 'auto' \| 'required', tools: [{ type: 'function', function: { name } }] } }`. A name that does not match exactly one tool fails the call with an invalid-parameter error and leaves the cache untouched. `'none'` keeps the tools in the prompt and blocks the start of a tool call, so only what is new is read. Models such as Llama, Qwen3 and Gemma also get a sentence about it at the end of the newest message. Required mode is always enforced. Whether the grammar also excludes the other tools depends on the model's template handler upstream (at b12780 Qwen3.5 still allows every listed tool), so pass only the tools you want when it matters. |
 | `reasoning_budget` | init cap | See [recipe 3.2](#32-thinking-models-qwen3-qwen35-qwq-deepseek-r1-distills). |
 | `n_keep` | `0` | Context shift: `0` keeps the system message when it is first and its render is a token prefix of the prompt, else half the context. `> 0` keeps that many tokens. `-1` stops instead of shifting. |
 | `prompt_id` | `''` | A change from the previous non-empty value clears the KV cache. |
@@ -376,9 +425,18 @@ Idle CPU threads sleep almost at once instead of spinning, so a model that runs 
 
 KV reuse is by tokens, as llama-server's `cache_prompt`: the cache keeps the longest common prefix of what it holds (the previous prompt and its reply) and the new prompt's tokens, and encodes the rest. There is no message key to manage. Hybrid / recurrent models (Qwen3.5) and sliding-window models (Gemma) cannot roll back to any position. For them the library keeps two snapshots of that part of the memory, as llama-server's context checkpoints: where the first user message starts (after the system message and tools) and where the last one starts. A changed prompt continues from the nearest one before the change; without one, everything is read again (`seq_rm`). For Qwen3.5-0.8B a snapshot takes 19 MB. One above 64 MB is not taken.
 
+**Preparing a chat.** To have the first answer start at once, let the model read the system message and the tools before the user has typed anything: call `completion` with them, a short user message and `n_predict: 1`. When the user is quicker, call `stopCompletion()`: what was read so far stays, and the next call goes on from there.
+
+### When a model repeats a tool call
+
+Small models sometimes ask for the same thing twice. Do not run it again, and do not take the tools away: that changes the start of the prompt, and all of it is read again. Instead:
+
+1. Answer the repeated call with a tool message such as `You already have this result, see above. Answer the user now.`
+2. After the second such note, make one last call with the same `messages` and `tools` and `tool_choice: 'none'`. The model then has to answer in words.
+
 This matters most with thinking off, the default: Qwen3.5's template then rewrites the end of the previous turn, so no follow-up question continues the old prompt exactly. On a Pixel 8 Pro the second question of a chat with a 1,840-token prompt starts after 2.2 s; reading everything takes 15 s. What an app has to do for it: [Getting the most from the KV cache](../README.md#getting-the-most-from-the-kv-cache).
 
-**A failed call does not reject.** `completion` and `completionSync` give a result with `success: false`, and `error` says why, for example `Prompt too long`. `errorType` is 0 for an invalid parameter and 3 for a problem while the model was running. A call that `stopCompletion()` ends while the prompt is still being read counts as failed too, with `Generation aborted`. So check `success` before you use the text:
+**A failed call does not reject.** `completion` and `completionSync` give a result with `success: false`, and `error` says why, for example `Prompt too long`. `errorType` is 0 for an invalid parameter and 3 for a problem while the model was running. A call that `stopCompletion()` ends before the first word counts as failed too, with `Generation aborted`. A stop later gives a normal result with the text written so far, and never half a tool call. So check `success` before you use the text:
 
 ```ts
 const r = await ctx.completion({ messages });

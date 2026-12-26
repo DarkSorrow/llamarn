@@ -180,3 +180,5 @@ llama-config.cmake
 /android.backup
 /example/vendor
 example/android/app/debug.keystore
+
+model-check.md

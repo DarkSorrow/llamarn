@@ -46,8 +46,9 @@ struct rn_test_register {
 
 #define RN_CHECK_EQ(a, b)                                                         \
     do {                                                                          \
-        const auto & rn_a_ = (a);                                                 \
-        const auto & rn_b_ = (b);                                                 \
+        /* Copies: std::min and std::clamp return a reference to something that is gone. */ \
+        const auto rn_a_ = (a);                                                   \
+        const auto rn_b_ = (b);                                                   \
         if (!(rn_a_ == rn_b_)) {                                                  \
             std::ostringstream rn_os_;                                            \
             rn_os_ << __FILE__ << ":" << __LINE__ << ": " #a " == " #b " failed"; \

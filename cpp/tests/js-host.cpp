@@ -158,10 +158,11 @@ nlohmann::json rn_js_host::run(const std::string & body) {
     try {
         rt.evaluateJavaScript(std::make_shared<jsi::StringBuffer>("(() => {" + script + "})()"), "test.js");
         rt.drainMicrotasks();
-        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(300);
+        const int  limit    = getenv("RN_JS_SECONDS") ? atoi(getenv("RN_JS_SECONDS")) : 300;
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(limit);
         while (!out->done) {
             if (std::chrono::steady_clock::now() > deadline) {
-                throw rn_test_failure("the script did not finish within 300 s");
+                throw rn_test_failure("the script did not finish within " + std::to_string(limit) + " s");
             }
             impl_->queue->run_one(rt, std::chrono::milliseconds(200));
         }

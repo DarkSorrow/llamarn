@@ -86,7 +86,7 @@ await model.release(); // when you are done with the model
 - **Leave out `temperature` and the other sampling options** unless you have a reason. The model's own recommended values are used.
 - **Option names are written with underscores** (`top_p`, `max_tokens`). Other spellings are ignored.
 - **Always `release()`.** An unreleased model can keep its memory, and the system may close the app. Wait for it before you load the next model.
-- **To stop a reply**, call `model.stopCompletion()`.
+- **To stop a reply**, call `model.stopCompletion()`. The result then holds the text written so far.
 
 Without a chat, for plain text: `const { text } = await model.completion({ prompt: 'Once upon a time', n_predict: 100 })`.
 
@@ -191,7 +191,7 @@ const result = await model.completion({
 });
 ```
 
-An image is read once: the next calls continue after it as long as it stays in `messages`. Send a photo as the camera saved it: the library opens what the phone can open (JPEG, PNG, HEIC, WebP), turns it upright and makes it smaller. A `Q8_0` image part makes the first answer start much sooner. See [Vision](docs/CONFIGURATION.md#33-vision-chat).
+An image is read once: the next calls continue after it as long as it stays in `messages`. Send a photo as the camera saved it: the library opens what the phone can open (JPEG, PNG, HEIC, WebP), turns it upright and makes it as small as the phone needs for a quick answer. A `Q8_0` image part makes the first answer start much sooner. See [Vision](docs/CONFIGURATION.md#33-vision-chat).
 
 Three more calls work on images. Each needs its own entry in `capabilities`:
 
@@ -199,7 +199,7 @@ Three more calls work on images. Each needs its own entry in `capabilities`:
 | --- | --- | --- |
 | `model.visionReasoning(path, { prompt })` | `vision-reasoning` | `raw_text`, the answer about one image |
 | `model.embedImage(path, { normalize: true })` | `image-encode` | `embedding`, `n_tokens`, `n_embd` |
-| `model.runOnFrame(frame, width, height, 'image-encode', { maxSize: 336 })` | `image-encode` | The same for a [VisionCamera](https://github.com/mrousavy/react-native-vision-camera) frame, or `null` while the last one is still running. Experimental |
+| `model.runOnFrame(buffer, 'vision-reasoning', { prompt, orientation })` | `vision-reasoning` or `image-encode` | The same as the two above for a frame of the live camera ([VisionCamera](https://github.com/mrousavy/react-native-vision-camera) 5), or `null` while the last one is still running. See [Live camera](docs/CONFIGURATION.md#33-vision-chat) |
 
 ## Text embeddings
 

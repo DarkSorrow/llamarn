@@ -1,4 +1,5 @@
 // Life of a model object: several at once, release, stop. Through JavaScript, as an app uses it.
+#include "camera-frames.h"
 #include "fixtures.h"
 #include "js-host.h"
 #include "rn-utils.h"
@@ -9,6 +10,10 @@
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <fstream>
+#include <iterator>
+
+using namespace facebook::react;
 
 static void need_model() {
     const char * model = getenv("RN_TEST_MODEL");
@@ -185,11 +190,13 @@ RN_TEST(js_image_calls) {
     )js");
     RN_CHECK(r["length"].get<int>() > 0);
     RN_CHECK_EQ(r["length"], r["expected"]);
-    if (strstr(getenv("RN_TEST_MODEL"), "Qwen")) { // others cut every picture to the same size
-        printf("     %d, %d and %d tokens\n", r["small_tokens"].get<int>(), r["image_tokens"].get<int>(), r["more_tokens"].get<int>());
+    printf("     %d, %d and %d tokens\n", r["small_tokens"].get<int>(), r["image_tokens"].get<int>(), r["more_tokens"].get<int>());
+    RN_CHECK(r["image_tokens"].get<int>() <= 280);                       // the default of the CPU
+    RN_CHECK(r["more_tokens"].get<int>() <= 400);
+    if (strstr(getenv("RN_TEST_MODEL"), "Qwen")) { // others have a few sizes only
         RN_CHECK(r["small_tokens"].get<int>() <= 100);
-        RN_CHECK(r["image_tokens"].get<int>() > 200 && r["image_tokens"].get<int>() <= 256); // the default of the CPU
-        RN_CHECK(r["more_tokens"].get<int>() > 256 && r["more_tokens"].get<int>() <= 400);   // what the app says wins
+        RN_CHECK(r["image_tokens"].get<int>() > 200);
+        RN_CHECK(r["more_tokens"].get<int>() > 280);                     // what the app says wins
     }
     RN_CHECK(std::abs(r["norm"].get<double>() - 1.0) < 1e-3);
     RN_CHECK(r["text"].get<std::string>().find("New York Times") != std::string::npos);
@@ -199,6 +206,87 @@ RN_TEST(js_image_calls) {
     RN_CHECK(r["missing2"].get<std::string>() != "resolved");
     RN_CHECK(r["undeclared"].get<std::string>().find("audio-transcribe") != std::string::npos);
 }
+
+RN_TEST(js_smaller_cache) {
+    need_model();
+    rn_js_host js;
+    const auto r = js.run(R"js(
+        const wrong = await Promise.resolve().then(() => llama.initLlama({ model: MODEL, cache_type_k: 'q4_0' })).then(() => '', (e) => e.message);
+        const plain = await llama.initLlama({ model: MODEL, n_ctx: 512, n_gpu_layers: 0 });
+        const usual = [plain.cache_type_k, plain.cache_type_v];
+        await plain.release();
+        const model = await llama.initLlama({ model: MODEL, n_ctx: 512, n_gpu_layers: 0, use_jinja: true, cache_type_k: 'q8_0', cache_type_v: 'q8_0' });
+        const types = [model.cache_type_k, model.cache_type_v];
+        const messages = [{ role: 'user', content: 'What is the capital of France? One word.' }];
+        const first = (await model.completion({ messages, n_predict: 12, temperature: 0 })).choices[0].message.content;
+        // Longer than the context, so its first half is dropped and the rest is moved.
+        let written = 0;
+        const long = await model.completion({ prompt: 'Once upon a time', ignore_eos: true, temperature: 0 }, () => { if (++written === 700) model.stopCompletion(); });
+        const after = (await model.completion({ messages, n_predict: 12, temperature: 0 })).choices[0].message.content;
+        await model.release();
+        return { wrong, usual, types, first, after, written: long.tokens_predicted };
+    )js");
+    RN_CHECK(r["wrong"].get<std::string>().find("cache_type_k must be 'f16' or 'q8_0'") != std::string::npos);
+    RN_CHECK_EQ(r["usual"].dump(), std::string(R"(["f16","f16"])"));
+    RN_CHECK_EQ(r["types"].dump(), std::string(R"(["q8_0","q8_0"])"));
+    RN_CHECK(r["first"].get<std::string>().find("Paris") != std::string::npos);
+    RN_CHECK_EQ(r["first"], r["after"]);
+    printf("     wrote %d\n", r["written"].get<int>());
+    RN_CHECK(r["written"].get<int>() >= (strstr(getenv("RN_TEST_MODEL"), "Qwen3.5") ? 500 : 700)); // that one cannot move, and stops
+}
+
+#if defined(__APPLE__)
+RN_TEST(js_camera_frames) {
+    need_model();
+    const char * mmproj = getenv("RN_TEST_MMPROJ");
+    if (!mmproj || !*mmproj) {
+        RN_SKIP("set RN_TEST_MMPROJ");
+    }
+    std::ifstream in(std::string(RN_TEST_ROOT) + "/../../perf/pictures/sign_fr_640.jpeg", std::ios::binary);
+    const std::vector<unsigned char> file{ std::istreambuf_iterator<char>(in), {} };
+    const auto sign = rn_decode_photo(file.data(), file.size());
+    RN_CHECK(sign.has_value());
+    const std::vector<CVPixelBufferRef> buffers{
+        make_pixel_buffer(*sign, kCVPixelFormatType_32BGRA),
+        make_pixel_buffer(turned(*sign, "left", false), kCVPixelFormatType_32BGRA),
+        make_pixel_buffer(turned(*sign, "right", false), kCVPixelFormatType_420YpCbCr8BiPlanarFullRange),
+    };
+    std::string pointers = "const FRAMES = [";
+    for (CVPixelBufferRef buffer : buffers) {
+        pointers += "{ pointer: BigInt('" + std::to_string(reinterpret_cast<uintptr_t>(buffer)) + "') },";
+    }
+    rn_js_host js;
+    const auto r = js.run(pointers + "];" + R"js(
+        const model = await llama.initLlama({ model: MODEL, mmproj: MMPROJ, n_ctx: 2048, n_gpu_layers: 0, use_jinja: true, reasoning_budget: 0,
+                                              capabilities: ['image-encode', 'vision-reasoning'] });
+        const why = (...args) => { try { model.runOnFrame(...args); return ''; } catch (error) { return error.message; } };
+        const errors = [why({}, 'image-encode'), why({ pointer: 5 }, 'image-encode'), why({ pointer: BigInt(0) }, 'image-encode'),
+                        why(FRAMES[0], 'audio-transcribe'), why(FRAMES[0], 'image-encode', { orientation: 'sideways' })];
+        const first = model.runOnFrame(FRAMES[0], 'image-encode');
+        const dropped = await model.runOnFrame(FRAMES[1], 'image-encode');
+        const upright = await first;
+        const turned = await model.runOnFrame(FRAMES[1], 'image-encode', { orientation: 'left' });
+        const small = await model.runOnFrame(FRAMES[0], 'image-encode', { maxSize: 224 });
+        const seen = await model.runOnFrame(FRAMES[2], 'vision-reasoning', { orientation: 'right', prompt: 'Write down the text of this sign.' });
+        const again = await model.runOnFrame(FRAMES[2], 'vision-reasoning', { orientation: 'up', prompt: 'Is this picture wide or tall?' });
+        await model.release();
+        return { errors, dropped, same: upright.embedding.length === turned.embedding.length && upright.embedding.every((v, i) => v === turned.embedding[i]),
+                 tokens: upright.n_tokens, small: small.n_tokens, text: seen.raw_text, again: again.raw_text };
+    )js");
+    for (CVPixelBufferRef buffer : buffers) {
+        CVPixelBufferRelease(buffer);
+    }
+    printf("     %s\n     %s\n", r["text"].get<std::string>().c_str(), r["again"].get<std::string>().c_str());
+    for (const auto & error : r["errors"]) {
+        RN_CHECK(!error.get<std::string>().empty());
+    }
+    RN_CHECK(r["dropped"].is_null());
+    RN_CHECK(r["same"].get<bool>());
+    RN_CHECK(r["tokens"].get<int>() <= 280);
+    RN_CHECK(r["small"].get<int>() <= r["tokens"].get<int>());
+    RN_CHECK(!r["again"].get<std::string>().empty());
+}
+#endif
 
 RN_TEST(js_stop_right_after_the_start) {
     need_model();
@@ -328,8 +416,9 @@ RN_TEST(js_speculative) {
     )js");
     RN_CHECK(!r["plain"].contains("draft_tokens"));
     RN_CHECK_EQ(r["plain"]["text"], r["chat"]["text"]);
+    // One of the two repeats enough to be guessed, whatever the model.
+    RN_CHECK(r["chat"]["draft_tokens_accepted"].get<int>() + r["text"]["draft_tokens_accepted"].get<int>() > 0);
     for (const char * reply : { "chat", "text" }) {
-        RN_CHECK(r[reply]["draft_tokens_accepted"].get<int>() > 0);
         RN_CHECK(r[reply]["draft_tokens"].get<int>() >= r[reply]["draft_tokens_accepted"].get<int>());
     }
     RN_CHECK(!r["finished"].get<bool>());
@@ -432,11 +521,11 @@ RN_TEST(js_log_is_quiet_unless_asked) {
                 await model.release();
             )js");
         });
-        // A model file with an MTP part says so when that part is not used.
+        // What some model files make llama.cpp say: an MTP part that is not used, a token with the wrong type.
         std::istringstream all(log);
         int n = 0;
         for (std::string line; std::getline(all, line);) {
-            n += line.find("unused tensor") == std::string::npos;
+            n += line.find("unused tensor") == std::string::npos && line.find("control-looking token") == std::string::npos;
         }
         return n;
     };

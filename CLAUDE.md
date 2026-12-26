@@ -174,7 +174,7 @@ Skills or docs that mention “Metal” or “Apple GPU” should state that our
   - `build_android_gpu_backend.sh` – Android: GPU backend **headers** and env (OpenCL/Vulkan).
   - `build_android_ggml_gpu_backends.sh` – Android: build GGML OpenCL/Vulkan backend `.so` files.
   - `build_android_external.sh` – Android: build main llama/ggml libs per ABI, optional Hexagon, and copy GPU/CPU libs into `android/src/main/jniLibs/`.
-- **CI**: `.github/workflows/ci.yml` runs setup, then Android build (with GPU header prep, GGML GPU backends, then final libs and jniLibs copy), then iOS build (framework setup), then tests and optional publish. Artifacts (e.g. jniLibs, xcframework) are passed between jobs. When changing scripts or build order, keep CI in sync and ensure the “Verify” steps still match the actual layout (e.g. required libs per ABI, no system libs in the package).
+- **CI**: `.github/workflows/ci.yml` runs setup, then Android build (with GPU header prep, GGML GPU backends, then final libs and jniLibs copy), then iOS build (framework setup), the JavaScript tests, and optional publish. The native tests need a model and do not run there: run them on the Mac (`npm run test:native`). Artifacts (e.g. jniLibs, xcframework) are passed between jobs. When changing scripts or build order, keep CI in sync and ensure the “Verify” steps still match the actual layout (e.g. required libs per ABI, no system libs in the package).
 
 ---
 

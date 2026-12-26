@@ -1,6 +1,32 @@
 # Breaking changes
 
-The last four versions. Coming from 0.11.3 or older, also read the [notes of 0.12.0](https://github.com/DarkSorrow/llamarn/blob/0.12.0/BREAKING.md), which go back further.
+The last five versions. Coming from 0.11.3 or older, also read the [notes of 0.12.0](https://github.com/DarkSorrow/llamarn/blob/0.12.0/BREAKING.md), which go back further.
+
+## 0.14.0: good with every common model, live camera
+
+**What to change in your app**
+
+- **`runOnFrame(buffer, capability, options)`** no longer takes `width` and `height`: the buffer knows them. It takes the native buffer of VisionCamera 5, and gives an error for any other object. It resolves to `null` for a frame that comes while the last one is running.
+- **A photo takes at most 280 tokens on the CPU and 512 on a GPU or NPU with every vision model**, not only Qwen. LFM2.5-VL took up to 1,770 for a photo of 12 megapixels, and the user waited for all of them. Pass `image_max_tokens: -1` for the model's own limit.
+- The types `DetectionResult` and `DetectedObject` are gone. Nothing returned them.
+- **A reply stopped with `stopCompletion()` has `success: true`** and the text written so far. Before, it was mostly `success: false` without a token count, depending on the moment of the stop. A stop before the first word is still `success: false`, with `Generation aborted`. If your app has to know that the user stopped it, remember that when you call `stopCompletion()`.
+
+**What is different**
+
+- **Live camera.** `runOnFrame` reads the camera's own formats (YUV and RGB), turns the frame upright, and answers a question about it with `'vision-reasoning'`. See [Vision](docs/CONFIGURATION.md#33-vision-chat).
+- **Agents on LFM2, LFM2.5 and a few others are quicker.** A tool round read the whole chat again, 643 tokens in our test, and now reads what is new: 31.
+- **`tool_choice: 'none'` reads only what is new.** llama.cpp adds a sentence to the last question, and everything after it was read again. The library blocks the start of a tool call instead. Models such as Llama, Qwen3 and Gemma also get a sentence at the end of the newest message, which has to be read anyway.
+- **New options `cache_type_k` and `cache_type_v`.** `'q8_0'` halves the memory of a long chat with models such as Llama and Qwen3.
+- **A turn with a photo after a turn without one** no longer reads the instructions again when the model joins two words differently.
+- **Every tool call has an `id`.** Models that write none get one of nine letters and digits.
+- **Fixed: speech to text on some Android phones that use the CPU** was up to 6 times slower in 0.13.0: 1.4 instead of 8 times real time on a Pixel 9, and 0.5 instead of 1.4 on a Huawei Nova 11 SE. The threads for sound all ended up on one core.
+- **Fixed: half a tool call.** A reply that ended in the middle of a tool call, by `max_tokens` or by a stop, could give the app a call with unfinished arguments, such as `{`. Now `tool_calls` only holds whole ones, and `finish_reason` is `'length'` or `'stop'`.
+- **Fixed:** with thinking off, Qwen3.5 and LFM3 sometimes wrote a thought into the answer.
+- **Phones with 4 GB** can use the faster arrangement of a model on the CPU more often: it now needs 512 MB of free memory besides the model, not 768. A chat on a Galaxy Tab A9 Plus takes 30 % less time and processor work.
+- **`stopCompletion()` while a prompt is read** keeps what was read, also with Qwen3.5 and LFM.
+- **`preserve_reasoning` also helps Qwen3.5-2B**, when the app ends a turn in which a tool is called again and again. See [how](docs/CONFIGURATION.md#when-a-model-repeats-a-tool-call).
+- **Fixed:** guessing ahead (`speculative`) could close the app when a message had a tool call without an `id`.
+- **Clear errors** when a model has to read a picture in one step and `n_ubatch` is too small.
 
 ## 0.13.0: llama.cpp b13713, faster on many Android phones
 

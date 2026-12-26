@@ -3,12 +3,13 @@ import { Image, Platform, ScrollView, StyleSheet, Text } from 'react-native';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import { initLlama, loadLlamaModelInfo } from '@novastera-oss/llamarn';
 
-// Runs the measurements of perf/cases.js, of perf/dialogs.js or of perf/tuning.js by itself, for phones that are only available for a moment.
+// Runs perf/cases.js, perf/dialogs.js, perf/tuning.js or perf/models.js by itself, for phones that are only available for a moment.
 // Every line stays on the screen, and perf/run.py reads the PERF lines from the phone's log.
 
 const runCases = require('../../perf/cases.js');
 const runDialogs = require('../../perf/dialogs.js');
 const runTuning = require('../../perf/tuning.js');
+const runModels = require('../../perf/models.js');
 const REFS: Record<string, { language: string; seconds: number }> = require('../../perf/audio/refs.json');
 const CLIPS: Record<string, number> = {
   'en-0': require('../../perf/audio/en-0.flac'),
@@ -127,7 +128,7 @@ function gapMs(): () => number {
   };
 }
 
-export type Check = 'cases' | 'dialogs' | 'talk' | 'tuning';
+export type Check = 'cases' | 'dialogs' | 'talk' | 'tuning' | 'models';
 
 async function runCheck(log: (line: string) => void, check: Check) {
   const report = (row: object) => {
@@ -168,6 +169,22 @@ async function runCheck(log: (line: string) => void, check: Check) {
     return info.optimalGpuLayers;
   };
   const freeMB = async () => (await loadLlamaModelInfo(path)).availableMemoryMB;
+  // A hosted phone is only there for 10 minutes. One more measurement may take a minute.
+  const until = begin + 470000;
+  if (check === 'models') {
+    await gpuLayers();
+    const photos: Record<string, string> = {};
+    for (const name of ['sign_fr_12mp', 'receipt_fr_12mp']) photos[name] = await findAsset(CAMERA_PHOTOS[name]!, `${name}.jpeg`);
+    const inApp = (file: string) => path.endsWith(file.slice(file.lastIndexOf('/')));
+    await runModels({
+      initLlama, photos, cpuMs, freeMB, until, log, report,
+      find: async (file: string) => (inApp(file) ? path : findDownload(`https://huggingface.co/${file}`)),
+      forget: async (file: string) => { if (!inApp(file)) await RNFS.unlink(`${RNFS.CachesDirectoryPath}${file.slice(file.lastIndexOf('/'))}`); },
+      layers: async (file: string) => (await loadLlamaModelInfo(file)).optimalGpuLayers,
+    });
+    report({ done: true });
+    return;
+  }
   if (check === 'tuning') {
     const larger = async () => {
       start = Date.now();
@@ -175,26 +192,32 @@ async function runCheck(log: (line: string) => void, check: Check) {
       log(`larger model ready ${seconds(start)} s`);
       return file;
     };
-    // A hosted phone is only there for 10 minutes. One more measurement may take a minute.
     const photos: Record<string, string> = {};
     for (const [name, asset] of Object.entries(CAMERA_PHOTOS)) photos[name] = await findAsset(asset, `${name}.${name.endsWith('heic') ? 'photo' : 'jpeg'}`);
     const mmproj = runTuning.WHAT.includes('photos') ? await findDownload(IMAGE_PART) : null;
-    await runTuning({ initLlama, chat: path, photos, mmproj, larger, gpuLayers, cpuMs, gapMs, freeMB, until: begin + 470000, log, report });
+    await runTuning({ initLlama, chat: path, photos, mmproj, larger, gpuLayers, cpuMs, gapMs, freeMB, until, log, report });
     report({ done: true });
     return;
   }
 
   if (check === 'talk') {
-    const found: object[] = await runDialogs({ initLlama, chat: path, gpuLayers, cpuMs, freeMB, log, talk: true });
-    // A hosted phone is only there for 10 minutes: a slow one keeps to the small model.
+    // A hosted phone is only there for 10 minutes. Each conversation is reported when it is done, the important one
+    // first, and a slow phone leaves out the rest.
+    const play = async (talk: string, more: object = {}) =>
+      (await runDialogs({ initLlama, chat: path, gpuLayers, cpuMs, freeMB, log, talk, ...more })).forEach(report);
+    await play('after');
+    if (Date.now() - begin < 240000 && info.description.includes('0.8B')) {
+      const sign = 'sign_fr_12mp';
+      await play('photo', { vision: { mmproj: await findDownload(IMAGE_PART) }, photos: { [sign]: await findAsset(CAMERA_PHOTOS[sign]!, `${sign}.jpeg`) } });
+    }
+    if (Date.now() - begin < 240000) await play('after-load');
     if (Date.now() - begin < 200000) {
       start = Date.now();
       const larger = await findDownload(LARGER);
       log(`larger model ready ${seconds(start)} s`);
       const layers = async () => (await loadLlamaModelInfo(larger)).optimalGpuLayers;
-      found.push(...await runDialogs({ initLlama, chat: larger, gpuLayers: layers, cpuMs, freeMB, log, talk: 'after', prefix: '2B-' }));
+      await play('after', { chat: larger, gpuLayers: layers, prefix: '2B-' });
     }
-    found.forEach(report);
     report({ done: true });
     return;
   }
