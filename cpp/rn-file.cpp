@@ -27,7 +27,6 @@ std::string rn_plain_path(const std::string & address) {
 
 // Asks the app that owns the file. Throws what Java throws, such as a SecurityException without permission.
 static int open_content(const std::string & address) {
-    const jni::ThreadScope attached; // our threads are not Java's
     const auto activity = jni::findClassLocal("android/app/ActivityThread");
     const auto app      = activity->getStaticMethod<jobject()>("currentApplication", "()Landroid/app/Application;")(activity);
     if (!app) {
@@ -50,8 +49,13 @@ std::vector<unsigned char> rn_read_file(const std::string & address, std::string
     int fd = -1;
     if (address.rfind("content://", 0) == 0) {
 #if defined(__ANDROID__)
+        const jni::ThreadScope attached; // our threads are not Java's. Outside the try: the error needs it too
         try {
             fd = open_content(address);
+        } catch (const jni::JniException & e) {
+            // Not what(): it needs a class of the app, and our threads only find Android's own
+            error = e.getThrowable()->toString();
+            return {};
         } catch (const std::exception & e) {
             error = e.what();
             return {};
