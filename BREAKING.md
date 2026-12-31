@@ -1,6 +1,15 @@
 # Breaking changes
 
-The last five versions. Coming from 0.11.3 or older, also read the [notes of 0.12.0](https://github.com/DarkSorrow/llamarn/blob/0.12.0/BREAKING.md), which go back further.
+The last versions. Coming from 0.11.3 or older, also read the [notes of 0.12.0](https://github.com/DarkSorrow/llamarn/blob/0.12.0/BREAKING.md), which go back further.
+
+## 0.14.1: llama.cpp b13852, files straight from the picker
+
+Nothing to change in your app.
+
+- **Sounds and photos open from `content://` addresses on Android**, as a file picker gives them, without copying the file first. Models still have to be files of the app. See [Speech to text](docs/CONFIGURATION.md#34-speech-to-text).
+- **Fixed:** an address with one slash, `file:/data/…`, as `expo-audio` gives a recording on Android, could not be opened.
+- **Fixed:** `stopCompletion()` gave `true` and not the Promise its type promises, so `model.stopCompletion().catch(…)` closed the app.
+- **The error says why a photo or sound could not be opened**: not there, no permission, or empty.
 
 ## 0.14.0: good with every common model, live camera
 

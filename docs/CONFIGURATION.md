@@ -1,6 +1,6 @@
 # Configuring models: text, thinking, vision, audio, and devices
 
-This guide is for app developers who load GGUF models with `@novastera-oss/llamarn`. It covers what each option actually does in the native bridge (llama.cpp `b13713`), recipes for each model type, and per-device settings.
+This guide is for app developers who load GGUF models with `@novastera-oss/llamarn`. It covers what each option actually does in the native bridge (llama.cpp `b13852`), recipes for each model type, and per-device settings.
 
 Every default below comes from the bridge source (`cpp/PureCppImpl.cpp`, `cpp/rn-completion.cpp`, `cpp/LlamaCppModel.cpp`). Where the TypeScript types allow more than native reads, this guide says so.
 
@@ -316,6 +316,7 @@ const { text, segments, stopped } = await speech.transcribeAudio(
 ```
 
 - **Files:** WAV, MP3 or FLAC. Phones record M4A by default, so record WAV, 16 kHz, one channel.
+- **Where the file is:** a path, a `file://` address, or on Android the `content://` address a file picker gives, without copying the file first. The same goes for photos and sounds in `completion`. Use a `content://` address while the app may read it: the permission mostly ends when the app closes, and the error then says so. **Models are different:** they stay open while they are in use, so copy a picked model into the app's own files once.
 - **`language`:** may be left out. On our recordings in French, Spanish, German and Japanese the text was the same with it, without it, and with the wrong one. The result does not say which language it was. `fr-FR` works too.
 - **Languages of Cohere Transcribe 2.0:** Arabic, Chinese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish, Portuguese, Spanish and Vietnamese. Check the user's choice against this list: some other codes give no error.
 - **Long recordings** are read in parts. Each part is reported with its place in the recording, and `stopCompletion()` ends after the current word: you get what is done so far, with `stopped: true`.

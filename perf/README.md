@@ -68,7 +68,11 @@ The same version gives the same texts every time, with one exception: with littl
 
 An emulator, a simulator or a Mac only shows that everything runs. Their speed says nothing about phones, so do not keep it in `results/`.
 
-`b13713.json` was measured on 26 December 2026 with app `01b7336f9dcc`, and `b13713-talk.json` too, except the iPhone 15. That app still guessed ahead on the CPU, kept the thinking marks for the 2B model as well, and used one group of threads. Repeat it with the libraries of the CI before the release.
+What is in `results/`:
+
+- `next*.json`: llama.cpp b13852, measured on 31 December 2026, for 0.14.1. The Android libraries came from a local Docker build. Repeat a few phones with the libraries of the CI before the release.
+- `0.14.0*.json`: measured on 25 and 26 December 2026, while 0.14.0 was being written, so not every phone ran the same code: `app` says which. A difference in a text or a time can come from that and not from llama.cpp. For `--dialogs` it does: that app is the oldest one.
+- `b13710.json`, `b13713*.json`: older ones.
 
 ## Which phone tests which library
 

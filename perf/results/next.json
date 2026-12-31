@@ -1,27 +1,27 @@
 {
  "Google Pixel 9, Android 16": {
-  "app": "b0504e1d944f",
+  "app": "27e8715b5c3f",
   "cases": [
    {
     "backend": "cpu",
     "case": "chat-cpu",
-    "cpu_load": 3.35,
-    "free_mb": 5681,
-    "load_s": 1.5,
+    "cpu_load": 3.37,
+    "free_mb": 5730,
+    "load_s": 1.6,
     "turns": [
      {
-      "first_word_s": 1.56,
+      "first_word_s": 1.52,
       "read_n": 393,
-      "read_per_s": 260.1,
+      "read_per_s": 267,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 38.1
+      "write_per_s": 36.9
      },
      {
-      "first_word_s": 0.41,
+      "first_word_s": 0.42,
       "read_n": 76,
-      "read_per_s": 204.8,
+      "read_per_s": 205.8,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are formed by the slow accumulation of snow over thousands of years.\nThey melt slowly, leaving behind a thick layer of ice.",
-      "write_per_s": 37.1
+      "write_per_s": 37
      }
     ]
    },
@@ -29,16 +29,16 @@
     "backend": "cpu",
     "case": "image-cpu",
     "cpu_load": 3.79,
-    "free_mb": 5610,
+    "free_mb": 5649,
     "load_s": 1.8,
     "turns": [
      {
-      "first_word_s": 2.84,
+      "first_word_s": 2.87,
       "read_n": 291,
       "text": "The New York Times"
      },
      {
-      "first_word_s": 2.85,
+      "first_word_s": 2.89,
       "read_n": 286,
       "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears in large, bold letters at the top of the newspaper’s front page"
      }
@@ -47,9 +47,9 @@
    {
     "backend": "cpu",
     "case": "speech-cpu",
-    "cpu_load": 3.64,
-    "first_round": 8.5,
-    "free_mb": 5733,
+    "cpu_load": 3.63,
+    "first_round": 8.4,
+    "free_mb": 5745,
     "load_s": 0.7,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
@@ -60,84 +60,84 @@
      "ja-0": "多くの場合、海外のギャップイヤーコースに入学することで、企画後に実際に大学に進学しやすくなります。",
      "long-en": "When you call someone who is thousands of miles away, you are using a satellite. Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings, the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices. The UN also hopes to finalize a fund to help countries affected by global warming to cope with the impacts. Then Laka Singh took the lead in singing the Bajans. The major religion in Moldova is Orthodox Christian. The East African Islands are in the Indian Ocean off the eastern coast of Africa."
     },
-    "times_real_time": 8.4
+    "times_real_time": 8.3
    },
    {
     "backend": "cpu",
     "case": "both-cpu",
-    "first_word_s": 1.12,
-    "free_mb": 5311,
+    "first_word_s": 1.02,
+    "free_mb": 5342,
     "text": "The device you are referring to is a **satellite** (specifically, a **satellite communication device** or"
    },
    {
     "backend": "cpu",
     "case": "chat-warm",
-    "cpu_load": 3.39,
+    "cpu_load": 3.4,
     "free_mb": 5892,
     "load_s": 1.7,
     "turns": [
      {
-      "first_word_s": 1.58,
+      "first_word_s": 1.57,
       "read_n": 393,
-      "read_per_s": 257.8,
+      "read_per_s": 258.6,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 37.9
+      "write_per_s": 37.6
      },
      {
-      "first_word_s": 0.45,
+      "first_word_s": 0.47,
       "read_n": 76,
-      "read_per_s": 192,
+      "read_per_s": 187.7,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are formed by the slow accumulation of snow over thousands of years.\nThey melt slowly, leaving behind a thick layer of ice.",
-      "write_per_s": 36.3
+      "write_per_s": 36.9
      }
     ]
    }
   ],
   "chat_model": "qwen35 0.8B Q4_0",
   "cpu_library": "android_armv8.6_1",
-  "date": "2026-12-26",
+  "date": "2026-12-31",
   "ram_mb": 11548
  },
  "HUAWEI BON-AL00, Android 12": {
-  "app": "5e05ee196c3a",
+  "app": "27e8715b5c3f",
   "cases": [
    {
     "backend": "cpu",
     "case": "chat-cpu",
-    "cpu_load": 3.47,
-    "free_mb": 2113,
-    "load_s": 2.5,
+    "cpu_load": 3.49,
+    "free_mb": 2620,
+    "load_s": 2.1,
     "turns": [
      {
-      "first_word_s": 7.77,
+      "first_word_s": 7.7,
       "read_n": 393,
-      "read_per_s": 51.5,
+      "read_per_s": 52,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 10.6
+      "write_per_s": 10.8
      },
      {
-      "first_word_s": 1.77,
+      "first_word_s": 1.72,
       "read_n": 76,
-      "read_per_s": 47.3,
+      "read_per_s": 47.6,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are formed by the slow accumulation of snow over thousands of years.\nThey melt slowly, leaving behind a thick layer of ice.\nThe ice itself acts as a natural shield that protects the land below.",
-      "write_per_s": 10.6
+      "write_per_s": 11
      }
     ]
    },
    {
     "backend": "cpu",
     "case": "image-cpu",
-    "cpu_load": 3.86,
-    "free_mb": 2010,
-    "load_s": 1.9,
+    "cpu_load": 3.87,
+    "free_mb": 2495,
+    "load_s": 1.6,
     "turns": [
      {
-      "first_word_s": 13.51,
+      "first_word_s": 13.38,
       "read_n": 291,
       "text": "The New York Times"
      },
      {
-      "first_word_s": 13.23,
+      "first_word_s": 13.16,
       "read_n": 286,
       "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears prominently in the center of the newspaper’s front page, written in large"
      }
@@ -146,10 +146,10 @@
    {
     "backend": "cpu",
     "case": "speech-cpu",
-    "cpu_load": 3.44,
+    "cpu_load": 3.45,
     "first_round": 1.4,
-    "free_mb": 1884,
-    "load_s": 1.7,
+    "free_mb": 2417,
+    "load_s": 1.4,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
      "en-0": "When you call someone who is thousands of miles away, you are using a satellite.",
@@ -164,90 +164,90 @@
    {
     "backend": "cpu",
     "case": "both-cpu",
-    "first_word_s": 4.02,
-    "free_mb": 1717,
+    "first_word_s": 3.94,
+    "free_mb": 2279,
     "text": "The device you are referring to is a **satellite** (specifically, a **satellite communication device** or"
    },
    {
     "backend": "cpu",
     "case": "chat-warm",
-    "cpu_load": 3.47,
-    "free_mb": 2203,
-    "load_s": 1.5,
+    "cpu_load": 3.48,
+    "free_mb": 2777,
+    "load_s": 1.4,
     "turns": [
      {
-      "first_word_s": 7.79,
+      "first_word_s": 7.63,
       "read_n": 393,
-      "read_per_s": 51.4,
+      "read_per_s": 52.5,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 10.5
+      "write_per_s": 10.7
      },
      {
-      "first_word_s": 1.8,
+      "first_word_s": 1.75,
       "read_n": 76,
-      "read_per_s": 45.9,
+      "read_per_s": 47.4,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are formed by the slow accumulation of snow over thousands of years.\nThey melt slowly, leaving behind a thick layer of ice.\nThe ice itself acts as a natural shield that protects the land below.",
-      "write_per_s": 10.5
+      "write_per_s": 10.7
      }
     ]
    }
   ],
   "chat_model": "qwen35 0.8B Q4_0",
   "cpu_library": "android_armv8.0_1",
-  "date": "2026-12-26",
+  "date": "2026-12-31",
   "ram_mb": 7614
  },
  "OnePlus CPH2691, Android 15": {
-  "app": "10f7a5470da0",
+  "app": "27e8715b5c3f",
   "cases": [
    {
     "backend": "cpu",
     "case": "chat-cpu",
-    "cpu_load": 4.84,
-    "free_mb": 4829,
-    "load_s": 1.7,
+    "cpu_load": 4.32,
+    "free_mb": 4641,
+    "load_s": 1.5,
     "turns": [
      {
-      "first_word_s": 1.05,
+      "first_word_s": 1.12,
       "read_n": 393,
-      "read_per_s": 383.6,
+      "read_per_s": 360.2,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 59.8
+      "write_per_s": 55.1
      },
      {
-      "first_word_s": 0.32,
+      "first_word_s": 0.31,
       "read_n": 76,
-      "read_per_s": 257.3,
+      "read_per_s": 268.3,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are formed by the slow accumulation of snow over thousands of years.\nThey melt slowly, leaving behind a thick layer of ice.",
-      "write_per_s": 58.7
+      "write_per_s": 55.1
      }
     ]
    },
    {
     "backend": "cpu",
     "case": "image-cpu",
-    "cpu_load": 5.63,
-    "free_mb": 4725,
-    "load_s": 1.5,
+    "cpu_load": 5.37,
+    "free_mb": 4579,
+    "load_s": 1.6,
     "turns": [
      {
-      "first_word_s": 2.45,
-      "read_n": 325,
+      "first_word_s": 2.21,
+      "read_n": 291,
       "text": "The New York Times"
      },
      {
-      "first_word_s": 2.29,
-      "read_n": 320,
-      "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears prominently in the center of the newspaper’s front page, written in large"
+      "first_word_s": 2.04,
+      "read_n": 286,
+      "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears in large, bold letters at the top of the newspaper’s front page"
      }
     ]
    },
    {
     "backend": "cpu",
     "case": "speech-cpu",
-    "cpu_load": 5.27,
-    "first_round": 11.9,
-    "free_mb": 4758,
+    "cpu_load": 4.92,
+    "first_round": 11.2,
+    "free_mb": 4792,
     "load_s": 0.6,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
@@ -258,52 +258,52 @@
      "ja-0": "多くの場合、海外のギャップイヤーコースに入学することで、企画後に実際に大学に進学しやすくなります。",
      "long-en": "When you call someone who is thousands of miles away, you are using a satellite. Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings, the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices. The UN also hopes to finalize a fund to help countries affected by global warming to cope with the impacts. Then Laka Singh took the lead in singing the Bajans. The major religion in Moldova is Orthodox Christian. The East African Islands are in the Indian Ocean off the eastern coast of Africa."
     },
-    "times_real_time": 11.4
+    "times_real_time": 10.6
    },
    {
     "backend": "cpu",
     "case": "both-cpu",
-    "first_word_s": 0.76,
-    "free_mb": 4576,
+    "first_word_s": 0.65,
+    "free_mb": 4519,
     "text": "The device you are referring to is a **satellite** (specifically, a **satellite communication device** or"
    },
    {
     "backend": "hexagon",
     "case": "chat-gpu",
     "cpu_load": 1.13,
-    "free_mb": 4983,
-    "load_s": 1.3,
+    "free_mb": 4976,
+    "load_s": 1.2,
     "turns": [
      {
-      "first_word_s": 0.17,
+      "first_word_s": 0.16,
       "read_n": 393,
-      "read_per_s": 2962.6,
+      "read_per_s": 2858.6,
       "text": "Rivers carve valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys often form the foundation of the surrounding terrain.",
-      "write_per_s": 85.6
+      "write_per_s": 85.9
      },
      {
       "first_word_s": 0.09,
       "read_n": 77,
-      "read_per_s": 1362.3,
+      "read_per_s": 1436.8,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are composed of water, rock, and organic material.\nThey are found in high-latitude regions.",
-      "write_per_s": 80.8
+      "write_per_s": 77.9
      }
     ]
    },
    {
     "backend": "hexagon",
     "case": "image-gpu",
-    "cpu_load": 0.94,
-    "free_mb": 4729,
+    "cpu_load": 0.92,
+    "free_mb": 4863,
     "load_s": 0.8,
     "turns": [
      {
-      "first_word_s": 0.49,
+      "first_word_s": 0.33,
       "read_n": 325,
       "text": "The New York Times"
      },
      {
-      "first_word_s": 0.27,
+      "first_word_s": 0.31,
       "read_n": 320,
       "text": "The main headline of the newspaper is:\n\n**MEN WALK ON MOON**\n\nThis headline appears prominently in the center of the page, written in large"
      }
@@ -312,10 +312,10 @@
    {
     "backend": "hexagon",
     "case": "speech-gpu",
-    "cpu_load": 1.26,
-    "first_round": 39.8,
-    "free_mb": 4836,
-    "load_s": 0.3,
+    "cpu_load": 1.27,
+    "first_round": 39.7,
+    "free_mb": 4740,
+    "load_s": 0.4,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
      "en-0": "When you call someone who is thousands of miles away, you are using a satellite.",
@@ -325,67 +325,67 @@
      "ja-0": "多くの場合、海外のギャップイヤーコースに入学することで、企画後に実際に大学に進学しやすくなります。",
      "long-en": "When you call someone who is thousands of miles away, you are using a satellite. Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings, the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices. The UN also hopes to finalize a fund to help countries affected by global warming to cope with the impacts. Then Laka Singh took the lead in singing the Bajans. The major religion in Moldova is Orthodox Christian. The East African Islands are in the Indian Ocean off the eastern coast of Africa."
     },
-    "times_real_time": 42.5
+    "times_real_time": 40.9
    },
    {
     "backend": "hexagon",
     "case": "both-gpu",
-    "first_word_s": 0.38,
-    "free_mb": 3897,
+    "first_word_s": 0.44,
+    "free_mb": 4090,
     "text": "The device you are referring to is a **satellite** (specifically, a **satellite communication device** or"
    },
    {
     "backend": "hexagon",
     "case": "chat-warm",
-    "cpu_load": 1.1,
-    "free_mb": 5258,
-    "load_s": 0.9,
+    "cpu_load": 1.07,
+    "free_mb": 5390,
+    "load_s": 0.7,
     "turns": [
      {
-      "first_word_s": 0.14,
+      "first_word_s": 0.16,
       "read_n": 393,
-      "read_per_s": 3398.7,
+      "read_per_s": 3132,
       "text": "Rivers carve valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys often form the foundation of the surrounding terrain.",
-      "write_per_s": 85.6
+      "write_per_s": 75.5
      },
      {
-      "first_word_s": 0.1,
+      "first_word_s": 0.08,
       "read_n": 77,
-      "read_per_s": 1436,
+      "read_per_s": 1504.8,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are composed of water, rock, and organic material.\nThey are found in high-latitude regions.",
-      "write_per_s": 79.9
+      "write_per_s": 86.6
      }
     ]
    }
   ],
   "chat_model": "qwen35 0.8B Q4_0",
   "cpu_library": "android_armv8.6_1",
-  "date": "2026-12-25",
+  "date": "2026-12-31",
   "ram_mb": 11248
  },
  "iPhone 12, iOS 17": {
-  "app": "12bebb7cfcc7",
+  "app": "27e8715b5c3f",
   "cases": [
    {
     "backend": "cpu",
     "case": "chat-cpu",
     "cpu_load": null,
-    "free_mb": 1908,
-    "load_s": 1.8,
+    "free_mb": 1901,
+    "load_s": 1.9,
     "turns": [
      {
-      "first_word_s": 1.66,
+      "first_word_s": 1.7,
       "read_n": 393,
-      "read_per_s": 242.2,
+      "read_per_s": 236.8,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 30.9
+      "write_per_s": 30.1
      },
      {
       "first_word_s": 0.72,
       "read_n": 76,
-      "read_per_s": 112.2,
+      "read_per_s": 112.4,
       "text": "Glaciers are massive ice formations that move slowly.\nThey carve deep valleys by grinding the bedrock.\nThese ice sheets often cover vast areas of land.",
-      "write_per_s": 29
+      "write_per_s": 28.1
      }
     ]
    },
@@ -393,16 +393,16 @@
     "backend": "cpu",
     "case": "image-cpu",
     "cpu_load": null,
-    "free_mb": 1744,
+    "free_mb": 1743,
     "load_s": 0.5,
     "turns": [
      {
-      "first_word_s": 4.84,
+      "first_word_s": 4.9,
       "read_n": 291,
       "text": "The New York Times"
      },
      {
-      "first_word_s": 4.86,
+      "first_word_s": 5.15,
       "read_n": 286,
       "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears prominently in the center of the newspaper’s front page, written in large"
      }
@@ -412,9 +412,9 @@
     "backend": "cpu",
     "case": "speech-cpu",
     "cpu_load": null,
-    "first_round": 4.5,
+    "first_round": 4.4,
     "free_mb": 1440,
-    "load_s": 0.9,
+    "load_s": 1,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
      "en-0": "When you call someone who is thousands of miles away, you are using a satellite.",
@@ -424,35 +424,35 @@
      "ja-0": "多くの場合、海外のギャップイヤーコースに入学することで、企画後に実際に大学に進学しやすくなります。",
      "long-en": "When you call someone who is thousands of miles away, you are using a satellite. Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings, the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices. The UN also hopes to finalize a fund to help countries affected by global warming to cope with the impacts. Then Laka Singh took the lead in singing the Bajans. The major religion in Moldova is Orthodox Christian. The East African Islands are in the Indian Ocean off the eastern coast of Africa."
     },
-    "times_real_time": 4.3
+    "times_real_time": 4.1
    },
    {
     "backend": "cpu",
     "case": "both-cpu",
-    "first_word_s": 1.75,
-    "free_mb": 1517,
+    "first_word_s": 1.8,
+    "free_mb": 1501,
     "text": "The device you are referring to is a **satellite** (specifically, a **satellite communication device** or"
    },
    {
     "backend": "metal",
     "case": "chat-gpu",
     "cpu_load": null,
-    "free_mb": 1944,
-    "load_s": 1.5,
+    "free_mb": 1945,
+    "load_s": 1.4,
     "turns": [
      {
-      "first_word_s": 1.64,
+      "first_word_s": 1.62,
       "read_n": 393,
-      "read_per_s": 244.7,
+      "read_per_s": 246.8,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe river's erosive power creates the deep, narrow channel.\nThe river's flow directs the sediment into the valley floor.",
-      "write_per_s": 43.2
+      "write_per_s": 43.5
      },
      {
-      "first_word_s": 0.3,
+      "first_word_s": 0.31,
       "read_n": 80,
-      "read_per_s": 311.4,
+      "read_per_s": 301.2,
       "text": "Glaciers are massive ice formations that move slowly.\nThe ice melts slowly, allowing the glacier to remain stable.\nThe glacier's movement creates the massive ice sheets.",
-      "write_per_s": 43.3
+      "write_per_s": 42.8
      }
     ]
    },
@@ -464,12 +464,12 @@
     "load_s": 0.6,
     "turns": [
      {
-      "first_word_s": 2.13,
+      "first_word_s": 2.33,
       "read_n": 325,
       "text": "The New York Times"
      },
      {
-      "first_word_s": 1.54,
+      "first_word_s": 1.72,
       "read_n": 320,
       "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears in large, bold letters at the top of the newspaper’s front page"
      }
@@ -481,7 +481,7 @@
     "cpu_load": null,
     "first_round": 7.8,
     "free_mb": 1626,
-    "load_s": 0.5,
+    "load_s": 0.6,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
      "en-0": "When you call someone who is thousands of miles away, you are using a satellite.",
@@ -491,67 +491,67 @@
      "ja-0": "多くの場合、海外のギャップイヤーコースに入学することで、企画後に実際に大学に進学しやすくなります。",
      "long-en": "When you call someone who is thousands of miles away, you are using a satellite. Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings, the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices. The UN also hopes to finalize a fund to help countries affected by global warming to cope with the impacts. Then Laka Singh took the lead in singing the Bajans. The major religion in Moldova is Orthodox Christian. The East African Islands are in the Indian Ocean off the eastern coast of Africa."
     },
-    "times_real_time": 7.9
+    "times_real_time": 8
    },
    {
     "backend": "metal",
     "case": "both-gpu",
-    "first_word_s": 0.73,
-    "free_mb": 1542,
+    "first_word_s": 0.72,
+    "free_mb": 1553,
     "text": "The device you are referring to is a **satellite communication device** (or a **satellite phone**)."
    },
    {
     "backend": "metal",
     "case": "chat-warm",
     "cpu_load": null,
-    "free_mb": 1935,
+    "free_mb": 1938,
     "load_s": 0.4,
     "turns": [
      {
       "first_word_s": 0.95,
       "read_n": 393,
-      "read_per_s": 428.2,
+      "read_per_s": 428.5,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe river's erosive power creates the deep, narrow channel.\nThe river's flow directs the sediment into the valley floor.",
-      "write_per_s": 43.7
+      "write_per_s": 43.2
      },
      {
       "first_word_s": 0.29,
       "read_n": 80,
-      "read_per_s": 336,
+      "read_per_s": 316.3,
       "text": "Glaciers are massive ice formations that move slowly.\nThe ice melts slowly, allowing the glacier to remain stable.\nThe glacier's movement creates the massive ice sheets.",
-      "write_per_s": 42.9
+      "write_per_s": 42.7
      }
     ]
    }
   ],
   "chat_model": "qwen35 0.8B Q4_0",
   "cpu_library": null,
-  "date": "2026-12-26",
+  "date": "2026-12-31",
   "ram_mb": 3662
  },
  "iPhone 15, iOS 26": {
-  "app": "b0563d0d0a39",
+  "app": "27e8715b5c3f",
   "cases": [
    {
     "backend": "cpu",
     "case": "chat-cpu",
     "cpu_load": null,
-    "free_mb": 2859,
-    "load_s": 0.7,
+    "free_mb": 2880,
+    "load_s": 0.9,
     "turns": [
      {
-      "first_word_s": 1.2,
+      "first_word_s": 1.19,
       "read_n": 393,
-      "read_per_s": 335.6,
+      "read_per_s": 339.6,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 39
+      "write_per_s": 38.8
      },
      {
-      "first_word_s": 0.31,
-      "read_n": 19,
-      "read_per_s": 62.7,
-      "text": "Glaciers are massive ice formations that move slowly.\nThey form when snow accumulates on steep slopes.\nThey melt slowly, allowing them to grow into massive ice masses.\nThey carve deep valleys and create massive ice sheets.",
-      "write_per_s": 36
+      "first_word_s": 0.52,
+      "read_n": 76,
+      "read_per_s": 157.2,
+      "text": "Glaciers are massive ice formations that move slowly.\nThey carve deep valleys by grinding the bedrock.\nThese ice sheets often cover vast areas of land.",
+      "write_per_s": 35.6
      }
     ]
    },
@@ -559,18 +559,18 @@
     "backend": "cpu",
     "case": "image-cpu",
     "cpu_load": null,
-    "free_mb": 2737,
+    "free_mb": 2739,
     "load_s": 0.4,
     "turns": [
      {
-      "first_word_s": 4.02,
-      "read_n": 325,
+      "first_word_s": 3.65,
+      "read_n": 291,
       "text": "The New York Times"
      },
      {
-      "first_word_s": 4.15,
-      "read_n": 320,
-      "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears prominently in the center of the newspaper’s front page, written in large"
+      "first_word_s": 3.68,
+      "read_n": 286,
+      "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears at the top of the newspaper’s front page, in large bold letters"
      }
     ]
    },
@@ -578,8 +578,8 @@
     "backend": "cpu",
     "case": "speech-cpu",
     "cpu_load": null,
-    "first_round": 5.9,
-    "free_mb": 2379,
+    "first_round": 6,
+    "free_mb": 2377,
     "load_s": 0.8,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
@@ -595,196 +595,30 @@
    {
     "backend": "cpu",
     "case": "both-cpu",
-    "first_word_s": 1.81,
-    "free_mb": 2457,
+    "first_word_s": 1.4,
+    "free_mb": 2454,
     "text": "The device you are referring to is a **satellite** (specifically, a **satellite communication device** or"
    },
    {
     "backend": "metal",
     "case": "chat-gpu",
     "cpu_load": null,
-    "free_mb": 2902,
+    "free_mb": 2901,
     "load_s": 1,
     "turns": [
      {
       "first_word_s": 1.14,
       "read_n": 393,
-      "read_per_s": 349.1,
+      "read_per_s": 349,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe river's erosive power creates the deep, narrow channel.\nThe river's flow directs the sediment into the valley floor.",
-      "write_per_s": 60.1
-     },
-     {
-      "first_word_s": 0.09,
-      "read_n": 19,
-      "read_per_s": 226.8,
-      "text": "Glaciers are massive ice formations that move slowly.\nThey form when snow accumulates on steep slopes.\nThe ice melts slowly, allowing it to flow downhill.\nThe movement of the glacier reshapes the surrounding terrain.",
-      "write_per_s": 55.4
-     }
-    ]
-   },
-   {
-    "backend": "metal",
-    "case": "image-gpu",
-    "cpu_load": null,
-    "free_mb": 2810,
-    "load_s": 0.5,
-    "turns": [
-     {
-      "first_word_s": 1.08,
-      "read_n": 325,
-      "text": "The New York Times"
-     },
-     {
-      "first_word_s": 1.04,
-      "read_n": 320,
-      "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears in large, bold letters at the top of the newspaper’s front page"
-     }
-    ]
-   },
-   {
-    "backend": "metal",
-    "case": "speech-gpu",
-    "cpu_load": null,
-    "first_round": 12.4,
-    "free_mb": 2601,
-    "load_s": 0.4,
-    "texts": {
-     "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
-     "en-0": "When you call someone who is thousands of miles away, you are using a satellite.",
-     "en-1": "Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices.",
-     "es-0": "Milenios atrás, un hombre llamado Aristarco comentó que el Sistema Solar giraba en torno al Sol.",
-     "fr-0": "Il y a de nombreuses répercussions sociales et politiques telles que l'utilisation du système métrique, le passage de l'absolutisme au républicanisme, le nationalisme et la conviction que le pays appartient au peuple et non à un seul dirigeant.",
-     "ja-0": "多くの場合、海外のギャップイヤーコースに入学することで、企画後に実際に大学に進学しやすくなります。",
-     "long-en": "When you call someone who is thousands of miles away, you are using a satellite. Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings, the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices. The UN also hopes to finalize a fund to help countries affected by global warming to cope with the impacts. Then Laka Singh took the lead in singing the Bajans. The major religion in Moldova is Orthodox Christian. The East African Islands are in the Indian Ocean off the eastern coast of Africa."
-    },
-    "times_real_time": 12.7
-   },
-   {
-    "backend": "metal",
-    "case": "both-gpu",
-    "first_word_s": 0.4,
-    "free_mb": 2536,
-    "text": "The device you are referring to is a **satellite communication device** (or a **satellite phone**)."
-   },
-   {
-    "backend": "metal",
-    "case": "chat-warm",
-    "cpu_load": null,
-    "free_mb": 2900,
-    "load_s": 0.3,
-    "turns": [
-     {
-      "first_word_s": 0.49,
-      "read_n": 393,
-      "read_per_s": 848.6,
-      "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe river's erosive power creates the deep, narrow channel.\nThe river's flow directs the sediment into the valley floor.",
-      "write_per_s": 61.2
-     },
-     {
-      "first_word_s": 0.08,
-      "read_n": 19,
-      "read_per_s": 249.2,
-      "text": "Glaciers are massive ice formations that move slowly.\nThey form when snow accumulates on steep slopes.\nThe ice melts slowly, allowing it to flow downhill.\nThe movement of the glacier reshapes the surrounding terrain.",
-      "write_per_s": 57.4
-     }
-    ]
-   }
-  ],
-  "chat_model": "qwen35 0.8B Q4_0",
-  "cpu_library": null,
-  "date": "2026-12-25",
-  "ram_mb": 5687
- },
- "iPhone 15, iOS 27": {
-  "app": "12bebb7cfcc7",
-  "cases": [
-   {
-    "backend": "cpu",
-    "case": "chat-cpu",
-    "cpu_load": null,
-    "free_mb": 2827,
-    "load_s": 0.8,
-    "turns": [
-     {
-      "first_word_s": 1.2,
-      "read_n": 393,
-      "read_per_s": 337.4,
-      "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 41.1
-     },
-     {
-      "first_word_s": 0.5,
-      "read_n": 76,
-      "read_per_s": 160.8,
-      "text": "Glaciers are massive ice formations that move slowly.\nThey carve deep valleys by grinding the bedrock.\nThese ice sheets often cover vast areas of land.",
-      "write_per_s": 38.8
-     }
-    ]
-   },
-   {
-    "backend": "cpu",
-    "case": "image-cpu",
-    "cpu_load": null,
-    "free_mb": 2691,
-    "load_s": 0.3,
-    "turns": [
-     {
-      "first_word_s": 3.41,
-      "read_n": 291,
-      "text": "The New York Times"
-     },
-     {
-      "first_word_s": 3.44,
-      "read_n": 286,
-      "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears at the top of the newspaper’s front page, in large bold letters"
-     }
-    ]
-   },
-   {
-    "backend": "cpu",
-    "case": "speech-cpu",
-    "cpu_load": null,
-    "first_round": 6.3,
-    "free_mb": 2380,
-    "load_s": 0.5,
-    "texts": {
-     "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
-     "en-0": "When you call someone who is thousands of miles away, you are using a satellite.",
-     "en-1": "Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices.",
-     "es-0": "Milenios atrás, un hombre llamado Aristarco comentó que el Sistema Solar giraba en torno al Sol.",
-     "fr-0": "Il y a de nombreuses répercussions sociales et politiques telles que l'utilisation du système métrique, le passage de l'absolutisme au républicanisme, le nationalisme et la conviction que le pays appartient au peuple et non à un seul dirigeant.",
-     "ja-0": "多くの場合、海外のギャップイヤーコースに入学することで、企画後に実際に大学に進学しやすくなります。",
-     "long-en": "When you call someone who is thousands of miles away, you are using a satellite. Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings, the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices. The UN also hopes to finalize a fund to help countries affected by global warming to cope with the impacts. Then Laka Singh took the lead in singing the Bajans. The major religion in Moldova is Orthodox Christian. The East African Islands are in the Indian Ocean off the eastern coast of Africa."
-    },
-    "times_real_time": 6
-   },
-   {
-    "backend": "cpu",
-    "case": "both-cpu",
-    "first_word_s": 1.29,
-    "free_mb": 2450,
-    "text": "The device you are referring to is a **satellite** (specifically, a **satellite communication device** or"
-   },
-   {
-    "backend": "metal",
-    "case": "chat-gpu",
-    "cpu_load": null,
-    "free_mb": 2903,
-    "load_s": 1,
-    "turns": [
-     {
-      "first_word_s": 1.12,
-      "read_n": 393,
-      "read_per_s": 354.5,
-      "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe river's erosive power creates the deep, narrow channel.\nThe river's flow directs the sediment into the valley floor.",
-      "write_per_s": 60.9
+      "write_per_s": 60.3
      },
      {
       "first_word_s": 0.19,
       "read_n": 80,
-      "read_per_s": 522.1,
+      "read_per_s": 529,
       "text": "Glaciers are massive ice formations that move slowly.\nThe ice melts slowly, allowing the glacier to remain stable.\nThe glacier's movement creates the massive ice sheets.",
-      "write_per_s": 59.7
+      "write_per_s": 58.8
      }
     ]
    },
@@ -792,16 +626,16 @@
     "backend": "metal",
     "case": "image-gpu",
     "cpu_load": null,
-    "free_mb": 2788,
-    "load_s": 0.5,
+    "free_mb": 2793,
+    "load_s": 0.4,
     "turns": [
      {
-      "first_word_s": 1.22,
+      "first_word_s": 1.24,
       "read_n": 325,
       "text": "The New York Times"
      },
      {
-      "first_word_s": 0.76,
+      "first_word_s": 0.79,
       "read_n": 320,
       "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears in large, bold letters at the top of the newspaper’s front page"
      }
@@ -811,9 +645,9 @@
     "backend": "metal",
     "case": "speech-gpu",
     "cpu_load": null,
-    "first_round": 12.3,
-    "free_mb": 2603,
-    "load_s": 0.4,
+    "first_round": 12.2,
+    "free_mb": 2604,
+    "load_s": 0.5,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
      "en-0": "When you call someone who is thousands of miles away, you are using a satellite.",
@@ -836,54 +670,54 @@
     "backend": "metal",
     "case": "chat-warm",
     "cpu_load": null,
-    "free_mb": 2903,
+    "free_mb": 2893,
     "load_s": 0.3,
     "turns": [
      {
       "first_word_s": 0.49,
       "read_n": 393,
-      "read_per_s": 846,
+      "read_per_s": 843.7,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe river's erosive power creates the deep, narrow channel.\nThe river's flow directs the sediment into the valley floor.",
-      "write_per_s": 60
+      "write_per_s": 59.5
      },
      {
       "first_word_s": 0.17,
       "read_n": 80,
-      "read_per_s": 596.1,
+      "read_per_s": 587.3,
       "text": "Glaciers are massive ice formations that move slowly.\nThe ice melts slowly, allowing the glacier to remain stable.\nThe glacier's movement creates the massive ice sheets.",
-      "write_per_s": 60
+      "write_per_s": 58.3
      }
     ]
    }
   ],
   "chat_model": "qwen35 0.8B Q4_0",
   "cpu_library": null,
-  "date": "2026-12-26",
-  "ram_mb": 5688
+  "date": "2026-12-31",
+  "ram_mb": 5687
  },
  "iPhone 17, iOS 26": {
-  "app": "b0504e1d944f",
+  "app": "27e8715b5c3f",
   "cases": [
    {
     "backend": "cpu",
     "case": "chat-cpu",
     "cpu_load": null,
-    "free_mb": 3179,
+    "free_mb": 3181,
     "load_s": 0.6,
     "turns": [
      {
-      "first_word_s": 0.95,
+      "first_word_s": 0.97,
       "read_n": 393,
-      "read_per_s": 424.7,
+      "read_per_s": 414.3,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 47.2
+      "write_per_s": 45.9
      },
      {
-      "first_word_s": 0.43,
+      "first_word_s": 0.44,
       "read_n": 76,
-      "read_per_s": 186.9,
+      "read_per_s": 183.6,
       "text": "Glaciers are massive ice formations that move slowly.\nThey carve deep valleys by grinding the bedrock.\nThese ice sheets often cover vast areas of land.",
-      "write_per_s": 45.7
+      "write_per_s": 44.4
      }
     ]
    },
@@ -891,16 +725,16 @@
     "backend": "cpu",
     "case": "image-cpu",
     "cpu_load": null,
-    "free_mb": 3044,
+    "free_mb": 3042,
     "load_s": 0.2,
     "turns": [
      {
-      "first_word_s": 2.92,
+      "first_word_s": 3.12,
       "read_n": 291,
       "text": "The New York Times"
      },
      {
-      "first_word_s": 2.96,
+      "first_word_s": 3.1,
       "read_n": 286,
       "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears at the top of the newspaper’s front page, in large bold letters"
      }
@@ -910,8 +744,8 @@
     "backend": "cpu",
     "case": "speech-cpu",
     "cpu_load": null,
-    "first_round": 7.7,
-    "free_mb": 2696,
+    "first_round": 7.3,
+    "free_mb": 2700,
     "load_s": 0.6,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
@@ -922,35 +756,35 @@
      "ja-0": "多くの場合、海外のギャップイヤーコースに入学することで、企画後に実際に大学に進学しやすくなります。",
      "long-en": "When you call someone who is thousands of miles away, you are using a satellite. Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings, the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices. The UN also hopes to finalize a fund to help countries affected by global warming to cope with the impacts. Then Laka Singh took the lead in singing the Bajans. The major religion in Moldova is Orthodox Christian. The East African Islands are in the Indian Ocean off the eastern coast of Africa."
     },
-    "times_real_time": 7.3
+    "times_real_time": 6.9
    },
    {
     "backend": "cpu",
     "case": "both-cpu",
-    "first_word_s": 1.06,
-    "free_mb": 2767,
+    "first_word_s": 1.08,
+    "free_mb": 2768,
     "text": "The device you are referring to is a **satellite** (specifically, a **satellite communication device** or"
    },
    {
     "backend": "metal",
     "case": "chat-gpu",
     "cpu_load": null,
-    "free_mb": 3179,
+    "free_mb": 3183,
     "load_s": 0.8,
     "turns": [
      {
-      "first_word_s": 0.72,
+      "first_word_s": 0.73,
       "read_n": 393,
-      "read_per_s": 549.5,
+      "read_per_s": 541.6,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe river's erosive power creates the deep, narrow channel.\nThe river's flow directs the sediment into the valley floor.",
-      "write_per_s": 99.2
+      "write_per_s": 99.7
      },
      {
       "first_word_s": 0.09,
       "read_n": 80,
-      "read_per_s": 1053.4,
+      "read_per_s": 1062.3,
       "text": "Glaciers are massive ice formations that move slowly.\nThe ice melts slowly, allowing the glacier to remain stable.\nThe glacier's movement creates the massive ice sheets.",
-      "write_per_s": 99.2
+      "write_per_s": 99.6
      }
     ]
    },
@@ -958,11 +792,11 @@
     "backend": "metal",
     "case": "image-gpu",
     "cpu_load": null,
-    "free_mb": 3071,
+    "free_mb": 3077,
     "load_s": 0.3,
     "turns": [
      {
-      "first_word_s": 0.68,
+      "first_word_s": 0.69,
       "read_n": 325,
       "text": "The New York Times"
      },
@@ -977,8 +811,8 @@
     "backend": "metal",
     "case": "speech-gpu",
     "cpu_load": null,
-    "first_round": 39.3,
-    "free_mb": 2878,
+    "first_round": 39.4,
+    "free_mb": 2881,
     "load_s": 0.3,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
@@ -989,67 +823,233 @@
      "ja-0": "多くの場合、海外のギャップイヤーコースに入学することで、企画後に実際に大学に進学しやすくなります。",
      "long-en": "When you call someone who is thousands of miles away, you are using a satellite. Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings, the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices. The UN also hopes to finalize a fund to help countries affected by global warming to cope with the impacts. Then Laka Singh took the lead in singing the Bajans. The major religion in Moldova is Orthodox Christian. The East African Islands are in the Indian Ocean off the eastern coast of Africa."
     },
-    "times_real_time": 41.9
+    "times_real_time": 41.5
    },
    {
     "backend": "metal",
     "case": "both-gpu",
-    "first_word_s": 0.17,
-    "free_mb": 2819,
+    "first_word_s": 0.18,
+    "free_mb": 2814,
     "text": "The device you are referring to is a **satellite communication device** (or a **satellite phone**)."
    },
    {
     "backend": "metal",
     "case": "chat-warm",
     "cpu_load": null,
-    "free_mb": 3169,
+    "free_mb": 3167,
     "load_s": 0.2,
     "turns": [
      {
       "first_word_s": 0.18,
       "read_n": 393,
-      "read_per_s": 2217.4,
+      "read_per_s": 2245.8,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe river's erosive power creates the deep, narrow channel.\nThe river's flow directs the sediment into the valley floor.",
       "write_per_s": 99.6
      },
      {
-      "first_word_s": 0.08,
+      "first_word_s": 0.09,
       "read_n": 80,
-      "read_per_s": 1144.6,
+      "read_per_s": 1120.3,
       "text": "Glaciers are massive ice formations that move slowly.\nThe ice melts slowly, allowing the glacier to remain stable.\nThe glacier's movement creates the massive ice sheets.",
-      "write_per_s": 97.6
+      "write_per_s": 99.6
      }
     ]
    }
   ],
   "chat_model": "qwen35 0.8B Q4_0",
   "cpu_library": null,
-  "date": "2026-12-26",
+  "date": "2026-12-31",
   "ram_mb": 7672
  },
+ "iPhone 18 Pro, iOS 27": {
+  "app": "27e8715b5c3f",
+  "cases": [
+   {
+    "backend": "cpu",
+    "case": "chat-cpu",
+    "cpu_load": null,
+    "free_mb": 3177,
+    "load_s": 0.4,
+    "turns": [
+     {
+      "first_word_s": 0.75,
+      "read_n": 393,
+      "read_per_s": 538.6,
+      "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
+      "write_per_s": 64.9
+     },
+     {
+      "first_word_s": 0.35,
+      "read_n": 76,
+      "read_per_s": 232.2,
+      "text": "Glaciers are massive ice formations that move slowly.\nThey carve deep valleys by grinding the bedrock.\nThese ice sheets often cover vast areas of land.",
+      "write_per_s": 64.6
+     }
+    ]
+   },
+   {
+    "backend": "cpu",
+    "case": "image-cpu",
+    "cpu_load": null,
+    "free_mb": 3047,
+    "load_s": 0.2,
+    "turns": [
+     {
+      "first_word_s": 2.06,
+      "read_n": 291,
+      "text": "The New York Times"
+     },
+     {
+      "first_word_s": 2.06,
+      "read_n": 286,
+      "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears at the top of the newspaper’s front page, in large bold letters"
+     }
+    ]
+   },
+   {
+    "backend": "cpu",
+    "case": "speech-cpu",
+    "cpu_load": null,
+    "first_round": 11.2,
+    "free_mb": 2693,
+    "load_s": 0.1,
+    "texts": {
+     "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
+     "en-0": "When you call someone who is thousands of miles away, you are using a satellite.",
+     "en-1": "Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices.",
+     "es-0": "Milenios atrás, un hombre llamado Aristarco comentó que el Sistema Solar giraba en torno al Sol.",
+     "fr-0": "Il y a de nombreuses répercussions sociales et politiques telles que l'utilisation du système métrique, le passage de l'absolutisme au républicanisme, le nationalisme et la conviction que le pays appartient au peuple et non à un seul dirigeant.",
+     "ja-0": "多くの場合、海外のギャップイヤーコースに入学することで、企画後に実際に大学に進学しやすくなります。",
+     "long-en": "When you call someone who is thousands of miles away, you are using a satellite. Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings, the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices. The UN also hopes to finalize a fund to help countries affected by global warming to cope with the impacts. Then Laka Singh took the lead in singing the Bajans. The major religion in Moldova is Orthodox Christian. The East African Islands are in the Indian Ocean off the eastern coast of Africa."
+    },
+    "times_real_time": 10.9
+   },
+   {
+    "backend": "cpu",
+    "case": "both-cpu",
+    "first_word_s": 0.7,
+    "free_mb": 2764,
+    "text": "The device you are referring to is a **satellite** (specifically, a **satellite communication device** or"
+   },
+   {
+    "backend": "metal",
+    "case": "chat-gpu",
+    "cpu_load": null,
+    "free_mb": 3153,
+    "load_s": 0.5,
+    "turns": [
+     {
+      "first_word_s": 0.55,
+      "read_n": 393,
+      "read_per_s": 725.5,
+      "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe river's erosive power creates the deep, narrow channel.\nThe river's flow directs the sediment into the valley floor.",
+      "write_per_s": 155.5
+     },
+     {
+      "first_word_s": 0.06,
+      "read_n": 80,
+      "read_per_s": 1518.8,
+      "text": "Glaciers are massive ice formations that move slowly.\nThe ice melts slowly, allowing the glacier to remain stable.\nThe glacier's movement creates the massive ice sheets.",
+      "write_per_s": 155
+     }
+    ]
+   },
+   {
+    "backend": "metal",
+    "case": "image-gpu",
+    "cpu_load": null,
+    "free_mb": 3016,
+    "load_s": 0.2,
+    "turns": [
+     {
+      "first_word_s": 0.49,
+      "read_n": 325,
+      "text": "The New York Times"
+     },
+     {
+      "first_word_s": 0.2,
+      "read_n": 320,
+      "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears in large, bold letters at the top of the newspaper’s front page"
+     }
+    ]
+   },
+   {
+    "backend": "metal",
+    "case": "speech-gpu",
+    "cpu_load": null,
+    "first_round": 58.4,
+    "free_mb": 2883,
+    "load_s": 0.2,
+    "texts": {
+     "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
+     "en-0": "When you call someone who is thousands of miles away, you are using a satellite.",
+     "en-1": "Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices.",
+     "es-0": "Milenios atrás, un hombre llamado Aristarco comentó que el Sistema Solar giraba en torno al Sol.",
+     "fr-0": "Il y a de nombreuses répercussions sociales et politiques telles que l'utilisation du système métrique, le passage de l'absolutisme au républicanisme, le nationalisme et la conviction que le pays appartient au peuple et non à un seul dirigeant.",
+     "ja-0": "多くの場合、海外のギャップイヤーコースに入学することで、企画後に実際に大学に進学しやすくなります。",
+     "long-en": "When you call someone who is thousands of miles away, you are using a satellite. Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings, the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices. The UN also hopes to finalize a fund to help countries affected by global warming to cope with the impacts. Then Laka Singh took the lead in singing the Bajans. The major religion in Moldova is Orthodox Christian. The East African Islands are in the Indian Ocean off the eastern coast of Africa."
+    },
+    "times_real_time": 61.7
+   },
+   {
+    "backend": "metal",
+    "case": "both-gpu",
+    "first_word_s": 0.13,
+    "free_mb": 2820,
+    "text": "The device you are referring to is a **satellite communication device** (or a **satellite phone**)."
+   },
+   {
+    "backend": "metal",
+    "case": "chat-warm",
+    "cpu_load": null,
+    "free_mb": 3170,
+    "load_s": 0.1,
+    "turns": [
+     {
+      "first_word_s": 0.12,
+      "read_n": 393,
+      "read_per_s": 3350.9,
+      "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe river's erosive power creates the deep, narrow channel.\nThe river's flow directs the sediment into the valley floor.",
+      "write_per_s": 154.9
+     },
+     {
+      "first_word_s": 0.06,
+      "read_n": 80,
+      "read_per_s": 1671.1,
+      "text": "Glaciers are massive ice formations that move slowly.\nThe ice melts slowly, allowing the glacier to remain stable.\nThe glacier's movement creates the massive ice sheets.",
+      "write_per_s": 154
+     }
+    ]
+   }
+  ],
+  "chat_model": "qwen35 0.8B Q4_0",
+  "cpu_library": null,
+  "date": "2026-12-31",
+  "ram_mb": 11630
+ },
  "motorola moto g71 5G, Android 11": {
-  "app": "67709464d798",
+  "app": "27e8715b5c3f",
   "cases": [
    {
     "backend": "cpu",
     "case": "chat-cpu",
     "cpu_load": 2,
-    "free_mb": 2377,
-    "load_s": 3.9,
+    "free_mb": 2256,
+    "load_s": 3.7,
     "turns": [
      {
-      "first_word_s": 4.75,
+      "first_word_s": 4.83,
       "read_n": 393,
-      "read_per_s": 84,
+      "read_per_s": 82.6,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 17.8
+      "write_per_s": 18.5
      },
      {
-      "first_word_s": 1.17,
+      "first_word_s": 1.18,
       "read_n": 76,
-      "read_per_s": 69.8,
+      "read_per_s": 69.4,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are formed by the slow accumulation of snow over thousands of years.\nThey melt slowly, leaving behind a thick layer of ice.",
-      "write_per_s": 18.1
+      "write_per_s": 18.4
      }
     ]
    },
@@ -1057,17 +1057,17 @@
     "backend": "cpu",
     "case": "image-cpu",
     "cpu_load": 1.99,
-    "free_mb": 2277,
-    "load_s": 3,
+    "free_mb": 2104,
+    "load_s": 2.9,
     "turns": [
      {
-      "first_word_s": 9.22,
-      "read_n": 325,
+      "first_word_s": 8.22,
+      "read_n": 291,
       "text": "The New York Times"
      },
      {
-      "first_word_s": 9.24,
-      "read_n": 320,
+      "first_word_s": 8.09,
+      "read_n": 286,
       "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears prominently in the center of the newspaper’s front page, written in large"
      }
     ]
@@ -1076,8 +1076,8 @@
     "backend": "cpu",
     "case": "speech-cpu",
     "cpu_load": 1.98,
-    "first_round": 3.5,
-    "free_mb": 2380,
+    "first_round": 3.6,
+    "free_mb": 2258,
     "load_s": 1.9,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
@@ -1093,51 +1093,51 @@
    {
     "backend": "cpu",
     "case": "both-cpu",
-    "first_word_s": 1.94,
-    "free_mb": 1984,
+    "first_word_s": 1.99,
+    "free_mb": 1842,
     "text": "The device you are referring to is a **satellite** (specifically, a **satellite communication device** or"
    },
    {
     "backend": "cpu",
     "case": "chat-warm",
     "cpu_load": 2,
-    "free_mb": 2452,
-    "load_s": 2.5,
+    "free_mb": 2314,
+    "load_s": 2.6,
     "turns": [
      {
-      "first_word_s": 4.83,
+      "first_word_s": 4.86,
       "read_n": 393,
       "read_per_s": 82.6,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 18.2
+      "write_per_s": 18.3
      },
      {
-      "first_word_s": 1.15,
+      "first_word_s": 1.11,
       "read_n": 76,
-      "read_per_s": 70.5,
+      "read_per_s": 72.9,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are formed by the slow accumulation of snow over thousands of years.\nThey melt slowly, leaving behind a thick layer of ice.",
-      "write_per_s": 18.3
+      "write_per_s": 17.9
      }
     ]
    }
   ],
   "chat_model": "qwen35 0.8B Q4_0",
   "cpu_library": "android_armv8.2_2",
-  "date": "2026-12-25",
+  "date": "2026-12-31",
   "ram_mb": 5483
  },
  "samsung SM-M326B, Android 11": {
-  "app": "12bebb7cfcc7",
+  "app": "27e8715b5c3f",
   "cases": [
    {
     "backend": "cpu",
     "case": "chat-cpu",
     "cpu_load": 2.04,
-    "free_mb": 2888,
-    "load_s": 5,
+    "free_mb": 2681,
+    "load_s": 4.6,
     "turns": [
      {
-      "first_word_s": 5.74,
+      "first_word_s": 5.75,
       "read_n": 393,
       "read_per_s": 69.5,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
@@ -1146,9 +1146,9 @@
      {
       "first_word_s": 1.34,
       "read_n": 76,
-      "read_per_s": 60.6,
+      "read_per_s": 60.4,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are formed by the slow accumulation of snow over thousands of years.\nThey melt slowly, leaving behind a thick layer of ice.",
-      "write_per_s": 15.6
+      "write_per_s": 16
      }
     ]
    },
@@ -1156,16 +1156,16 @@
     "backend": "cpu",
     "case": "image-cpu",
     "cpu_load": 2.03,
-    "free_mb": 2832,
-    "load_s": 3.3,
+    "free_mb": 2588,
+    "load_s": 3.2,
     "turns": [
      {
-      "first_word_s": 10.23,
+      "first_word_s": 10.11,
       "read_n": 291,
       "text": "The New York Times"
      },
      {
-      "first_word_s": 10.25,
+      "first_word_s": 9.98,
       "read_n": 286,
       "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears prominently in the center of the newspaper’s front page, written in large"
      }
@@ -1176,8 +1176,8 @@
     "case": "speech-cpu",
     "cpu_load": 2.02,
     "first_round": 2.9,
-    "free_mb": 3039,
-    "load_s": 1.9,
+    "free_mb": 2836,
+    "load_s": 2,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
      "en-0": "When you call someone who is thousands of miles away, you are using a satellite.",
@@ -1192,90 +1192,90 @@
    {
     "backend": "cpu",
     "case": "both-cpu",
-    "first_word_s": 2.36,
-    "free_mb": 2614,
+    "first_word_s": 2.4,
+    "free_mb": 2410,
     "text": "The device you are referring to is a **satellite** (specifically, a **satellite communication device** or"
    },
    {
     "backend": "cpu",
     "case": "chat-warm",
     "cpu_load": 2.02,
-    "free_mb": 3067,
+    "free_mb": 2934,
     "load_s": 3,
     "turns": [
      {
-      "first_word_s": 5.77,
+      "first_word_s": 5.74,
       "read_n": 393,
-      "read_per_s": 69.1,
+      "read_per_s": 69.4,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 15.9
+      "write_per_s": 16
      },
      {
       "first_word_s": 1.36,
       "read_n": 76,
-      "read_per_s": 60.1,
+      "read_per_s": 60.4,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are formed by the slow accumulation of snow over thousands of years.\nThey melt slowly, leaving behind a thick layer of ice.",
-      "write_per_s": 15.2
+      "write_per_s": 15.9
      }
     ]
    }
   ],
   "chat_model": "qwen35 0.8B Q4_0",
   "cpu_library": "android_armv8.2_2",
-  "date": "2026-12-26",
+  "date": "2026-12-31",
   "ram_mb": 5539
  },
  "samsung SM-S921B, Android 14": {
-  "app": "10f7a5470da0",
+  "app": "27e8715b5c3f",
   "cases": [
    {
     "backend": "cpu",
     "case": "chat-cpu",
-    "cpu_load": 4.14,
-    "free_mb": 2642,
-    "load_s": 1.6,
+    "cpu_load": 4.2,
+    "free_mb": 2794,
+    "load_s": 1.8,
     "turns": [
      {
-      "first_word_s": 1.49,
+      "first_word_s": 1.27,
       "read_n": 393,
-      "read_per_s": 270.9,
+      "read_per_s": 316.4,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 30.1
+      "write_per_s": 50.4
      },
      {
-      "first_word_s": 0.44,
+      "first_word_s": 0.41,
       "read_n": 76,
-      "read_per_s": 188.3,
+      "read_per_s": 198.7,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are formed by the slow accumulation of snow over thousands of years.\nThey melt slowly, leaving behind a thick layer of ice.",
-      "write_per_s": 28.6
+      "write_per_s": 47
      }
     ]
    },
    {
     "backend": "cpu",
     "case": "image-cpu",
-    "cpu_load": 5.35,
-    "free_mb": 2506,
-    "load_s": 1.5,
+    "cpu_load": 5.31,
+    "free_mb": 2637,
+    "load_s": 1.4,
     "turns": [
      {
-      "first_word_s": 3.1,
-      "read_n": 325,
+      "first_word_s": 2.73,
+      "read_n": 291,
       "text": "The New York Times"
      },
      {
-      "first_word_s": 3.33,
-      "read_n": 320,
-      "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears prominently in the center of the newspaper’s front page, written in large"
+      "first_word_s": 3.05,
+      "read_n": 286,
+      "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears in large, bold letters at the top of the newspaper’s front page"
      }
     ]
    },
    {
     "backend": "cpu",
     "case": "speech-cpu",
-    "cpu_load": 5.04,
-    "first_round": 7.6,
-    "free_mb": 2589,
+    "cpu_load": 5.08,
+    "first_round": 9,
+    "free_mb": 2835,
     "load_s": 1.1,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
@@ -1286,84 +1286,84 @@
      "ja-0": "多くの場合、海外のギャップイヤーコースに入学することで、企画後に実際に大学に進学しやすくなります。",
      "long-en": "When you call someone who is thousands of miles away, you are using a satellite. Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings, the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices. The UN also hopes to finalize a fund to help countries affected by global warming to cope with the impacts. Then Laka Singh took the lead in singing the Bajans. The major religion in Moldova is Orthodox Christian. The East African Islands are in the Indian Ocean off the eastern coast of Africa."
     },
-    "times_real_time": 7.8
+    "times_real_time": 8.8
    },
    {
     "backend": "cpu",
     "case": "both-cpu",
-    "first_word_s": 0.91,
-    "free_mb": 2162,
+    "first_word_s": 0.8,
+    "free_mb": 2391,
     "text": "The device you are referring to is a **satellite** (specifically, a **satellite communication device** or"
    },
    {
     "backend": "cpu",
     "case": "chat-warm",
-    "cpu_load": 4.27,
-    "free_mb": 2618,
+    "cpu_load": 4.3,
+    "free_mb": 2876,
     "load_s": 1.4,
     "turns": [
      {
-      "first_word_s": 1.69,
+      "first_word_s": 1.68,
       "read_n": 393,
-      "read_per_s": 237.9,
+      "read_per_s": 239.2,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 28.7
+      "write_per_s": 50
      },
      {
-      "first_word_s": 0.44,
+      "first_word_s": 0.39,
       "read_n": 76,
-      "read_per_s": 185.8,
+      "read_per_s": 212,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are formed by the slow accumulation of snow over thousands of years.\nThey melt slowly, leaving behind a thick layer of ice.",
-      "write_per_s": 30.2
+      "write_per_s": 47.7
      }
     ]
    }
   ],
   "chat_model": "qwen35 0.8B Q4_0",
   "cpu_library": "android_armv8.6_1",
-  "date": "2026-12-25",
+  "date": "2026-12-31",
   "ram_mb": 7229
  },
  "samsung SM-S928B, Android 14": {
-  "app": "5e05ee196c3a",
+  "app": "27e8715b5c3f",
   "cases": [
    {
     "backend": "cpu",
     "case": "chat-cpu",
-    "cpu_load": 4.26,
-    "free_mb": 5727,
+    "cpu_load": 4.25,
+    "free_mb": 5778,
     "load_s": 1.2,
     "turns": [
      {
-      "first_word_s": 1.03,
+      "first_word_s": 0.93,
       "read_n": 393,
-      "read_per_s": 388.6,
+      "read_per_s": 433.2,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 63.6
+      "write_per_s": 61.5
      },
      {
-      "first_word_s": 0.24,
+      "first_word_s": 0.26,
       "read_n": 76,
-      "read_per_s": 353,
+      "read_per_s": 342.1,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are formed by the slow accumulation of snow over thousands of years.\nThey melt slowly, leaving behind a thick layer of ice.",
-      "write_per_s": 60.3
+      "write_per_s": 62.6
      }
     ]
    },
    {
     "backend": "cpu",
     "case": "image-cpu",
-    "cpu_load": 5.38,
-    "free_mb": 5685,
+    "cpu_load": 5.39,
+    "free_mb": 5746,
     "load_s": 1.2,
     "turns": [
      {
-      "first_word_s": 1.91,
+      "first_word_s": 1.92,
       "read_n": 291,
       "text": "The New York Times"
      },
      {
-      "first_word_s": 1.95,
+      "first_word_s": 1.9,
       "read_n": 286,
       "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears in large, bold letters at the top of the newspaper’s front page"
      }
@@ -1372,9 +1372,9 @@
    {
     "backend": "cpu",
     "case": "speech-cpu",
-    "cpu_load": 4.9,
-    "first_round": 11.1,
-    "free_mb": 5745,
+    "cpu_load": 4.92,
+    "first_round": 11.2,
+    "free_mb": 5764,
     "load_s": 0.5,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
@@ -1385,43 +1385,43 @@
      "ja-0": "多くの場合、海外のギャップイヤーコースに入学することで、企画後に実際に大学に進学しやすくなります。",
      "long-en": "When you call someone who is thousands of miles away, you are using a satellite. Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings, the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices. The UN also hopes to finalize a fund to help countries affected by global warming to cope with the impacts. Then Laka Singh took the lead in singing the Bajans. The major religion in Moldova is Orthodox Christian. The East African Islands are in the Indian Ocean off the eastern coast of Africa."
     },
-    "times_real_time": 11.4
+    "times_real_time": 11.3
    },
    {
     "backend": "cpu",
     "case": "both-cpu",
-    "first_word_s": 0.5,
-    "free_mb": 5559,
+    "first_word_s": 0.58,
+    "free_mb": 5481,
     "text": "The device you are referring to is a **satellite** (specifically, a **satellite communication device** or"
    },
    {
     "backend": "hexagon",
     "case": "chat-gpu",
-    "cpu_load": 1.1,
-    "free_mb": 5723,
+    "cpu_load": 1.07,
+    "free_mb": 5683,
     "load_s": 1.2,
     "turns": [
      {
-      "first_word_s": 0.15,
+      "first_word_s": 0.16,
       "read_n": 393,
-      "read_per_s": 2929,
+      "read_per_s": 2929.9,
       "text": "Rivers carve valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys often form the foundation of the surrounding terrain.",
-      "write_per_s": 90.2
+      "write_per_s": 91.7
      },
      {
-      "first_word_s": 0.08,
+      "first_word_s": 0.07,
       "read_n": 77,
-      "read_per_s": 1515.9,
+      "read_per_s": 1522.5,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are composed of water, rock, and organic material.\nThey are found in high-latitude regions.",
-      "write_per_s": 89.5
+      "write_per_s": 89.4
      }
     ]
    },
    {
     "backend": "hexagon",
     "case": "image-gpu",
-    "cpu_load": 0.88,
-    "free_mb": 5553,
+    "cpu_load": 0.89,
+    "free_mb": 5517,
     "load_s": 0.7,
     "turns": [
      {
@@ -1430,7 +1430,7 @@
       "text": "The New York Times"
      },
      {
-      "first_word_s": 0.28,
+      "first_word_s": 0.3,
       "read_n": 320,
       "text": "The main headline of the newspaper is:\n\n**MEN WALK ON MOON**\n\nThis headline appears prominently in the center of the page, written in large"
      }
@@ -1439,9 +1439,9 @@
    {
     "backend": "hexagon",
     "case": "speech-gpu",
-    "cpu_load": 1.23,
-    "first_round": 42.5,
-    "free_mb": 5710,
+    "cpu_load": 1.24,
+    "first_round": 43.2,
+    "free_mb": 5658,
     "load_s": 0.3,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
@@ -1452,84 +1452,84 @@
      "ja-0": "多くの場合、海外のギャップイヤーコースに入学することで、企画後に実際に大学に進学しやすくなります。",
      "long-en": "When you call someone who is thousands of miles away, you are using a satellite. Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings, the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices. The UN also hopes to finalize a fund to help countries affected by global warming to cope with the impacts. Then Laka Singh took the lead in singing the Bajans. The major religion in Moldova is Orthodox Christian. The East African Islands are in the Indian Ocean off the eastern coast of Africa."
     },
-    "times_real_time": 45
+    "times_real_time": 44.8
    },
    {
     "backend": "hexagon",
     "case": "both-gpu",
-    "first_word_s": 0.33,
-    "free_mb": 5119,
+    "first_word_s": 0.32,
+    "free_mb": 5058,
     "text": "The device you are referring to is a **satellite** (specifically, a **satellite communication device** or"
    },
    {
     "backend": "hexagon",
     "case": "chat-warm",
-    "cpu_load": 1.12,
-    "free_mb": 5724,
+    "cpu_load": 1.17,
+    "free_mb": 5707,
     "load_s": 0.7,
     "turns": [
      {
-      "first_word_s": 0.15,
+      "first_word_s": 0.16,
       "read_n": 393,
-      "read_per_s": 3012.7,
+      "read_per_s": 2837.4,
       "text": "Rivers carve valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys often form the foundation of the surrounding terrain.",
-      "write_per_s": 90.9
+      "write_per_s": 92.2
      },
      {
       "first_word_s": 0.08,
       "read_n": 77,
-      "read_per_s": 1532.9,
+      "read_per_s": 1410.6,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are composed of water, rock, and organic material.\nThey are found in high-latitude regions.",
-      "write_per_s": 91.2
+      "write_per_s": 90.1
      }
     ]
    }
   ],
   "chat_model": "qwen35 0.8B Q4_0",
   "cpu_library": "android_armv8.6_1",
-  "date": "2026-12-26",
+  "date": "2026-12-31",
   "ram_mb": 11072
  },
  "samsung SM-S931B, Android 15": {
-  "app": "5e05ee196c3a",
+  "app": "27e8715b5c3f",
   "cases": [
    {
     "backend": "cpu",
     "case": "chat-cpu",
-    "cpu_load": 4.15,
-    "free_mb": 4571,
+    "cpu_load": 4.17,
+    "free_mb": 5197,
     "load_s": 1,
     "turns": [
      {
-      "first_word_s": 0.74,
+      "first_word_s": 0.72,
       "read_n": 393,
-      "read_per_s": 547.4,
+      "read_per_s": 560.4,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 70.3
+      "write_per_s": 71.4
      },
      {
       "first_word_s": 0.19,
       "read_n": 76,
-      "read_per_s": 447.6,
+      "read_per_s": 463.2,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are formed by the slow accumulation of snow over thousands of years.\nThey melt slowly, leaving behind a thick layer of ice.",
-      "write_per_s": 70
+      "write_per_s": 69.5
      }
     ]
    },
    {
     "backend": "cpu",
     "case": "image-cpu",
-    "cpu_load": 5.42,
-    "free_mb": 4460,
-    "load_s": 1,
+    "cpu_load": 5.4,
+    "free_mb": 5059,
+    "load_s": 0.9,
     "turns": [
      {
-      "first_word_s": 1.41,
+      "first_word_s": 1.44,
       "read_n": 291,
       "text": "The New York Times"
      },
      {
-      "first_word_s": 1.44,
+      "first_word_s": 1.43,
       "read_n": 286,
       "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears in large, bold letters at the top of the newspaper’s front page"
      }
@@ -1540,7 +1540,7 @@
     "case": "speech-cpu",
     "cpu_load": 4.9,
     "first_round": 15.4,
-    "free_mb": 4588,
+    "free_mb": 5149,
     "load_s": 0.4,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
@@ -1556,42 +1556,42 @@
    {
     "backend": "cpu",
     "case": "both-cpu",
-    "first_word_s": 0.41,
-    "free_mb": 4119,
+    "first_word_s": 0.4,
+    "free_mb": 4730,
     "text": "The device you are referring to is a **satellite** (specifically, a **satellite communication device** or"
    },
    {
     "backend": "hexagon",
     "case": "chat-gpu",
-    "cpu_load": 1.06,
-    "free_mb": 4362,
-    "load_s": 1.2,
+    "cpu_load": 1.05,
+    "free_mb": 4978,
+    "load_s": 1.1,
     "turns": [
      {
       "first_word_s": 0.1,
       "read_n": 393,
-      "read_per_s": 4878.1,
+      "read_per_s": 4923.6,
       "text": "Rivers carve valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys often form the foundation of the surrounding terrain.",
-      "write_per_s": 100
+      "write_per_s": 101.7
      },
      {
       "first_word_s": 0.06,
       "read_n": 77,
-      "read_per_s": 1897.6,
+      "read_per_s": 1954.6,
       "text": "Glaciers are massive ice formations that move slowly.\nThe ice melts slowly, allowing the glacier to remain stable.\nThese ice sheets can cover vast areas of the Earth.",
-      "write_per_s": 98.1
+      "write_per_s": 101.7
      }
     ]
    },
    {
     "backend": "hexagon",
     "case": "image-gpu",
-    "cpu_load": 0.96,
-    "free_mb": 4220,
+    "cpu_load": 0.93,
+    "free_mb": 4844,
     "load_s": 0.9,
     "turns": [
      {
-      "first_word_s": 0.26,
+      "first_word_s": 0.28,
       "read_n": 325,
       "text": "The New York Times"
      },
@@ -1605,10 +1605,10 @@
    {
     "backend": "hexagon",
     "case": "speech-gpu",
-    "cpu_load": 1.24,
-    "first_round": 52.8,
-    "free_mb": 4364,
-    "load_s": 0.4,
+    "cpu_load": 1.17,
+    "first_round": 52.7,
+    "free_mb": 4976,
+    "load_s": 0.5,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
      "en-0": "When you call someone who is thousands of miles away, you are using a satellite.",
@@ -1618,95 +1618,95 @@
      "ja-0": "多くの場合、海外のギャップイヤーコースに入学することで、企画後に実際に大学に進学しやすくなります。",
      "long-en": "When you call someone who is thousands of miles away, you are using a satellite. Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings, the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices. The UN also hopes to finalize a fund to help countries affected by global warming to cope with the impacts. Then Laka Singh took the lead in singing the Bajans. The major religion in Moldova is Orthodox Christian. The East African Islands are in the Indian Ocean off the eastern coast of Africa."
     },
-    "times_real_time": 55.1
+    "times_real_time": 56.1
    },
    {
     "backend": "hexagon",
     "case": "both-gpu",
-    "first_word_s": 0.3,
-    "free_mb": 3690,
+    "first_word_s": 0.39,
+    "free_mb": 4412,
     "text": "The device you are referring to is a **satellite communication device** (or simply a **satellite**)."
    },
    {
     "backend": "hexagon",
     "case": "chat-warm",
-    "cpu_load": 1.09,
-    "free_mb": 4347,
-    "load_s": 0.8,
+    "cpu_load": 1.06,
+    "free_mb": 5041,
+    "load_s": 1.1,
     "turns": [
      {
       "first_word_s": 0.11,
       "read_n": 393,
-      "read_per_s": 4499,
+      "read_per_s": 4424.5,
       "text": "Rivers carve valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys often form the foundation of the surrounding terrain.",
-      "write_per_s": 99.8
+      "write_per_s": 101
      },
      {
       "first_word_s": 0.07,
       "read_n": 77,
-      "read_per_s": 1638.9,
+      "read_per_s": 1882.9,
       "text": "Glaciers are massive ice formations that move slowly.\nThe ice melts slowly, allowing the glacier to remain stable.\nThese ice sheets can cover vast areas of the Earth.",
-      "write_per_s": 98.3
+      "write_per_s": 100.1
      }
     ]
    }
   ],
   "chat_model": "qwen35 0.8B Q4_0",
   "cpu_library": "android_armv8.6_1",
-  "date": "2026-12-26",
+  "date": "2026-12-31",
   "ram_mb": 11119
  },
  "samsung SM-S948B, Android 16": {
-  "app": "10f7a5470da0",
+  "app": "27e8715b5c3f",
   "cases": [
    {
     "backend": "cpu",
     "case": "chat-cpu",
-    "cpu_load": 4.71,
-    "free_mb": 4087,
+    "cpu_load": 4.14,
+    "free_mb": 4587,
     "load_s": 1.1,
     "turns": [
      {
       "first_word_s": 0.63,
       "read_n": 393,
-      "read_per_s": 653.1,
+      "read_per_s": 648.9,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 76.7
+      "write_per_s": 75.8
      },
      {
-      "first_word_s": 0.18,
+      "first_word_s": 0.17,
       "read_n": 76,
-      "read_per_s": 473.4,
+      "read_per_s": 499.8,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are formed by the slow accumulation of snow over thousands of years.\nThey melt slowly, leaving behind a thick layer of ice.",
-      "write_per_s": 75.9
+      "write_per_s": 75.3
      }
     ]
    },
    {
     "backend": "cpu",
     "case": "image-cpu",
-    "cpu_load": 5.62,
-    "free_mb": 4038,
+    "cpu_load": 5.39,
+    "free_mb": 4436,
     "load_s": 1.1,
     "turns": [
      {
-      "first_word_s": 1.36,
-      "read_n": 325,
+      "first_word_s": 1.21,
+      "read_n": 291,
       "text": "The New York Times"
      },
      {
-      "first_word_s": 1.39,
-      "read_n": 320,
-      "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears prominently in the center of the newspaper’s front page, written in large"
+      "first_word_s": 1.27,
+      "read_n": 286,
+      "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears in large, bold letters at the top of the newspaper’s front page"
      }
     ]
    },
    {
     "backend": "cpu",
     "case": "speech-cpu",
-    "cpu_load": 5.35,
-    "first_round": 20,
-    "free_mb": 4308,
+    "cpu_load": 5.05,
+    "first_round": 19.1,
+    "free_mb": 4729,
     "load_s": 0.4,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
@@ -1717,64 +1717,64 @@
      "ja-0": "多くの場合、海外のギャップイヤーコースに入学することで、企画後に実際に大学に進学しやすくなります。",
      "long-en": "When you call someone who is thousands of miles away, you are using a satellite. Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings, the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices. The UN also hopes to finalize a fund to help countries affected by global warming to cope with the impacts. Then Laka Singh took the lead in singing the Bajans. The major religion in Moldova is Orthodox Christian. The East African Islands are in the Indian Ocean off the eastern coast of Africa."
     },
-    "times_real_time": 19.4
+    "times_real_time": 18.7
    },
    {
     "backend": "cpu",
     "case": "both-cpu",
-    "first_word_s": 0.35,
-    "free_mb": 3664,
+    "first_word_s": 0.38,
+    "free_mb": 4055,
     "text": "The device you are referring to is a **satellite** (specifically, a **satellite communication device** or"
    },
    {
     "backend": "hexagon",
     "case": "chat-gpu",
-    "cpu_load": 1.03,
-    "free_mb": 3776,
+    "cpu_load": 1.05,
+    "free_mb": 4618,
     "load_s": 1,
     "turns": [
      {
       "first_word_s": 0.08,
       "read_n": 393,
-      "read_per_s": 6252.6,
+      "read_per_s": 5967.5,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 93.9
+      "write_per_s": 97.7
      },
      {
       "first_word_s": 0.06,
       "read_n": 76,
-      "read_per_s": 2014.7,
+      "read_per_s": 2177,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are formed by the slow accumulation of snow over thousands of years.\nThey melt slowly, leaving behind a thick layer of ice.",
-      "write_per_s": 95.2
+      "write_per_s": 99.8
      }
     ]
    },
    {
     "backend": "hexagon",
     "case": "image-gpu",
-    "cpu_load": 1,
-    "free_mb": 3614,
+    "cpu_load": 0.99,
+    "free_mb": 4439,
     "load_s": 0.8,
     "turns": [
      {
-      "first_word_s": 0.29,
+      "first_word_s": 0.22,
       "read_n": 325,
       "text": "The New York Times"
      },
      {
-      "first_word_s": 0.16,
+      "first_word_s": 0.18,
       "read_n": 320,
-      "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears in large, bold letters at the top of the newspaper’s front page"
+      "text": "The main headline is:\n\n**MEN WALK ON MOON**\n\nThis headline appears prominently in the center of the newspaper’s front page, written in large"
      }
     ]
    },
    {
     "backend": "hexagon",
     "case": "speech-gpu",
-    "cpu_load": 1.24,
-    "first_round": 56.8,
-    "free_mb": 4223,
-    "load_s": 0.4,
+    "cpu_load": 1.21,
+    "first_round": 58.5,
+    "free_mb": 4584,
+    "load_s": 0.5,
     "texts": {
      "de-0": "Ihr erstes war der Slalom, bei dem sie in ihrem ersten Lauf ein Did-Not-Finish erhielt. 36 der 116 Teilnehmer erzielten in diesem Rennen das gleiche Ergebnis.",
      "en-0": "When you call someone who is thousands of miles away, you are using a satellite.",
@@ -1784,42 +1784,42 @@
      "ja-0": "多くの場合、海外のギャップイヤーコースに入学することで、企画後に実際に大学に進学しやすくなります。",
      "long-en": "When you call someone who is thousands of miles away, you are using a satellite. Now widely available throughout the archipelago, Japanese cuisine features an array of simply seasoned dishes, the predominant flavorings, the Japanese favor being peanuts, chilies, sugar, especially Japanese coconut sugar, and various aromatic spices. The UN also hopes to finalize a fund to help countries affected by global warming to cope with the impacts. Then Laka Singh took the lead in singing the Bajans. The major religion in Moldova is Orthodox Christian. The East African Islands are in the Indian Ocean off the eastern coast of Africa."
     },
-    "times_real_time": 62.5
+    "times_real_time": 62.7
    },
    {
     "backend": "hexagon",
     "case": "both-gpu",
     "first_word_s": 0.22,
-    "free_mb": 3479,
+    "free_mb": 4079,
     "text": "The device you are referring to is a **satellite communication device** (often simply called a **satellite** or"
    },
    {
     "backend": "hexagon",
     "case": "chat-warm",
-    "cpu_load": 1.03,
-    "free_mb": 4106,
+    "cpu_load": 1.04,
+    "free_mb": 4736,
     "load_s": 0.7,
     "turns": [
      {
-      "first_word_s": 0.09,
+      "first_word_s": 0.08,
       "read_n": 393,
-      "read_per_s": 5917.3,
+      "read_per_s": 5994.8,
       "text": "Rivers carve out valleys by eroding the bedrock of the land.\nThe water's erosive power creates deep, narrow channels.\nThese valleys are often filled with fertile soil.",
-      "write_per_s": 95.1
+      "write_per_s": 98.4
      },
      {
       "first_word_s": 0.06,
       "read_n": 76,
-      "read_per_s": 2036.2,
+      "read_per_s": 2123.8,
       "text": "Glaciers are massive ice formations that move slowly.\nThey are formed by the slow accumulation of snow over thousands of years.\nThey melt slowly, leaving behind a thick layer of ice.",
-      "write_per_s": 96.4
+      "write_per_s": 98.8
      }
     ]
    }
   ],
   "chat_model": "qwen35 0.8B Q4_0",
   "cpu_library": "android_armv8.6_1",
-  "date": "2026-12-25",
+  "date": "2026-12-31",
   "ram_mb": 11123
  }
 }

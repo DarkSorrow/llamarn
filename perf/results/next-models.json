@@ -1,309 +1,192 @@
 {
- "OnePlus CPH2487, Android 13": {
-  "app": "930de4ffb191",
-  "cases": [
-   {
-    "asks": {
-     "answer": {
-      "all_s": 3.15,
-      "cpu_ms": 10660,
-      "first_word_s": 1.24,
-      "read_n": 103,
-      "read_per_s": 88.1,
-      "right": true,
-      "text": "Your order 4512 is currently **in transit** with the carrier **NordPost**. The expected delivery date is **December 28, 2026**.",
-      "write_per_s": 19.4,
-      "written": 37
-     },
-     "french": {
-      "all_s": 1.72,
-      "cpu_ms": 5900,
-      "first_word_s": 0.75,
-      "read_n": 58,
-      "read_per_s": 84.5,
-      "right": false,
-      "text": "La capitale de la Pologne est Varsovie, qui se trouve sur la Vistule.",
-      "write_per_s": 20.8,
-      "written": 20
-     },
-     "question": {
-      "all_s": 1.29,
-      "cpu_ms": 4330,
-      "first_word_s": 0.56,
-      "read_n": 38,
-      "read_per_s": 75.2,
-      "right": true,
-      "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 20.8,
-      "written": 15
-     },
-     "tool": {
-      "all_s": 5,
-      "cpu_ms": 18550,
-      "first_word_s": 5,
-      "read_n": 323,
-      "read_per_s": 93.5,
-      "right": true,
-      "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 19.7,
-      "written": 29
-     }
-    },
-    "backend": "cpu",
-    "case": "model-Qwen3.5-2B",
-    "download_s": 253.5,
-    "free_mb": 9061,
-    "load_s": 3.8,
-    "takes_mb": 1637
-   },
-   {
-    "asks": {
-     "answer": {
-      "all_s": 1.88,
-      "cpu_ms": 6210,
-      "first_word_s": 0.6,
-      "read_n": 44,
-      "read_per_s": 80,
-      "right": true,
-      "text": "Your order #4512 is currently **in transit** with **NordPost**. It is expected to be delivered on **2026-12-28**.",
-      "write_per_s": 24.2,
-      "written": 31
-     },
-     "french": {
-      "all_s": 1.02,
-      "cpu_ms": 3320,
-      "first_word_s": 0.27,
-      "read_n": 17,
-      "read_per_s": 88.1,
-      "right": true,
-      "text": "La capitale du Portugal est Lisbonne, et elle se trouve sur la rivière Tagus.",
-      "write_per_s": 24.3,
-      "written": 19
-     },
-     "question": {
-      "all_s": 1.12,
-      "cpu_ms": 3730,
-      "first_word_s": 0.46,
-      "read_n": 37,
-      "read_per_s": 91.2,
-      "right": true,
-      "text": "The capital of Portugal is Lisbon, and it lies on the Tagus River.",
-      "write_per_s": 25.4,
-      "written": 17
-     },
-     "tool": {
-      "all_s": 1.91,
-      "cpu_ms": 6920,
-      "first_word_s": 1.91,
-      "read_n": 120,
-      "read_per_s": 104.1,
-      "right": true,
-      "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 25.5,
-      "written": 18
-     }
-    },
-    "backend": "cpu",
-    "case": "model-LFM3-1.7B",
-    "download_s": 218.1,
-    "free_mb": 9486,
-    "load_s": 2.3,
-    "takes_mb": 1363
-   }
-  ],
-  "chat_model": "qwen35 0.8B Q4_0",
-  "cpu_library": "android_armv8.6_1",
-  "date": "2026-12-26",
-  "ram_mb": 15221
- },
  "iPhone 12, iOS 17": {
-  "app": "12bebb7cfcc7",
+  "app": "544b80abcf1c",
   "cases": [
    {
     "asks": {
      "answer": {
-      "all_s": 0.41,
+      "all_s": 0.39,
       "cpu_ms": null,
       "first_word_s": 0.14,
       "read_n": 40,
-      "read_per_s": 319,
+      "read_per_s": 325.7,
       "right": true,
       "text": "Your order 4512 is currently in transit and is expected to be delivered on 2026-12-28.",
-      "write_per_s": 91.1,
+      "write_per_s": 96.9,
       "written": 24
      },
      "french": {
-      "all_s": 0.29,
+      "all_s": 0.28,
       "cpu_ms": null,
       "first_word_s": 0.07,
       "read_n": 15,
-      "read_per_s": 370.7,
+      "read_per_s": 337.5,
       "right": true,
       "text": "La capitale de Portugal est Lisbonne, et elle se trouve sur la Tagus.",
-      "write_per_s": 79.2,
+      "write_per_s": 81.2,
       "written": 18
      },
      "question": {
       "all_s": 0.6,
       "cpu_ms": null,
-      "first_word_s": 0.42,
+      "first_word_s": 0.43,
       "read_n": 35,
-      "read_per_s": 84,
+      "read_per_s": 82.6,
       "right": true,
       "text": "The capital of Portugal is Lisbon, and it lies on the Tagus River.",
-      "write_per_s": 100.3,
+      "write_per_s": 100.8,
       "written": 17
      },
      "receipt_fr_12mp": {
-      "all_s": 4.23,
+      "all_s": 4.17,
       "cpu_ms": null,
-      "first_word_s": 0.99,
+      "first_word_s": 1,
       "read_n": 282,
-      "read_per_s": 338.3,
+      "read_per_s": 330.8,
       "right": "17 of 22",
       "text": "Café des Quais 14 rue des Tisserands, 69085 Lyon Tél. 04 55 01 73 26/12/2026 13:42 Ticket 20817 26/12/2026 13:42 Table 7  Servier: Inès 2 x Soupe à l'ongon 17,80 1 x Quiche Lorraine 12,50 1 x Salade noisice 14,90 3 x Eau gazeuse 50 cl 11,40 1 x Tart aux pommes 7,20 2 x Café crème 6,60  TOTAL EUR 70,40 Don't TVA 10,8 % Carte bancaire ***4471 Exchange possible 14 hours etc ticket. SITTEL 888 111 222 00833 Merci et à bientôt !",
-      "write_per_s": 60.5,
+      "write_per_s": 61.2,
       "written": 191
      },
      "sign_fr_12mp": {
-      "all_s": 1.9,
+      "all_s": 1.89,
       "cpu_ms": null,
       "first_word_s": 1.31,
       "read_n": 283,
-      "read_per_s": 254.5,
+      "read_per_s": 249.5,
       "right": "7 of 7",
       "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88",
-      "write_per_s": 85.9,
+      "write_per_s": 87.3,
       "written": 50
      },
      "tool": {
-      "all_s": 0.4,
+      "all_s": 0.38,
       "cpu_ms": null,
-      "first_word_s": 0.4,
+      "first_word_s": 0.38,
       "read_n": 141,
-      "read_per_s": 598.8,
+      "read_per_s": 607.5,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 96,
+      "write_per_s": 97.7,
       "written": 13
      }
     },
     "backend": "metal",
     "case": "model-LFM2.5-VL-450M",
-    "download_s": 8.5,
-    "free_mb": 1889,
+    "download_s": 8.9,
+    "free_mb": 1890,
     "load_s": 1,
-    "takes_mb": 174
+    "takes_mb": 173
    },
    {
     "asks": {
      "answer": {
-      "all_s": 1.24,
+      "all_s": 1.25,
       "cpu_ms": null,
       "first_word_s": 0.32,
       "read_n": 103,
-      "read_per_s": 373.7,
+      "read_per_s": 365.1,
       "right": true,
       "text": "Your order 4512 is currently in transit and is scheduled for delivery on **December 28, 2026**. It is being delivered by **NordPost**.",
-      "write_per_s": 43.8,
+      "write_per_s": 43.3,
       "written": 38
      },
      "french": {
-      "all_s": 0.76,
+      "all_s": 0.77,
       "cpu_ms": null,
-      "first_word_s": 0.4,
+      "first_word_s": 0.41,
       "read_n": 58,
-      "read_per_s": 160.1,
+      "read_per_s": 155.3,
       "right": true,
       "text": "Le capital de Portugal est Lisbonne, qui se trouve sur le Rhône.",
       "write_per_s": 44.1,
       "written": 15
      },
      "question": {
-      "all_s": 1.01,
+      "all_s": 1.03,
       "cpu_ms": null,
-      "first_word_s": 0.66,
+      "first_word_s": 0.67,
       "read_n": 38,
-      "read_per_s": 58.2,
+      "read_per_s": 57.4,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 44.7,
+      "write_per_s": 44.6,
       "written": 15
      },
      "receipt_fr_12mp": {
-      "all_s": 8.2,
+      "all_s": 8.32,
       "cpu_ms": null,
-      "first_word_s": 2.51,
+      "first_word_s": 2.57,
       "read_n": 528,
-      "read_per_s": 226.3,
+      "read_per_s": 222,
       "right": "22 of 22",
       "text": "CAFÉ DES QUAIS\n14 rue des Tisserands, 69005 Lyon\nTél. 04 55 01 73 26\nTicket 20817 26/12/2026 13:42\nTable 7 Serveur: Inès\n2 x Soupe à l'oignon\n17,80\n1 x Quiche lorraine\n12,50\n1 x Salade niçoise\n14,90\n3 x Eau gazeuse 50 cl\n11,40\n1 x Tarte aux pommes\n7,20\n2 x Café crème\n6,60\nTOTAL EUR\n70,40\nDont TVA 10,0 %\n6,40\nCarte bancaire ****4471\n70,40\nEchange possible sous 14 jours avec ce ticket.\nSIRET 000 111 222 00033\nMerci et à bientôt !",
-      "write_per_s": 43.5,
+      "write_per_s": 43.1,
       "written": 235
      },
      "sign_fr_12mp": {
-      "all_s": 3.91,
+      "all_s": 3.92,
       "cpu_ms": null,
-      "first_word_s": 2.58,
+      "first_word_s": 2.61,
       "read_n": 528,
-      "read_per_s": 222.4,
+      "read_per_s": 218.6,
       "right": "7 of 7",
       "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88",
-      "write_per_s": 43.4,
+      "write_per_s": 43.8,
       "written": 55
      },
      "tool": {
-      "all_s": 2.22,
+      "all_s": 2.24,
       "cpu_ms": null,
-      "first_word_s": 1,
+      "first_word_s": 1.01,
       "read_n": 323,
-      "read_per_s": 337.1,
+      "read_per_s": 333,
       "right": false,
       "text": "I don't have access to your order history or specific order details. To find out where your order 4512 is, I can help you check the order details by providing the order number.\n\nCould you please provide the order number?",
-      "write_per_s": 43.3,
+      "write_per_s": 42.9,
       "written": 50
      }
     },
     "backend": "metal",
     "case": "model-Qwen3.5-0.8B",
-    "download_s": 3.1,
-    "free_mb": 1760,
-    "load_s": 1.5,
-    "takes_mb": 270
+    "download_s": 3.2,
+    "free_mb": 1752,
+    "load_s": 1.4,
+    "takes_mb": 246
    },
    {
     "asks": {
      "answer": {
-      "all_s": 0.88,
+      "all_s": 0.79,
       "cpu_ms": null,
-      "first_word_s": 0.23,
+      "first_word_s": 0.24,
       "read_n": 75,
-      "read_per_s": 381.3,
+      "read_per_s": 365.1,
       "right": true,
       "text": "Your order 4512 is currently in transit with NordPost and expected to be delivered on December 28, 2026.",
-      "write_per_s": 49.4,
+      "write_per_s": 57.2,
       "written": 31
      },
      "french": {
-      "all_s": 0.53,
+      "all_s": 0.52,
       "cpu_ms": null,
-      "first_word_s": 0.14,
+      "first_word_s": 0.13,
       "read_n": 36,
-      "read_per_s": 307.7,
+      "read_per_s": 315.4,
       "right": false,
       "text": "La capitale de Pologne est Lissi, et elle se trouve sur la rivière Douro.",
-      "write_per_s": 57.5,
+      "write_per_s": 59.2,
       "written": 22
      },
      "question": {
-      "all_s": 0.52,
+      "all_s": 0.5,
       "cpu_ms": null,
-      "first_word_s": 0.24,
+      "first_word_s": 0.23,
       "read_n": 38,
-      "read_per_s": 178.4,
+      "read_per_s": 177.1,
       "right": false,
       "text": "The capital of Portugal is Lisbon, and it lies on the River Douro.",
-      "write_per_s": 60.1,
+      "write_per_s": 61.6,
       "written": 16
      },
      "tool": {
@@ -311,19 +194,19 @@
       "cpu_ms": null,
       "first_word_s": 1.08,
       "read_n": 201,
-      "read_per_s": 386.7,
+      "read_per_s": 389.5,
       "right": true,
       "text": "[get_order {\"order_id\": 4512}]",
-      "write_per_s": 54.9,
+      "write_per_s": 53.7,
       "written": 28
      }
     },
     "backend": "metal",
     "case": "model-Qwen3-0.6B",
-    "download_s": 9.4,
-    "free_mb": 1569,
-    "load_s": 1.2,
-    "takes_mb": 473
+    "download_s": 9.7,
+    "free_mb": 1565,
+    "load_s": 1.1,
+    "takes_mb": 469
    },
    {
     "asks": {
@@ -335,35 +218,35 @@
       "read_per_s": 243.6,
       "right": true,
       "text": "Your order 4512 is currently in transit with NordPost and is expected to be delivered on 2026-12-28.",
-      "write_per_s": 38.6,
+      "write_per_s": 38.7,
       "written": 27
      },
      "french": {
       "all_s": 0.57,
       "cpu_ms": null,
-      "first_word_s": 0.12,
+      "first_word_s": 0.13,
       "read_n": 15,
-      "read_per_s": 202.6,
+      "read_per_s": 202.2,
       "right": true,
       "text": "La capitale du Portugal est Lisbonne, qui se trouve sur la rivière Tagus.",
-      "write_per_s": 39.2,
+      "write_per_s": 38.9,
       "written": 18
      },
      "question": {
-      "all_s": 0.89,
+      "all_s": 0.88,
       "cpu_ms": null,
       "first_word_s": 0.47,
       "read_n": 35,
-      "read_per_s": 77.7,
+      "read_per_s": 77.1,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 37.9,
+      "write_per_s": 38.6,
       "written": 16
      },
      "tool": {
-      "all_s": 1,
+      "all_s": 1.01,
       "cpu_ms": null,
-      "first_word_s": 1,
+      "first_word_s": 1.01,
       "read_n": 128,
       "read_per_s": 208.1,
       "right": true,
@@ -374,76 +257,76 @@
     },
     "backend": "metal",
     "case": "model-LFM2.5-1.2B",
-    "download_s": 17.1,
-    "free_mb": 1970,
+    "download_s": 37,
+    "free_mb": 1974,
     "load_s": 0.5,
-    "takes_mb": 35
+    "takes_mb": 44
    },
    {
     "asks": {
      "answer": {
-      "all_s": 0.88,
+      "all_s": 0.85,
       "cpu_ms": null,
       "first_word_s": 0.26,
       "read_n": 59,
-      "read_per_s": 257.5,
+      "read_per_s": 257.7,
       "right": false,
       "text": "<|python_tag|>[get_order {\"order_id\": 4512}]",
-      "write_per_s": 34.3,
+      "write_per_s": 34.6,
       "written": 19
      },
      "french": {
-      "all_s": 0.77,
+      "all_s": 0.75,
       "cpu_ms": null,
       "first_word_s": 0.18,
       "read_n": 15,
-      "read_per_s": 96.5,
+      "read_per_s": 99.5,
       "right": true,
       "text": "La capitale de Portugal est Lisbonne, et elle se trouve sur le fleuve Tagus.",
-      "write_per_s": 34.7,
+      "write_per_s": 35.1,
       "written": 20
      },
      "question": {
-      "all_s": 0.71,
+      "all_s": 0.69,
       "cpu_ms": null,
       "first_word_s": 0.24,
       "read_n": 56,
-      "read_per_s": 251.3,
+      "read_per_s": 252.4,
       "right": true,
       "text": "The capital of Portugal is Lisbon, and it lies on the Tagus River.",
-      "write_per_s": 34.7,
+      "write_per_s": 35,
       "written": 16
      },
      "tool": {
-      "all_s": 1.4,
+      "all_s": 1.39,
       "cpu_ms": null,
       "first_word_s": 0.79,
       "read_n": 220,
-      "read_per_s": 291.1,
+      "read_per_s": 291.9,
       "right": true,
       "text": "<|python_tag|>[get_order {\"order_id\": 4512}]",
-      "write_per_s": 34.6,
+      "write_per_s": 34.5,
       "written": 19
      }
     },
     "backend": "metal",
     "case": "model-Llama-3.2-1B",
-    "download_s": 19,
-    "free_mb": 1899,
-    "load_s": 0.8,
-    "takes_mb": 134
+    "download_s": 19.8,
+    "free_mb": 1901,
+    "load_s": 0.7,
+    "takes_mb": 123
    },
    {
     "asks": {
      "answer": {
-      "all_s": 2.4,
+      "all_s": 2.41,
       "cpu_ms": null,
-      "first_word_s": 0.63,
+      "first_word_s": 0.65,
       "read_n": 103,
-      "read_per_s": 180.5,
+      "read_per_s": 179.7,
       "right": true,
       "text": "Your order 4512 is currently **in transit** with the carrier **NordPost**. The expected delivery date is **December 28, 2026**.",
-      "write_per_s": 21.5,
+      "write_per_s": 21.6,
       "written": 37
      },
      "french": {
@@ -451,10 +334,10 @@
       "cpu_ms": null,
       "first_word_s": 0.58,
       "read_n": 58,
-      "read_per_s": 112.3,
+      "read_per_s": 112.4,
       "right": true,
       "text": "La capitale de la Portugal est Lisbonne, qui se trouve sur le fleuve Tagus.",
-      "write_per_s": 21.4,
+      "write_per_s": 21.5,
       "written": 19
      },
      "question": {
@@ -462,64 +345,64 @@
       "cpu_ms": null,
       "first_word_s": 0.53,
       "read_n": 38,
-      "read_per_s": 74.7,
+      "read_per_s": 74.4,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
       "write_per_s": 21.4,
       "written": 15
      },
      "tool": {
-      "all_s": 3.27,
+      "all_s": 3.28,
       "cpu_ms": null,
-      "first_word_s": 3.27,
+      "first_word_s": 3.28,
       "read_n": 323,
-      "read_per_s": 176.5,
+      "read_per_s": 176.4,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 21.5,
+      "write_per_s": 21.6,
       "written": 29
      }
     },
     "backend": "metal",
     "case": "model-Qwen3.5-2B",
-    "download_s": 29.9,
-    "free_mb": 1880,
-    "load_s": 2.3,
-    "takes_mb": 124
+    "download_s": 30.3,
+    "free_mb": 1877,
+    "load_s": 2.4,
+    "takes_mb": 125
    },
    {
     "asks": {
      "answer": {
-      "all_s": 1.76,
+      "all_s": 1.74,
       "cpu_ms": null,
-      "first_word_s": 0.49,
+      "first_word_s": 0.48,
       "read_n": 44,
-      "read_per_s": 99.5,
+      "read_per_s": 100.5,
       "right": true,
       "text": "Your order **4512** is currently **in transit** with **NordPost**. It is expected to be delivered on **2026-12-28**.",
-      "write_per_s": 25.6,
+      "write_per_s": 25.7,
       "written": 32
      },
      "french": {
-      "all_s": 0.98,
+      "all_s": 0.97,
       "cpu_ms": null,
       "first_word_s": 0.27,
       "read_n": 17,
-      "read_per_s": 90.7,
+      "read_per_s": 91.1,
       "right": true,
       "text": "La capitale du Portugal est Lisbonne, et elle se trouve sur la rivière Tagus.",
-      "write_per_s": 25.7,
+      "write_per_s": 26,
       "written": 19
      },
      "question": {
-      "all_s": 1.26,
+      "all_s": 1.22,
       "cpu_ms": null,
-      "first_word_s": 0.57,
+      "first_word_s": 0.55,
       "read_n": 37,
-      "read_per_s": 66.9,
+      "read_per_s": 69.1,
       "right": true,
       "text": "The capital of Portugal is Lisbon, and it lies on the Tagus River.",
-      "write_per_s": 24.7,
+      "write_per_s": 25.7,
       "written": 17
      },
      "tool": {
@@ -527,7 +410,7 @@
       "cpu_ms": null,
       "first_word_s": 1.61,
       "read_n": 120,
-      "read_per_s": 140,
+      "read_per_s": 139.8,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
       "write_per_s": 25.9,
@@ -536,177 +419,181 @@
     },
     "backend": "metal",
     "case": "model-LFM3-1.7B",
-    "download_s": 25.8,
-    "free_mb": 1954,
+    "download_s": 26.7,
+    "free_mb": 1946,
     "load_s": 0.9,
-    "takes_mb": 79
+    "takes_mb": 82
    },
    {
     "asks": {
      "answer": {
-      "all_s": 2.03,
+      "all_s": 1.98,
       "cpu_ms": null,
-      "first_word_s": 0.55,
+      "first_word_s": 0.52,
       "read_n": 44,
-      "read_per_s": 88.3,
+      "read_per_s": 94.6,
       "right": true,
       "text": "Your order 4512 is currently in transit via NordPost and is expected to be delivered on December 28, 2026.",
-      "write_per_s": 18.5,
+      "write_per_s": 18.8,
       "written": 27
      },
      "french": {
-      "all_s": 1.19,
+      "all_s": 1.27,
       "cpu_ms": null,
       "first_word_s": 0.33,
       "read_n": 17,
-      "read_per_s": 74.9,
+      "read_per_s": 74.2,
       "right": true,
       "text": "La capitale de Portugal est Lisbonne, qui se trouve sur le fleuve Tagus.",
-      "write_per_s": 21.4,
+      "write_per_s": 19.6,
       "written": 19
      },
      "question": {
-      "all_s": 1.29,
+      "all_s": 1.22,
       "cpu_ms": null,
-      "first_word_s": 0.4,
+      "first_word_s": 0.41,
       "read_n": 37,
-      "read_per_s": 96.4,
+      "read_per_s": 96,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 18.4,
+      "write_per_s": 20,
       "written": 16
      },
      "receipt_fr_12mp": {
-      "all_s": 15.13,
+      "all_s": 15.3,
       "cpu_ms": null,
       "first_word_s": 4.82,
       "read_n": 526,
-      "read_per_s": 113.9,
+      "read_per_s": 113.8,
       "right": "21 of 22",
       "text": "CAFÉ DES QUAIS\n14 rue des Tisserands, 69005 Lyon\nTél. 04 55 01 73 26\nTicket 20817 26/12/2026 13:42\nTable 7 Serveur: Inès\n2 x Soupe à l'oignon 17,80\n1 x Quiche lorraine 12,50\n1 x Salade niçoise 14,90\n3 x Eau gazeuse 50 cl 11,40\n1 x Tarte aux pommes 7,20\n2 x Café crème 6,60\nTOTAL EUR 70,40\nDont TVA 10,0 %\nCarte bancaire ****4471 70,40\nÉchange possible sous 14 jours avec ce ticket.\nSIRET 000 111 222 00033\nMerci et à bientôt !",
-      "write_per_s": 18.6,
+      "write_per_s": 18.3,
       "written": 189
      },
      "sign_fr_12mp": {
-      "all_s": 7.6,
+      "all_s": 7.75,
       "cpu_ms": null,
-      "first_word_s": 4.94,
+      "first_word_s": 5.01,
       "read_n": 527,
-      "read_per_s": 111.6,
+      "read_per_s": 109.8,
       "right": "7 of 7",
       "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88",
-      "write_per_s": 18.6,
+      "write_per_s": 18.1,
       "written": 49
      },
      "tool": {
-      "all_s": 1.97,
+      "all_s": 1.92,
       "cpu_ms": null,
-      "first_word_s": 1.97,
+      "first_word_s": 1.92,
       "read_n": 120,
-      "read_per_s": 122.7,
+      "read_per_s": 121.2,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 20.5,
+      "write_per_s": 21.9,
       "written": 18
      }
     },
     "backend": "metal",
     "case": "model-LFM3-VL-2B",
-    "download_s": 31,
-    "free_mb": 1581,
+    "download_s": 31.8,
+    "free_mb": 1580,
     "load_s": 1.9,
-    "takes_mb": 305
+    "takes_mb": 296
    },
    {
     "case": "model-MiniCPM5-2B",
-    "skipped": "2029 MB free"
+    "skipped": "2028 MB free"
    },
    {
     "case": "model-Gemma4-E2B",
-    "skipped": "2029 MB free"
+    "skipped": "2028 MB free"
+   },
+   {
+    "case": "model-Qwen2-VL-2B",
+    "skipped": "2010 MB free"
    }
   ],
   "chat_model": "qwen35 0.8B Q4_0",
   "cpu_library": null,
-  "date": "2026-12-26",
+  "date": "2026-12-31",
   "ram_mb": 3662
  },
  "iPhone 15, iOS 27": {
-  "app": "12bebb7cfcc7",
+  "app": "544b80abcf1c",
   "cases": [
    {
     "asks": {
      "answer": {
-      "all_s": 0.24,
+      "all_s": 0.27,
       "cpu_ms": null,
-      "first_word_s": 0.06,
+      "first_word_s": 0.08,
       "read_n": 40,
-      "read_per_s": 708.2,
+      "read_per_s": 584.2,
       "right": true,
       "text": "Your order 4512 is currently in transit and is expected to be delivered on 2026-12-28.",
-      "write_per_s": 139.4,
+      "write_per_s": 127.8,
       "written": 24
      },
      "french": {
-      "all_s": 0.16,
+      "all_s": 0.15,
       "cpu_ms": null,
       "first_word_s": 0.04,
       "read_n": 15,
-      "read_per_s": 897.2,
+      "read_per_s": 896.6,
       "right": true,
       "text": "La capitale de Portugal est Lisbonne, et elle se trouve sur la Tagus.",
-      "write_per_s": 139.9,
+      "write_per_s": 146.7,
       "written": 18
      },
      "question": {
-      "all_s": 0.37,
+      "all_s": 0.38,
       "cpu_ms": null,
-      "first_word_s": 0.27,
+      "first_word_s": 0.28,
       "read_n": 35,
-      "read_per_s": 133.2,
+      "read_per_s": 128.6,
       "right": true,
       "text": "The capital of Portugal is Lisbon, and it lies on the Tagus River.",
-      "write_per_s": 163.1,
+      "write_per_s": 162.1,
       "written": 17
      },
      "receipt_fr_12mp": {
-      "all_s": 2.82,
+      "all_s": 2.58,
       "cpu_ms": null,
-      "first_word_s": 0.55,
+      "first_word_s": 0.57,
       "read_n": 282,
-      "read_per_s": 691.2,
+      "read_per_s": 662.8,
       "right": "17 of 22",
       "text": "Café des Quais 14 rue des Tisserands, 69085 Lyon Tél. 04 55 01 73 26/12/2026 13:42 Ticket 20817 26/12/2026 13:42 Table 7  Servier: Inès 2 x Soupe à l'ongon 17,80 1 x Quiche Lorraine 12,50 1 x Salade noisice 14,90 3 x Eau gazeuse 50 cl 11,40 1 x Tart aux pommes 7,20 2 x Café crème 6,60  TOTAL EUR 70,40 Don't TVA 10,8 % Carte bancaire ***4471 Exchange possible 14 hours etc ticket. SITTEL 888 111 222 00833 Merci et à bientôt !",
-      "write_per_s": 86.7,
+      "write_per_s": 96.8,
       "written": 191
      },
      "sign_fr_12mp": {
-      "all_s": 1.21,
+      "all_s": 1.2,
       "cpu_ms": null,
       "first_word_s": 0.81,
       "read_n": 283,
-      "read_per_s": 441.9,
+      "read_per_s": 439.2,
       "right": "7 of 7",
       "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88",
-      "write_per_s": 128.5,
+      "write_per_s": 132,
       "written": 50
      },
      "tool": {
-      "all_s": 0.2,
+      "all_s": 0.22,
       "cpu_ms": null,
-      "first_word_s": 0.2,
+      "first_word_s": 0.22,
       "read_n": 141,
-      "read_per_s": 1327.1,
+      "read_per_s": 1325.6,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 145.4,
+      "write_per_s": 124.8,
       "written": 13
      }
     },
     "backend": "metal",
     "case": "model-LFM2.5-VL-450M",
-    "download_s": 11.8,
-    "free_mb": 2865,
+    "download_s": 10.3,
+    "free_mb": 2854,
     "load_s": 0.6,
     "takes_mb": 167
    },
@@ -717,10 +604,10 @@
       "cpu_ms": null,
       "first_word_s": 0.2,
       "read_n": 103,
-      "read_per_s": 624,
+      "read_per_s": 608.9,
       "right": true,
       "text": "Your order 4512 is currently in transit and is scheduled for delivery on **December 28, 2026**. It is being delivered by **NordPost**.",
-      "write_per_s": 60.4,
+      "write_per_s": 61.9,
       "written": 38
      },
      "french": {
@@ -728,129 +615,129 @@
       "cpu_ms": null,
       "first_word_s": 0.3,
       "read_n": 58,
-      "read_per_s": 205,
+      "read_per_s": 204.4,
       "right": true,
       "text": "Le capital de Portugal est Lisbonne, qui se trouve sur le Rhône.",
-      "write_per_s": 64,
+      "write_per_s": 64.7,
       "written": 15
      },
      "question": {
-      "all_s": 0.73,
+      "all_s": 0.72,
       "cpu_ms": null,
-      "first_word_s": 0.49,
+      "first_word_s": 0.48,
       "read_n": 38,
-      "read_per_s": 78.2,
+      "read_per_s": 80,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 65.3,
+      "write_per_s": 66.6,
       "written": 15
      },
      "receipt_fr_12mp": {
-      "all_s": 5.9,
+      "all_s": 5.79,
       "cpu_ms": null,
-      "first_word_s": 1.39,
+      "first_word_s": 1.38,
       "read_n": 528,
-      "read_per_s": 428.6,
+      "read_per_s": 425.5,
       "right": "22 of 22",
       "text": "CAFÉ DES QUAIS\n14 rue des Tisserands, 69005 Lyon\nTél. 04 55 01 73 26\nTicket 20817 26/12/2026 13:42\nTable 7 Serveur: Inès\n2 x Soupe à l'oignon\n17,80\n1 x Quiche lorraine\n12,50\n1 x Salade niçoise\n14,90\n3 x Eau gazeuse 50 cl\n11,40\n1 x Tarte aux pommes\n7,20\n2 x Café crème\n6,60\nTOTAL EUR\n70,40\nDont TVA 10,0 %\n6,40\nCarte bancaire ****4471\n70,40\nEchange possible sous 14 jours avec ce ticket.\nSIRET 000 111 222 00033\nMerci et à bientôt !",
-      "write_per_s": 55,
+      "write_per_s": 56.3,
       "written": 235
      },
      "sign_fr_12mp": {
-      "all_s": 2.41,
+      "all_s": 2.46,
       "cpu_ms": null,
-      "first_word_s": 1.43,
+      "first_word_s": 1.44,
       "read_n": 528,
-      "read_per_s": 415,
+      "read_per_s": 411.6,
       "right": "7 of 7",
       "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88",
-      "write_per_s": 59.7,
+      "write_per_s": 56.9,
       "written": 55
      },
      "tool": {
-      "all_s": 1.47,
+      "all_s": 1.45,
       "cpu_ms": null,
       "first_word_s": 0.57,
       "read_n": 323,
-      "read_per_s": 606.9,
+      "read_per_s": 603.3,
       "right": false,
       "text": "I don't have access to your order history or specific order details. To find out where your order 4512 is, I can help you check the order details by providing the order number.\n\nCould you please provide the order number?",
-      "write_per_s": 58.8,
+      "write_per_s": 60.1,
       "written": 50
      }
     },
     "backend": "metal",
     "case": "model-Qwen3.5-0.8B",
-    "download_s": 4.1,
-    "free_mb": 2716,
+    "download_s": 3.7,
+    "free_mb": 2712,
     "load_s": 1.1,
-    "takes_mb": 319
+    "takes_mb": 304
    },
    {
     "asks": {
      "answer": {
-      "all_s": 0.52,
+      "all_s": 0.51,
       "cpu_ms": null,
       "first_word_s": 0.1,
       "read_n": 75,
-      "read_per_s": 863.7,
+      "read_per_s": 860.9,
       "right": true,
       "text": "Your order 4512 is currently in transit with NordPost and expected to be delivered on December 28, 2026.",
-      "write_per_s": 77.7,
+      "write_per_s": 79.2,
       "written": 31
      },
      "french": {
-      "all_s": 0.33,
+      "all_s": 0.34,
       "cpu_ms": null,
       "first_word_s": 0.07,
       "read_n": 36,
-      "read_per_s": 617.8,
+      "read_per_s": 638.8,
       "right": false,
       "text": "La capitale de Pologne est Lissi, et elle se trouve sur la rivière Douro.",
-      "write_per_s": 86.2,
+      "write_per_s": 83.9,
       "written": 22
      },
      "question": {
-      "all_s": 0.32,
+      "all_s": 0.31,
       "cpu_ms": null,
       "first_word_s": 0.14,
       "read_n": 38,
-      "read_per_s": 298.9,
+      "read_per_s": 299.3,
       "right": false,
       "text": "The capital of Portugal is Lisbon, and it lies on the River Douro.",
-      "write_per_s": 90.9,
+      "write_per_s": 95.5,
       "written": 16
      },
      "tool": {
-      "all_s": 0.66,
+      "all_s": 0.67,
       "cpu_ms": null,
-      "first_word_s": 0.66,
+      "first_word_s": 0.67,
       "read_n": 201,
-      "read_per_s": 730,
+      "read_per_s": 689.3,
       "right": true,
       "text": "[get_order {\"order_id\": 4512}]",
-      "write_per_s": 80.3,
+      "write_per_s": 81,
       "written": 28
      }
     },
     "backend": "metal",
     "case": "model-Qwen3-0.6B",
-    "download_s": 13.4,
-    "free_mb": 2554,
+    "download_s": 11.6,
+    "free_mb": 2561,
     "load_s": 0.5,
-    "takes_mb": 367
+    "takes_mb": 366
    },
    {
     "asks": {
      "answer": {
-      "all_s": 0.62,
+      "all_s": 0.61,
       "cpu_ms": null,
       "first_word_s": 0.13,
       "read_n": 57,
-      "read_per_s": 534.8,
+      "read_per_s": 529.6,
       "right": true,
       "text": "Your order 4512 is currently in transit with NordPost and is expected to be delivered on 2026-12-28.",
-      "write_per_s": 55.9,
+      "write_per_s": 56.3,
       "written": 27
      },
      "french": {
@@ -858,10 +745,10 @@
       "cpu_ms": null,
       "first_word_s": 0.07,
       "read_n": 15,
-      "read_per_s": 388.6,
+      "read_per_s": 389.2,
       "right": true,
       "text": "La capitale du Portugal est Lisbonne, qui se trouve sur la rivière Tagus.",
-      "write_per_s": 56.4,
+      "write_per_s": 56.8,
       "written": 18
      },
      "question": {
@@ -869,10 +756,10 @@
       "cpu_ms": null,
       "first_word_s": 0.24,
       "read_n": 35,
-      "read_per_s": 146.2,
+      "read_per_s": 145.3,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 57.1,
+      "write_per_s": 57.3,
       "written": 16
      },
      "tool": {
@@ -880,61 +767,61 @@
       "cpu_ms": null,
       "first_word_s": 0.6,
       "read_n": 128,
-      "read_per_s": 394,
+      "read_per_s": 394.3,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 54.6,
+      "write_per_s": 55.7,
       "written": 13
      }
     },
     "backend": "metal",
     "case": "model-LFM2.5-1.2B",
-    "download_s": 24.2,
+    "download_s": 22.9,
     "free_mb": 2969,
     "load_s": 0.4,
-    "takes_mb": 21
+    "takes_mb": 30
    },
    {
     "asks": {
      "answer": {
-      "all_s": 0.55,
+      "all_s": 0.54,
       "cpu_ms": null,
       "first_word_s": 0.13,
       "read_n": 59,
-      "read_per_s": 552.6,
+      "read_per_s": 552,
       "right": false,
       "text": "<|python_tag|>[get_order {\"order_id\": 4512}]",
-      "write_per_s": 50.3,
+      "write_per_s": 50.4,
       "written": 19
      },
      "french": {
-      "all_s": 0.53,
+      "all_s": 0.52,
       "cpu_ms": null,
       "first_word_s": 0.12,
       "read_n": 15,
-      "read_per_s": 143,
+      "read_per_s": 142.4,
       "right": true,
       "text": "La capitale de Portugal est Lisbonne, et elle se trouve sur le fleuve Tagus.",
-      "write_per_s": 51.3,
+      "write_per_s": 51.6,
       "written": 20
      },
      "question": {
-      "all_s": 0.42,
+      "all_s": 0.43,
       "cpu_ms": null,
       "first_word_s": 0.11,
       "read_n": 56,
-      "read_per_s": 552.6,
+      "read_per_s": 551.6,
       "right": true,
       "text": "The capital of Portugal is Lisbon, and it lies on the Tagus River.",
-      "write_per_s": 52.3,
+      "write_per_s": 50.7,
       "written": 16
      },
      "tool": {
-      "all_s": 0.79,
+      "all_s": 0.78,
       "cpu_ms": null,
-      "first_word_s": 0.37,
+      "first_word_s": 0.36,
       "read_n": 220,
-      "read_per_s": 643,
+      "read_per_s": 643.6,
       "right": true,
       "text": "<|python_tag|>[get_order {\"order_id\": 4512}]",
       "write_per_s": 50.2,
@@ -943,7 +830,7 @@
     },
     "backend": "metal",
     "case": "model-Llama-3.2-1B",
-    "download_s": 26.2,
+    "download_s": 24.1,
     "free_mb": 2848,
     "load_s": 0.5,
     "takes_mb": 141
@@ -951,25 +838,25 @@
    {
     "asks": {
      "answer": {
-      "all_s": 1.54,
+      "all_s": 1.53,
       "cpu_ms": null,
-      "first_word_s": 0.34,
+      "first_word_s": 0.33,
       "read_n": 103,
-      "read_per_s": 364.8,
+      "read_per_s": 364.6,
       "right": true,
       "text": "Your order 4512 is currently **in transit** with the carrier **NordPost**. The expected delivery date is **December 28, 2026**.",
-      "write_per_s": 31.7,
+      "write_per_s": 31.8,
       "written": 37
      },
      "french": {
-      "all_s": 0.92,
+      "all_s": 0.91,
       "cpu_ms": null,
       "first_word_s": 0.3,
       "read_n": 58,
-      "read_per_s": 231.7,
+      "read_per_s": 232.2,
       "right": true,
       "text": "La capitale de la Portugal est Lisbonne, qui se trouve sur le fleuve Tagus.",
-      "write_per_s": 31.7,
+      "write_per_s": 31.8,
       "written": 19
      },
      "question": {
@@ -977,42 +864,42 @@
       "cpu_ms": null,
       "first_word_s": 0.33,
       "read_n": 38,
-      "read_per_s": 118.8,
+      "read_per_s": 119.4,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 32.3,
+      "write_per_s": 32.2,
       "written": 15
      },
      "tool": {
-      "all_s": 1.85,
+      "all_s": 1.86,
       "cpu_ms": null,
-      "first_word_s": 1.85,
+      "first_word_s": 1.86,
       "read_n": 323,
-      "read_per_s": 373.2,
+      "read_per_s": 372.5,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 31.6,
+      "write_per_s": 31.8,
       "written": 29
      }
     },
     "backend": "metal",
     "case": "model-Qwen3.5-2B",
-    "download_s": 39.9,
-    "free_mb": 2859,
+    "download_s": 40.1,
+    "free_mb": 2860,
     "load_s": 0.7,
-    "takes_mb": 75
+    "takes_mb": 74
    },
    {
     "asks": {
      "answer": {
-      "all_s": 1.11,
+      "all_s": 1.1,
       "cpu_ms": null,
-      "first_word_s": 0.24,
+      "first_word_s": 0.25,
       "read_n": 44,
-      "read_per_s": 203.7,
+      "read_per_s": 198.8,
       "right": true,
       "text": "Your order **4512** is currently **in transit** with **NordPost**. It is expected to be delivered on **2026-12-28**.",
-      "write_per_s": 37.8,
+      "write_per_s": 38.2,
       "written": 32
      },
      "french": {
@@ -1020,10 +907,10 @@
       "cpu_ms": null,
       "first_word_s": 0.14,
       "read_n": 17,
-      "read_per_s": 185.2,
+      "read_per_s": 184.7,
       "right": true,
       "text": "La capitale du Portugal est Lisbonne, et elle se trouve sur la rivière Tagus.",
-      "write_per_s": 38.5,
+      "write_per_s": 38.6,
       "written": 19
      },
      "question": {
@@ -1031,7 +918,7 @@
       "cpu_ms": null,
       "first_word_s": 0.28,
       "read_n": 37,
-      "read_per_s": 133,
+      "read_per_s": 134.8,
       "right": true,
       "text": "The capital of Portugal is Lisbon, and it lies on the Tagus River.",
       "write_per_s": 38.7,
@@ -1042,42 +929,42 @@
       "cpu_ms": null,
       "first_word_s": 0.91,
       "read_n": 120,
-      "read_per_s": 302.6,
+      "read_per_s": 301.8,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 37.7,
+      "write_per_s": 37.9,
       "written": 18
      }
     },
     "backend": "metal",
     "case": "model-LFM3-1.7B",
-    "download_s": 34.9,
+    "download_s": 31.2,
     "free_mb": 2932,
     "load_s": 0.6,
-    "takes_mb": 18
+    "takes_mb": 39
    },
    {
     "asks": {
      "answer": {
-      "all_s": 0.95,
+      "all_s": 0.94,
       "cpu_ms": null,
       "first_word_s": 0.21,
       "read_n": 44,
-      "read_per_s": 237.3,
+      "read_per_s": 237.2,
       "right": true,
       "text": "Your order 4512 is currently in transit via NordPost and is expected to be delivered on December 28, 2026.",
-      "write_per_s": 37.9,
+      "write_per_s": 38.1,
       "written": 27
      },
      "french": {
-      "all_s": 0.63,
+      "all_s": 0.61,
       "cpu_ms": null,
       "first_word_s": 0.14,
       "read_n": 17,
-      "read_per_s": 183.2,
+      "read_per_s": 184.7,
       "right": true,
       "text": "La capitale de Portugal est Lisbonne, qui se trouve sur le fleuve Tagus.",
-      "write_per_s": 38.3,
+      "write_per_s": 38.7,
       "written": 19
      },
      "question": {
@@ -1085,64 +972,64 @@
       "cpu_ms": null,
       "first_word_s": 0.15,
       "read_n": 37,
-      "read_per_s": 259.4,
+      "read_per_s": 252.9,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 37.9,
+      "write_per_s": 38.5,
       "written": 16
      },
      "receipt_fr_12mp": {
       "all_s": 7.39,
       "cpu_ms": null,
-      "first_word_s": 2.26,
+      "first_word_s": 2.27,
       "read_n": 526,
-      "read_per_s": 251.6,
+      "read_per_s": 249.2,
       "right": "21 of 22",
       "text": "CAFÉ DES QUAIS\n14 rue des Tisserands, 69005 Lyon\nTél. 04 55 01 73 26\nTicket 20817 26/12/2026 13:42\nTable 7 Serveur: Inès\n2 x Soupe à l'oignon 17,80\n1 x Quiche lorraine 12,50\n1 x Salade niçoise 14,90\n3 x Eau gazeuse 50 cl 11,40\n1 x Tarte aux pommes 7,20\n2 x Café crème 6,60\nTOTAL EUR 70,40\nDont TVA 10,0 %\nCarte bancaire ****4471 70,40\nÉchange possible sous 14 jours avec ce ticket.\nSIRET 000 111 222 00033\nMerci et à bientôt !",
-      "write_per_s": 37.6,
+      "write_per_s": 37.7,
       "written": 189
      },
      "sign_fr_12mp": {
-      "all_s": 3.7,
+      "all_s": 3.72,
       "cpu_ms": null,
-      "first_word_s": 2.38,
+      "first_word_s": 2.4,
       "read_n": 527,
-      "read_per_s": 237.5,
+      "read_per_s": 236,
       "right": "7 of 7",
       "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88",
-      "write_per_s": 37.8,
+      "write_per_s": 37.9,
       "written": 49
      },
      "tool": {
-      "all_s": 0.94,
+      "all_s": 0.93,
       "cpu_ms": null,
-      "first_word_s": 0.94,
+      "first_word_s": 0.93,
       "read_n": 120,
-      "read_per_s": 307.3,
+      "read_per_s": 310.9,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 37.4,
+      "write_per_s": 37.8,
       "written": 18
      }
     },
     "backend": "metal",
     "case": "model-LFM3-VL-2B",
-    "download_s": 41.1,
-    "free_mb": 2697,
+    "download_s": 38.1,
+    "free_mb": 2701,
     "load_s": 0.6,
-    "takes_mb": 305
+    "takes_mb": 300
    },
    {
     "asks": {
      "answer": {
       "all_s": 1.53,
       "cpu_ms": null,
-      "first_word_s": 0.29,
+      "first_word_s": 0.28,
       "read_n": 46,
-      "read_per_s": 193.6,
+      "read_per_s": 194,
       "right": true,
       "text": "Your order 4512 is currently in transit with NordPost. The expected delivery date is December 28, 2026. Let me know if you need further details!",
-      "write_per_s": 28.3,
+      "write_per_s": 28.4,
       "written": 35
      },
      "french": {
@@ -1150,7 +1037,7 @@
       "cpu_ms": null,
       "first_word_s": 0.19,
       "read_n": 19,
-      "read_per_s": 124.2,
+      "read_per_s": 123.5,
       "right": true,
       "text": "La capitale de la Portugal est Lisbonne, qui se situe sur la rivière Tagus.",
       "write_per_s": 28.7,
@@ -1161,10 +1048,10 @@
       "cpu_ms": null,
       "first_word_s": 0.41,
       "read_n": 39,
-      "read_per_s": 100.9,
+      "read_per_s": 100.4,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 28.3,
+      "write_per_s": 28.4,
       "written": 15
      },
      "tool": {
@@ -1172,32 +1059,108 @@
       "cpu_ms": null,
       "first_word_s": 1.68,
       "read_n": 256,
-      "read_per_s": 243.8,
+      "read_per_s": 239.8,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 27.3,
+      "write_per_s": 28.2,
       "written": 16
      }
     },
     "backend": "metal",
     "case": "model-MiniCPM5-2B",
-    "download_s": 51.1,
-    "free_mb": 2820,
+    "download_s": 48,
+    "free_mb": 2816,
     "load_s": 0.6,
-    "takes_mb": 162
+    "takes_mb": 167
    },
    {
     "case": "model-Gemma4-E2B",
-    "skipped": "2960 MB free"
+    "skipped": "2956 MB free"
+   },
+   {
+    "asks": {
+     "answer": {
+      "all_s": 1.05,
+      "cpu_ms": null,
+      "first_word_s": 0.18,
+      "read_n": 44,
+      "read_per_s": 281.4,
+      "right": true,
+      "text": "Your order 4512 is currently in transit with NordPost. The expected delivery date is 2026-12-28.",
+      "write_per_s": 37.2,
+      "written": 32
+     },
+     "french": {
+      "all_s": 0.58,
+      "cpu_ms": null,
+      "first_word_s": 0.32,
+      "read_n": 15,
+      "read_per_s": 50.8,
+      "right": true,
+      "text": "Lisbonne, fleuve Tagus.",
+      "write_per_s": 38.2,
+      "written": 10
+     },
+     "question": {
+      "all_s": 0.4,
+      "cpu_ms": null,
+      "first_word_s": 0.18,
+      "read_n": 34,
+      "read_per_s": 198.8,
+      "right": true,
+      "text": "Lisbon, Tagus River.",
+      "write_per_s": 36.9,
+      "written": 8
+     },
+     "receipt_fr_12mp": {
+      "all_s": 11.61,
+      "cpu_ms": null,
+      "first_word_s": 4.92,
+      "read_n": 520,
+      "read_per_s": 110.5,
+      "right": "22 of 22",
+      "text": "CAFÉ DES QUAI S\n14 rue des Tisserands, 69005 Lyon\nTél. 04 55 01 73 26\nTicket 20817 26/12/2026 13:42\nTable 7 Serveur: Inès\n\n2 x Soupe à l'oignon 17,80\n1 x Quiche lorraine 12,50\n1 x Salade niçoise 14,90\n3 x Eau gazeuse 50 cl 11,40\n1 x Tarte aux pommes 7,20\n2 x Café crème 6,60\n\nTOTAL EUR 70,40\n\nDonc TVA 10,0 % 6,40\nCarte bancaire ****4471 70,40\n\nÉchange possible sous 14 jours avec ce ticket.\nSIRET 000 111 222 00033\nMerci et à bientôt !",
+      "write_per_s": 36.6,
+      "written": 243
+     },
+     "sign_fr_12mp": {
+      "all_s": 6.69,
+      "cpu_ms": null,
+      "first_word_s": 5.05,
+      "read_n": 530,
+      "read_per_s": 109.9,
+      "right": "7 of 7",
+      "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88",
+      "write_per_s": 36.6,
+      "written": 60
+     },
+     "tool": {
+      "all_s": 0.53,
+      "cpu_ms": null,
+      "first_word_s": 0.18,
+      "read_n": 43,
+      "read_per_s": 275.6,
+      "right": false,
+      "text": "I'm sorry, but I'm unable to assist with that.",
+      "write_per_s": 37.4,
+      "written": 13
+     }
+    },
+    "backend": "metal",
+    "case": "model-Qwen2-VL-2B",
+    "download_s": 50.7,
+    "free_mb": 2163,
+    "load_s": 1.5,
+    "takes_mb": 853
    }
   ],
   "chat_model": "qwen35 0.8B Q4_0",
   "cpu_library": null,
-  "date": "2026-12-26",
+  "date": "2026-12-31",
   "ram_mb": 5688
  },
  "iPhone 18 Pro, iOS 27": {
-  "app": "12bebb7cfcc7",
+  "app": "544b80abcf1c",
   "cases": [
    {
     "asks": {
@@ -1206,21 +1169,21 @@
       "cpu_ms": null,
       "first_word_s": 0.03,
       "read_n": 40,
-      "read_per_s": 1816.7,
+      "read_per_s": 1807.2,
       "right": true,
       "text": "Your order 4512 is currently in transit and is expected to be delivered on 2026-12-28.",
-      "write_per_s": 364.5,
+      "write_per_s": 366,
       "written": 24
      },
      "french": {
       "all_s": 0.06,
       "cpu_ms": null,
-      "first_word_s": 0.03,
+      "first_word_s": 0.04,
       "read_n": 15,
-      "read_per_s": 2524.4,
+      "read_per_s": 2242.2,
       "right": true,
       "text": "La capitale de Portugal est Lisbonne, et elle se trouve sur la Tagus.",
-      "write_per_s": 346.3,
+      "write_per_s": 346.4,
       "written": 18
      },
      "question": {
@@ -1228,10 +1191,10 @@
       "cpu_ms": null,
       "first_word_s": 0.21,
       "read_n": 35,
-      "read_per_s": 164.8,
+      "read_per_s": 165.7,
       "right": true,
       "text": "The capital of Portugal is Lisbon, and it lies on the Tagus River.",
-      "write_per_s": 370.1,
+      "write_per_s": 370.5,
       "written": 17
      },
      "receipt_fr_12mp": {
@@ -1239,10 +1202,10 @@
       "cpu_ms": null,
       "first_word_s": 0.16,
       "read_n": 282,
-      "read_per_s": 2659.6,
+      "read_per_s": 2633.7,
       "right": "17 of 22",
       "text": "Café des Quais 14 rue des Tisserands, 69085 Lyon Tél. 04 55 01 73 26 12/2026 13:42 Ticket 20817 26/12/2026 13:42 Table 7  Servier: Inès 2 x Soupe à l'ongon 17,80 1 x Quiche Lorraine 12,50 1 x Salade noisice 14,90 3 x Eau gazeuse 50 cl 11,40 1 x Tart aux pommes 7,20 2 x Café crème 6,60  TOTAL EUR 70,40 Don't TVA 10,8 % Carte bancaire ***4471 Exchange possible 14 hours etc ticket. SITTEL 888 111 222 00833 Merci et à bientôt !",
-      "write_per_s": 365.1,
+      "write_per_s": 364.9,
       "written": 191
      },
      "sign_fr_12mp": {
@@ -1250,10 +1213,10 @@
       "cpu_ms": null,
       "first_word_s": 0.47,
       "read_n": 283,
-      "read_per_s": 681.7,
+      "read_per_s": 683.6,
       "right": "7 of 7",
       "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88",
-      "write_per_s": 366.5,
+      "write_per_s": 365,
       "written": 50
      },
      "tool": {
@@ -1261,18 +1224,18 @@
       "cpu_ms": null,
       "first_word_s": 0.06,
       "read_n": 141,
-      "read_per_s": 5776.1,
+      "read_per_s": 5675.4,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 370.1,
+      "write_per_s": 369.8,
       "written": 13
      }
     },
     "backend": "metal",
     "case": "model-LFM2.5-VL-450M",
-    "download_s": 10.9,
-    "free_mb": 3112,
-    "load_s": 0.4,
+    "download_s": 11.1,
+    "free_mb": 3110,
+    "load_s": 0.3,
     "takes_mb": 174
    },
    {
@@ -1282,97 +1245,97 @@
       "cpu_ms": null,
       "first_word_s": 0.05,
       "read_n": 103,
-      "read_per_s": 2414.7,
+      "read_per_s": 2369.8,
       "right": true,
       "text": "Your order 4512 is currently in transit and is scheduled for delivery on **December 28, 2026**. It is being delivered by **NordPost**.",
-      "write_per_s": 154.1,
+      "write_per_s": 155,
       "written": 38
      },
      "french": {
-      "all_s": 0.21,
+      "all_s": 0.22,
       "cpu_ms": null,
-      "first_word_s": 0.11,
+      "first_word_s": 0.12,
       "read_n": 58,
-      "read_per_s": 579,
+      "read_per_s": 523.8,
       "right": true,
       "text": "Le capital de Portugal est Lisbonne, qui se trouve sur le Rhône.",
-      "write_per_s": 155.3,
+      "write_per_s": 154.9,
       "written": 15
      },
      "question": {
-      "all_s": 0.42,
+      "all_s": 0.44,
       "cpu_ms": null,
-      "first_word_s": 0.32,
+      "first_word_s": 0.34,
       "read_n": 38,
-      "read_per_s": 118.7,
+      "read_per_s": 112.4,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 153.8,
+      "write_per_s": 155.3,
       "written": 15
      },
      "receipt_fr_12mp": {
       "all_s": 1.93,
       "cpu_ms": null,
-      "first_word_s": 0.38,
+      "first_word_s": 0.39,
       "read_n": 528,
-      "read_per_s": 1655.7,
+      "read_per_s": 1570.7,
       "right": "22 of 22",
       "text": "CAFÉ DES QUAIS\n14 rue des Tisserands, 69005 Lyon\nTél. 04 55 01 73 26\nTicket 20817 26/12/2026 13:42\nTable 7 Serveur: Inès\n2 x Soupe à l'oignon\n17,80\n1 x Quiche lorraine\n12,50\n1 x Salade niçoise\n14,90\n3 x Eau gazeuse 50 cl\n11,40\n1 x Tarte aux pommes\n7,20\n2 x Café crème\n6,60\nTOTAL EUR\n70,40\nDont TVA 10,0 %\n6,40\nCarte bancaire ****4471\n70,40\nEchange possible sous 14 jours avec ce ticket.\nSIRET 000 111 222 00033\nMerci et à bientôt !",
-      "write_per_s": 153.8,
+      "write_per_s": 154.9,
       "written": 235
      },
      "sign_fr_12mp": {
       "all_s": 0.76,
       "cpu_ms": null,
-      "first_word_s": 0.4,
+      "first_word_s": 0.41,
       "read_n": 528,
-      "read_per_s": 1553,
+      "read_per_s": 1502.1,
       "right": "7 of 7",
       "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88",
-      "write_per_s": 154.2,
+      "write_per_s": 156.1,
       "written": 55
      },
      "tool": {
-      "all_s": 0.53,
+      "all_s": 0.55,
       "cpu_ms": null,
-      "first_word_s": 0.21,
+      "first_word_s": 0.23,
       "read_n": 323,
-      "read_per_s": 1619.5,
+      "read_per_s": 1495,
       "right": false,
       "text": "I don't have access to your order history or specific order details. To find out where your order 4512 is, I can help you check the order details by providing the order number.\n\nCould you please provide the order number?",
-      "write_per_s": 155.4,
+      "write_per_s": 156,
       "written": 50
      }
     },
     "backend": "metal",
     "case": "model-Qwen3.5-0.8B",
     "download_s": 4,
-    "free_mb": 3036,
+    "free_mb": 3022,
     "load_s": 0.6,
-    "takes_mb": 218
+    "takes_mb": 217
    },
    {
     "asks": {
      "answer": {
       "all_s": 0.19,
       "cpu_ms": null,
-      "first_word_s": 0.03,
+      "first_word_s": 0.04,
       "read_n": 75,
-      "read_per_s": 3200.5,
+      "read_per_s": 3159.9,
       "right": true,
       "text": "Your order 4512 is currently in transit with NordPost and expected to be delivered on December 28, 2026.",
       "write_per_s": 195.1,
       "written": 31
      },
      "french": {
-      "all_s": 0.13,
+      "all_s": 0.14,
       "cpu_ms": null,
-      "first_word_s": 0.03,
+      "first_word_s": 0.04,
       "read_n": 36,
-      "read_per_s": 1857.8,
+      "read_per_s": 1791,
       "right": false,
       "text": "La capitale de Pologne est Lissi, et elle se trouve sur la rivière Douro.",
-      "write_per_s": 202.9,
+      "write_per_s": 204.1,
       "written": 22
      },
      "question": {
@@ -1380,10 +1343,10 @@
       "cpu_ms": null,
       "first_word_s": 0.07,
       "read_n": 38,
-      "read_per_s": 600.4,
+      "read_per_s": 610.9,
       "right": false,
       "text": "The capital of Portugal is Lisbon, and it lies on the River Douro.",
-      "write_per_s": 201.8,
+      "write_per_s": 203.1,
       "written": 16
      },
      "tool": {
@@ -1391,19 +1354,19 @@
       "cpu_ms": null,
       "first_word_s": 0.28,
       "read_n": 201,
-      "read_per_s": 1572.7,
+      "read_per_s": 1550.2,
       "right": true,
       "text": "[get_order {\"order_id\": 4512}]",
-      "write_per_s": 199.6,
+      "write_per_s": 198.1,
       "written": 28
      }
     },
     "backend": "metal",
     "case": "model-Qwen3-0.6B",
-    "download_s": 12.5,
-    "free_mb": 2843,
+    "download_s": 12.7,
+    "free_mb": 2842,
     "load_s": 0.3,
-    "takes_mb": 395
+    "takes_mb": 394
    },
    {
     "asks": {
@@ -1412,10 +1375,10 @@
       "cpu_ms": null,
       "first_word_s": 0.04,
       "read_n": 57,
-      "read_per_s": 1781.6,
+      "read_per_s": 1728.2,
       "right": true,
       "text": "Your order 4512 is currently in transit with NordPost and is expected to be delivered on 2026-12-28.",
-      "write_per_s": 138.9,
+      "write_per_s": 138.7,
       "written": 27
      },
      "french": {
@@ -1423,10 +1386,10 @@
       "cpu_ms": null,
       "first_word_s": 0.04,
       "read_n": 15,
-      "read_per_s": 933.9,
+      "read_per_s": 932.3,
       "right": true,
       "text": "La capitale du Portugal est Lisbonne, qui se trouve sur la rivière Tagus.",
-      "write_per_s": 139.8,
+      "write_per_s": 140.1,
       "written": 18
      },
      "question": {
@@ -1434,28 +1397,28 @@
       "cpu_ms": null,
       "first_word_s": 0.15,
       "read_n": 35,
-      "read_per_s": 239.6,
+      "read_per_s": 237.8,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 139.5,
+      "write_per_s": 138.9,
       "written": 16
      },
      "tool": {
-      "all_s": 0.15,
+      "all_s": 0.16,
       "cpu_ms": null,
-      "first_word_s": 0.15,
+      "first_word_s": 0.16,
       "read_n": 128,
-      "read_per_s": 2519.9,
+      "read_per_s": 2484.9,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 138.9,
+      "write_per_s": 138.8,
       "written": 13
      }
     },
     "backend": "metal",
     "case": "model-LFM2.5-1.2B",
-    "download_s": 22.7,
-    "free_mb": 3258,
+    "download_s": 23,
+    "free_mb": 3257,
     "load_s": 0.2,
     "takes_mb": 12
    },
@@ -1466,7 +1429,7 @@
       "cpu_ms": null,
       "first_word_s": 0.04,
       "read_n": 59,
-      "read_per_s": 1814.7,
+      "read_per_s": 1763.6,
       "right": false,
       "text": "<|python_tag|>[get_order {\"order_id\": 4512}]",
       "write_per_s": 125.2,
@@ -1477,21 +1440,21 @@
       "cpu_ms": null,
       "first_word_s": 0.05,
       "read_n": 15,
-      "read_per_s": 348.7,
+      "read_per_s": 343.2,
       "right": true,
       "text": "La capitale de Portugal est Lisbonne, et elle se trouve sur le fleuve Tagus.",
-      "write_per_s": 126,
+      "write_per_s": 126.2,
       "written": 20
      },
      "question": {
       "all_s": 0.19,
       "cpu_ms": null,
-      "first_word_s": 0.06,
+      "first_word_s": 0.07,
       "read_n": 56,
-      "read_per_s": 905.5,
+      "read_per_s": 895.3,
       "right": true,
       "text": "The capital of Portugal is Lisbon, and it lies on the Tagus River.",
-      "write_per_s": 126.6,
+      "write_per_s": 126.1,
       "written": 16
      },
      "tool": {
@@ -1499,31 +1462,31 @@
       "cpu_ms": null,
       "first_word_s": 0.08,
       "read_n": 220,
-      "read_per_s": 3309.7,
+      "read_per_s": 3218.8,
       "right": true,
       "text": "<|python_tag|>[get_order {\"order_id\": 4512}]",
-      "write_per_s": 122.4,
+      "write_per_s": 124.5,
       "written": 19
      }
     },
     "backend": "metal",
     "case": "model-Llama-3.2-1B",
-    "download_s": 25.1,
+    "download_s": 25.4,
     "free_mb": 3136,
     "load_s": 0.3,
-    "takes_mb": 135
+    "takes_mb": 133
    },
    {
     "asks": {
      "answer": {
-      "all_s": 0.56,
+      "all_s": 0.58,
       "cpu_ms": null,
-      "first_word_s": 0.09,
+      "first_word_s": 0.1,
       "read_n": 103,
-      "read_per_s": 1469.6,
+      "read_per_s": 1369.7,
       "right": true,
       "text": "Your order 4512 is currently **in transit** with the carrier **NordPost**. The expected delivery date is **December 28, 2026**.",
-      "write_per_s": 77.9,
+      "write_per_s": 77.5,
       "written": 37
      },
      "french": {
@@ -1531,10 +1494,10 @@
       "cpu_ms": null,
       "first_word_s": 0.11,
       "read_n": 58,
-      "read_per_s": 629.9,
+      "read_per_s": 616.8,
       "right": true,
       "text": "La capitale de la Portugal est Lisbonne, qui se trouve sur le fleuve Tagus.",
-      "write_per_s": 77.6,
+      "write_per_s": 78,
       "written": 19
      },
      "question": {
@@ -1542,30 +1505,30 @@
       "cpu_ms": null,
       "first_word_s": 0.15,
       "read_n": 38,
-      "read_per_s": 267,
+      "read_per_s": 258.5,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 78,
+      "write_per_s": 77.8,
       "written": 15
      },
      "tool": {
-      "all_s": 0.6,
+      "all_s": 0.61,
       "cpu_ms": null,
-      "first_word_s": 0.6,
+      "first_word_s": 0.61,
       "read_n": 323,
-      "read_per_s": 1545.1,
+      "read_per_s": 1512.9,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 78,
+      "write_per_s": 77.6,
       "written": 29
      }
     },
     "backend": "metal",
     "case": "model-Qwen3.5-2B",
-    "download_s": 40.2,
-    "free_mb": 3147,
+    "download_s": 39.8,
+    "free_mb": 3146,
     "load_s": 0.4,
-    "takes_mb": 49
+    "takes_mb": 51
    },
    {
     "asks": {
@@ -1574,10 +1537,10 @@
       "cpu_ms": null,
       "first_word_s": 0.08,
       "read_n": 44,
-      "read_per_s": 647.2,
+      "read_per_s": 635,
       "right": true,
       "text": "Your order **4512** is currently **in transit** with **NordPost**. It is expected to be delivered on **2026-12-28**.",
-      "write_per_s": 92.5,
+      "write_per_s": 92.1,
       "written": 32
      },
      "french": {
@@ -1585,10 +1548,10 @@
       "cpu_ms": null,
       "first_word_s": 0.07,
       "read_n": 17,
-      "read_per_s": 374.9,
+      "read_per_s": 367.8,
       "right": true,
       "text": "La capitale du Portugal est Lisbonne, et elle se trouve sur la rivière Tagus.",
-      "write_per_s": 93.4,
+      "write_per_s": 93,
       "written": 19
      },
      "question": {
@@ -1596,10 +1559,10 @@
       "cpu_ms": null,
       "first_word_s": 0.15,
       "read_n": 37,
-      "read_per_s": 255.2,
+      "read_per_s": 251.9,
       "right": true,
       "text": "The capital of Portugal is Lisbon, and it lies on the Tagus River.",
-      "write_per_s": 92.9,
+      "write_per_s": 92.2,
       "written": 17
      },
      "tool": {
@@ -1607,7 +1570,7 @@
       "cpu_ms": null,
       "first_word_s": 0.31,
       "read_n": 120,
-      "read_per_s": 1194.5,
+      "read_per_s": 1179.3,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
       "write_per_s": 92.4,
@@ -1616,8 +1579,8 @@
     },
     "backend": "metal",
     "case": "model-LFM3-1.7B",
-    "download_s": 34.1,
-    "free_mb": 3217,
+    "download_s": 36.6,
+    "free_mb": 3219,
     "load_s": 0.4,
     "takes_mb": 15
    },
@@ -1628,7 +1591,7 @@
       "cpu_ms": null,
       "first_word_s": 0.07,
       "read_n": 44,
-      "read_per_s": 704,
+      "read_per_s": 700.9,
       "right": true,
       "text": "Your order 4512 is currently in transit via NordPost and is expected to be delivered on December 28, 2026.",
       "write_per_s": 92.4,
@@ -1639,10 +1602,10 @@
       "cpu_ms": null,
       "first_word_s": 0.07,
       "read_n": 17,
-      "read_per_s": 374.1,
+      "read_per_s": 367.8,
       "right": true,
       "text": "La capitale de Portugal est Lisbonne, qui se trouve sur le fleuve Tagus.",
-      "write_per_s": 93.4,
+      "write_per_s": 93.3,
       "written": 19
      },
      "question": {
@@ -1650,32 +1613,32 @@
       "cpu_ms": null,
       "first_word_s": 0.08,
       "read_n": 37,
-      "read_per_s": 495.9,
+      "read_per_s": 487.7,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 93,
+      "write_per_s": 92.8,
       "written": 16
      },
      "receipt_fr_12mp": {
-      "all_s": 2.59,
+      "all_s": 2.6,
       "cpu_ms": null,
       "first_word_s": 0.53,
       "read_n": 526,
-      "read_per_s": 1150.1,
+      "read_per_s": 1118.1,
       "right": "21 of 22",
       "text": "CAFÉ DES QUAIS\n14 rue des Tisserands, 69005 Lyon\nTél. 04 55 01 73 26\nTicket 20817 26/12/2026 13:42\nTable 7 Serveur: Inès\n2 x Soupe à l'oignon 17,80\n1 x Quiche lorraine 12,50\n1 x Salade niçoise 14,90\n3 x Eau gazeuse 50 cl 11,40\n1 x Tarte aux pommes 7,20\n2 x Café crème 6,60\nTOTAL EUR 70,40\nDont TVA 10,0 %\nCarte bancaire ****4471 70,40\nÉchange possible sous 14 jours avec ce ticket.\nSIRET 000 111 222 00033\nMerci et à bientôt !",
-      "write_per_s": 92.1,
+      "write_per_s": 91.8,
       "written": 189
      },
      "sign_fr_12mp": {
-      "all_s": 1.18,
+      "all_s": 1.19,
       "cpu_ms": null,
       "first_word_s": 0.65,
       "read_n": 527,
-      "read_per_s": 923.4,
+      "read_per_s": 898.9,
       "right": "7 of 7",
       "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88",
-      "write_per_s": 92,
+      "write_per_s": 91.8,
       "written": 49
      },
      "tool": {
@@ -1683,19 +1646,19 @@
       "cpu_ms": null,
       "first_word_s": 0.31,
       "read_n": 120,
-      "read_per_s": 1207.8,
+      "read_per_s": 1188.1,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 92,
+      "write_per_s": 92.3,
       "written": 18
      }
     },
     "backend": "metal",
     "case": "model-LFM3-VL-2B",
-    "download_s": 40.9,
-    "free_mb": 2994,
+    "download_s": 47.4,
+    "free_mb": 2959,
     "load_s": 0.3,
-    "takes_mb": 291
+    "takes_mb": 293
    },
    {
     "asks": {
@@ -1704,10 +1667,10 @@
       "cpu_ms": null,
       "first_word_s": 0.09,
       "read_n": 46,
-      "read_per_s": 646,
+      "read_per_s": 625.5,
       "right": true,
       "text": "Your order 4512 is currently in transit with NordPost. The expected delivery date is December 28, 2026. Let me know if you need further details!",
-      "write_per_s": 66.9,
+      "write_per_s": 67.6,
       "written": 35
      },
      "french": {
@@ -1715,10 +1678,10 @@
       "cpu_ms": null,
       "first_word_s": 0.09,
       "read_n": 19,
-      "read_per_s": 276.6,
+      "read_per_s": 272.9,
       "right": true,
       "text": "La capitale de la Portugal est Lisbonne, qui se situe sur la rivière Tagus.",
-      "write_per_s": 67.1,
+      "write_per_s": 67.4,
       "written": 21
      },
      "question": {
@@ -1726,646 +1689,291 @@
       "cpu_ms": null,
       "first_word_s": 0.24,
       "read_n": 39,
-      "read_per_s": 167.1,
+      "read_per_s": 165.8,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 68.4,
+      "write_per_s": 68.5,
       "written": 15
      },
      "tool": {
-      "all_s": 0.41,
+      "all_s": 0.42,
       "cpu_ms": null,
-      "first_word_s": 0.41,
+      "first_word_s": 0.42,
       "read_n": 256,
-      "read_per_s": 1616.3,
+      "read_per_s": 1582.3,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 66.5,
+      "write_per_s": 66.4,
       "written": 16
      }
     },
     "backend": "metal",
     "case": "model-MiniCPM5-2B",
-    "download_s": 50.7,
-    "free_mb": 3107,
+    "download_s": 59,
+    "free_mb": 3109,
     "load_s": 0.4,
-    "takes_mb": 138
+    "takes_mb": 106
    },
    {
     "case": "model-Gemma4-E2B",
-    "skipped": "3247 MB free"
+    "skipped": "3249 MB free"
+   },
+   {
+    "asks": {
+     "answer": {
+      "all_s": 0.4,
+      "cpu_ms": null,
+      "first_word_s": 0.06,
+      "read_n": 44,
+      "read_per_s": 926.1,
+      "right": true,
+      "text": "Your order 4512 is currently in transit with NordPost. The expected delivery date is 2026-12-28.",
+      "write_per_s": 95.1,
+      "written": 32
+     },
+     "french": {
+      "all_s": 0.25,
+      "cpu_ms": null,
+      "first_word_s": 0.15,
+      "read_n": 15,
+      "read_per_s": 110.6,
+      "right": true,
+      "text": "Lisbonne, fleuve Tagus.",
+      "write_per_s": 96.3,
+      "written": 10
+     },
+     "question": {
+      "all_s": 0.14,
+      "cpu_ms": null,
+      "first_word_s": 0.06,
+      "read_n": 34,
+      "read_per_s": 617.9,
+      "right": true,
+      "text": "Lisbon, Tagus River.",
+      "write_per_s": 96.1,
+      "written": 8
+     },
+     "receipt_fr_12mp": {
+      "all_s": 3.82,
+      "cpu_ms": null,
+      "first_word_s": 1.25,
+      "read_n": 520,
+      "read_per_s": 454.3,
+      "right": "22 of 22",
+      "text": "CAFÉ DES QUAI S\n14 rue des Tisserands, 69005 Lyon\nTél. 04 55 01 73 26\nTicket 20817 26/12/2026 13:42\nTable 7 Serveur: Inès\n\n2 x Soupe à l'oignon 17,80\n1 x Quiche lorraine 12,50\n1 x Salade niçoise 14,90\n3 x Eau gazeuse 50 cl 11,40\n1 x Tarte aux pommes 7,20\n2 x Café crème 6,60\n\nTOTAL EUR 70,40\n\nDonc TVA 10,0 % 6,40\nCarte bancaire ****4471 70,40\n\nÉchange possible sous 14 jours avec ce ticket.\nSIRET 000 111 222 00033\nMerci et à bientôt !",
+      "write_per_s": 94.9,
+      "written": 243
+     },
+     "sign_fr_12mp": {
+      "all_s": 2.01,
+      "cpu_ms": null,
+      "first_word_s": 1.38,
+      "read_n": 530,
+      "read_per_s": 417.5,
+      "right": "7 of 7",
+      "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88",
+      "write_per_s": 95.4,
+      "written": 60
+     },
+     "tool": {
+      "all_s": 0.19,
+      "cpu_ms": null,
+      "first_word_s": 0.06,
+      "read_n": 43,
+      "read_per_s": 909.8,
+      "right": false,
+      "text": "I'm sorry, but I'm unable to assist with that.",
+      "write_per_s": 96,
+      "written": 13
+     }
+    },
+    "backend": "metal",
+    "case": "model-Qwen2-VL-2B",
+    "download_s": 63.6,
+    "free_mb": 2459,
+    "load_s": 0.4,
+    "takes_mb": 848
    }
   ],
   "chat_model": "qwen35 0.8B Q4_0",
   "cpu_library": null,
-  "date": "2026-12-26",
+  "date": "2026-12-31",
   "ram_mb": 11630
  },
- "samsung SM-M326B, Android 11": {
-  "app": "12bebb7cfcc7",
-  "cases": [
-   {
-    "asks": {
-     "answer": {
-      "all_s": 0.89,
-      "cpu_ms": 1820,
-      "first_word_s": 0.3,
-      "read_n": 40,
-      "read_per_s": 147.9,
-      "right": true,
-      "text": "Your order 4512 is currently in transit and is expected to be delivered on 2026-12-28.",
-      "write_per_s": 41.3,
-      "written": 24
-     },
-     "french": {
-      "all_s": 0.54,
-      "cpu_ms": 1170,
-      "first_word_s": 0.14,
-      "read_n": 15,
-      "read_per_s": 154.9,
-      "right": true,
-      "text": "La capitale de Portugal est Lisbonne, et elle se trouve sur la Tagus.",
-      "write_per_s": 43.9,
-      "written": 18
-     },
-     "question": {
-      "all_s": 0.64,
-      "cpu_ms": 1260,
-      "first_word_s": 0.24,
-      "read_n": 35,
-      "read_per_s": 172.7,
-      "right": true,
-      "text": "The capital of Portugal is Lisbon, and it lies on the Tagus River.",
-      "write_per_s": 43,
-      "written": 17
-     },
-     "receipt_fr_12mp": {
-      "all_s": 9.85,
-      "cpu_ms": 20130,
-      "first_word_s": 5.04,
-      "read_n": 222,
-      "read_per_s": 45.6,
-      "right": "15 of 22",
-      "text": "Café des Quais\n14 rue des Tisserands, 69085 Lyon\nTel. 04 55 81 73 26\nTicket 2087 26/12/2023 13:42\nTable 7  Servoir: Ines\n2 x Soupe à l'original 17,80\n1 x Quiche Lorraine 12,50\n1 x Salade noisette 14,90\n3 x Eau gazeuse 50 cl 11,40\n1 x Tarte aux pommes 7,20\n2 x Café crème 6,60\nTOTAL EUR 70,40\nDon't TVA 10,0 %\nCarte bancaire 333471\nExchange possible 14 hours etc. ticket: SIREN 111 22 8838\nMerci et à bientôt !",
-      "write_per_s": 39,
-      "written": 186
-     },
-     "sign_fr_12mp": {
-      "all_s": 6.32,
-      "cpu_ms": 12960,
-      "first_word_s": 5.08,
-      "read_n": 223,
-      "read_per_s": 45.7,
-      "right": "7 of 7",
-      "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7h 30 à 19h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88",
-      "write_per_s": 40.7,
-      "written": 50
-     },
-     "tool": {
-      "all_s": 1.14,
-      "cpu_ms": 2340,
-      "first_word_s": 1.14,
-      "read_n": 141,
-      "read_per_s": 177.8,
-      "right": true,
-      "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 41.9,
-      "written": 13
-     }
-    },
-    "backend": "cpu",
-    "case": "model-LFM2.5-VL-450M",
-    "download_s": 21.8,
-    "free_mb": 2853,
-    "load_s": 1.2,
-    "takes_mb": 242
-   },
-   {
-    "asks": {
-     "answer": {
-      "all_s": 3.43,
-      "cpu_ms": 7010,
-      "first_word_s": 1.65,
-      "read_n": 103,
-      "read_per_s": 65.9,
-      "right": true,
-      "text": "Your order 4512 is currently in transit and is scheduled for delivery on December 28, 2026.",
-      "write_per_s": 15.9,
-      "written": 28
-     },
-     "french": {
-      "all_s": 2.09,
-      "cpu_ms": 4300,
-      "first_word_s": 0.92,
-      "read_n": 58,
-      "read_per_s": 69.1,
-      "right": true,
-      "text": "Le capital de la Portugal est Lisbonne, qui se trouve sur le fleuve Tagus.",
-      "write_per_s": 16.4,
-      "written": 19
-     },
-     "question": {
-      "all_s": 1.58,
-      "cpu_ms": 3180,
-      "first_word_s": 0.66,
-      "read_n": 38,
-      "read_per_s": 65.5,
-      "right": true,
-      "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 16.5,
-      "written": 15
-     },
-     "receipt_fr_12mp": {
-      "all_s": 25.44,
-      "cpu_ms": 51700,
-      "first_word_s": 10.39,
-      "read_n": 300,
-      "read_per_s": 29.6,
-      "right": "22 of 22",
-      "text": "CAFÉ DES QUAIS\n14 rue des Tisserands, 69005 Lyon\nTél. 04 55 01 73 26\nTicket 20817 26/12/2026 13:42\nTable 7 Serviteur: Inès\n2 x Soupe à l'oignon 17,80\n1 x Quiche lorraine 12,50\n1 x Salade niçoise 14,90\n3 x Eau gazeuse 50 cl 11,40\n1 x Tarte aux pommes 7,20\n2 x Café crème 6,60\nTOTAL EUR 70,40\nDont TVA 10,0 % 6,40\nCarte bancaire ****4471 70,40\nEchange possible sous 14 jours avec ce ticket.\nSIRET 000 111 222 00833\nMerci et à bientôt !",
-      "write_per_s": 15.8,
-      "written": 235
-     },
-     "sign_fr_12mp": {
-      "all_s": 13.89,
-      "cpu_ms": 28420,
-      "first_word_s": 10.36,
-      "read_n": 300,
-      "read_per_s": 29.6,
-      "right": "7 of 7",
-      "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88",
-      "write_per_s": 15.8,
-      "written": 55
-     },
-     "tool": {
-      "all_s": 7.92,
-      "cpu_ms": 16050,
-      "first_word_s": 4.74,
-      "read_n": 323,
-      "read_per_s": 69.5,
-      "right": false,
-      "text": "I don't have access to your order history or specific order details. To find out where your order 4512 is, I can try to look up the order details using the order number.\n\nCould you please provide the order number?",
-      "write_per_s": 15.9,
-      "written": 50
-     }
-    },
-    "backend": "cpu",
-    "case": "model-Qwen3.5-0.8B",
-    "download_s": 7.4,
-    "free_mb": 2477,
-    "load_s": 3.9,
-    "takes_mb": 750
-   },
-   {
-    "asks": {
-     "answer": {
-      "all_s": 3.34,
-      "cpu_ms": 6880,
-      "first_word_s": 1.08,
-      "read_n": 75,
-      "read_per_s": 75.6,
-      "right": true,
-      "text": "Your order 4512 is currently in transit with NordPost and expected to be delivered on December 28, 2026.",
-      "write_per_s": 13.9,
-      "written": 31
-     },
-     "french": {
-      "all_s": 1.46,
-      "cpu_ms": 3070,
-      "first_word_s": 0.44,
-      "read_n": 36,
-      "read_per_s": 91.6,
-      "right": false,
-      "text": "La capitale de Pologne est Lissiennes, et elle se trouve sur la rivière Douro.",
-      "write_per_s": 23,
-      "written": 23
-     },
-     "question": {
-      "all_s": 1.16,
-      "cpu_ms": 2290,
-      "first_word_s": 0.48,
-      "read_n": 38,
-      "read_per_s": 97.2,
-      "right": false,
-      "text": "The capital of Portugal is Lisbon, and it lies on the River Douro.",
-      "write_per_s": 23.7,
-      "written": 16
-     },
-     "tool": {
-      "all_s": 3.7,
-      "cpu_ms": 7500,
-      "first_word_s": 3.7,
-      "read_n": 201,
-      "read_per_s": 93.7,
-      "right": true,
-      "text": "[get_order {\"order_id\": 4512}]",
-      "write_per_s": 19,
-      "written": 28
-     }
-    },
-    "backend": "cpu",
-    "case": "model-Qwen3-0.6B",
-    "download_s": 24.4,
-    "free_mb": 2480,
-    "load_s": 2.7,
-    "takes_mb": 845
-   },
-   {
-    "asks": {
-     "answer": {
-      "all_s": 3.66,
-      "cpu_ms": 7470,
-      "first_word_s": 1.19,
-      "read_n": 57,
-      "read_per_s": 51.1,
-      "right": true,
-      "text": "Your order 4512 is currently **in transit** and is being handled by **NordPost**. The expected delivery date is **December 28, 2026**.",
-      "write_per_s": 14.6,
-      "written": 36
-     },
-     "french": {
-      "all_s": 1.62,
-      "cpu_ms": 3400,
-      "first_word_s": 0.44,
-      "read_n": 15,
-      "read_per_s": 49,
-      "right": true,
-      "text": "La capitale du Portugal est Lisbonne, qui se trouve sur la rivière Tagus.",
-      "write_per_s": 14.5,
-      "written": 18
-     },
-     "question": {
-      "all_s": 1.81,
-      "cpu_ms": 3660,
-      "first_word_s": 0.74,
-      "read_n": 35,
-      "read_per_s": 52.9,
-      "right": true,
-      "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 15,
-      "written": 16
-     },
-     "tool": {
-      "all_s": 3.26,
-      "cpu_ms": 6720,
-      "first_word_s": 3.26,
-      "read_n": 128,
-      "read_per_s": 56.3,
-      "right": true,
-      "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 14.8,
-      "written": 13
-     }
-    },
-    "backend": "cpu",
-    "case": "model-LFM2.5-1.2B",
-    "download_s": 44.2,
-    "free_mb": 2618,
-    "load_s": 2.2,
-    "takes_mb": 723
-   },
-   {
-    "asks": {
-     "answer": {
-      "all_s": 3.33,
-      "cpu_ms": 6770,
-      "first_word_s": 1.55,
-      "read_n": 59,
-      "read_per_s": 40.5,
-      "right": false,
-      "text": "<|python_tag|>[get_order {\"order_id\": 4512}]",
-      "write_per_s": 10.9,
-      "written": 19
-     },
-     "french": {
-      "all_s": 2.03,
-      "cpu_ms": 4240,
-      "first_word_s": 0.43,
-      "read_n": 15,
-      "read_per_s": 42.7,
-      "right": true,
-      "text": "La capitale de Portugal est Lisbonne, et elle se trouve sur le fleuve Tagus.",
-      "write_per_s": 12.6,
-      "written": 20
-     },
-     "question": {
-      "all_s": 2.4,
-      "cpu_ms": 4850,
-      "first_word_s": 1.16,
-      "read_n": 56,
-      "read_per_s": 52.4,
-      "right": true,
-      "text": "The capital of Portugal is Lisbon, and it lies on the Tagus River.",
-      "write_per_s": 12.9,
-      "written": 16
-     },
-     "tool": {
-      "all_s": 6,
-      "cpu_ms": 12270,
-      "first_word_s": 4.34,
-      "read_n": 220,
-      "read_per_s": 51.7,
-      "right": true,
-      "text": "<|python_tag|>[get_order {\"order_id\": 4512}]",
-      "write_per_s": 11.9,
-      "written": 19
-     }
-    },
-    "backend": "cpu",
-    "case": "model-Llama-3.2-1B",
-    "download_s": 49.3,
-    "free_mb": 2422,
-    "load_s": 4.2,
-    "takes_mb": 930
-   },
-   {
-    "asks": {
-     "answer": {
-      "all_s": 7.8,
-      "cpu_ms": 15850,
-      "first_word_s": 3.41,
-      "read_n": 103,
-      "read_per_s": 31.7,
-      "right": true,
-      "text": "Your order 4512 is currently in transit with the carrier NordPost. The expected delivery date is December 28, 2026.",
-      "write_per_s": 7.6,
-      "written": 33
-     },
-     "french": {
-      "all_s": 4.61,
-      "cpu_ms": 9530,
-      "first_word_s": 1.98,
-      "read_n": 58,
-      "read_per_s": 31.7,
-      "right": false,
-      "text": "La capitale de la Pologne est Varsovie, qui se trouve sur la Vistule.",
-      "write_per_s": 7.7,
-      "written": 20
-     },
-     "question": {
-      "all_s": 3.37,
-      "cpu_ms": 6810,
-      "first_word_s": 1.42,
-      "read_n": 38,
-      "read_per_s": 30.1,
-      "right": true,
-      "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 7.8,
-      "written": 15
-     },
-     "tool": {
-      "all_s": 13.85,
-      "cpu_ms": 28180,
-      "first_word_s": 13.85,
-      "read_n": 323,
-      "read_per_s": 32.6,
-      "right": true,
-      "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 7.7,
-      "written": 29
-     }
-    },
-    "backend": "cpu",
-    "case": "model-Qwen3.5-2B",
-    "download_s": 78.1,
-    "free_mb": 2015,
-    "load_s": 8.3,
-    "takes_mb": 1243
-   },
-   {
-    "asks": {
-     "answer": {
-      "all_s": 4.81,
-      "cpu_ms": 9820,
-      "first_word_s": 1.45,
-      "read_n": 44,
-      "read_per_s": 32.9,
-      "right": true,
-      "text": "Your order **4512** is currently **in transit** with **NordPost**. It is expected to be delivered on **2026-12-28**.",
-      "write_per_s": 9.6,
-      "written": 32
-     },
-     "french": {
-      "all_s": 2.6,
-      "cpu_ms": 5410,
-      "first_word_s": 0.74,
-      "read_n": 17,
-      "read_per_s": 31.4,
-      "right": true,
-      "text": "La capitale du Portugal est Lisbonne, et elle se trouve sur la rivière Tagus.",
-      "write_per_s": 9.8,
-      "written": 19
-     },
-     "question": {
-      "all_s": 2.91,
-      "cpu_ms": 5890,
-      "first_word_s": 1.17,
-      "read_n": 37,
-      "read_per_s": 35.1,
-      "right": true,
-      "text": "The capital of Portugal is Lisbon, and it lies on the Tagus River.",
-      "write_per_s": 9.8,
-      "written": 17
-     },
-     "tool": {
-      "all_s": 5.19,
-      "cpu_ms": 10680,
-      "first_word_s": 5.19,
-      "read_n": 120,
-      "read_per_s": 37.4,
-      "right": true,
-      "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 9.7,
-      "written": 18
-     }
-    },
-    "backend": "cpu",
-    "case": "model-LFM3-1.7B",
-    "download_s": 67.5,
-    "free_mb": 2247,
-    "load_s": 3.9,
-    "takes_mb": 1201
-   }
-  ],
-  "chat_model": "qwen35 0.8B Q4_0",
-  "cpu_library": "android_armv8.2_2",
-  "date": "2026-12-26",
-  "ram_mb": 5541
- },
  "samsung SM-S942B, Android 16": {
-  "app": "36f87e70075a",
+  "app": "544b80abcf1c",
   "cases": [
    {
     "asks": {
      "answer": {
-      "all_s": 1.68,
-      "cpu_ms": 6100,
-      "first_word_s": 0.5,
+      "all_s": 1.67,
+      "cpu_ms": 6200,
+      "first_word_s": 0.49,
       "read_n": 103,
-      "read_per_s": 226.2,
+      "read_per_s": 229.4,
       "right": true,
       "text": "Your order 4512 is currently **in transit** with the carrier **NordPost**. The expected delivery date is **December 28, 2026**.",
-      "write_per_s": 31.5,
+      "write_per_s": 31.7,
       "written": 37
      },
      "french": {
-      "all_s": 0.88,
-      "cpu_ms": 3320,
+      "all_s": 0.9,
+      "cpu_ms": 3380,
       "first_word_s": 0.29,
       "read_n": 58,
-      "read_per_s": 227.6,
+      "read_per_s": 230,
       "right": false,
       "text": "La capitale de la Pologne est Varsovie, qui se trouve sur la Vistule.",
-      "write_per_s": 34.3,
+      "write_per_s": 33.1,
       "written": 20
      },
      "question": {
-      "all_s": 0.68,
-      "cpu_ms": 2490,
-      "first_word_s": 0.24,
+      "all_s": 0.69,
+      "cpu_ms": 2480,
+      "first_word_s": 0.25,
       "read_n": 38,
-      "read_per_s": 190.7,
+      "read_per_s": 189.8,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 34,
+      "write_per_s": 33.8,
       "written": 15
      },
      "tool": {
-      "all_s": 2.25,
-      "cpu_ms": 10490,
-      "first_word_s": 2.25,
+      "all_s": 2.26,
+      "cpu_ms": 10500,
+      "first_word_s": 2.26,
       "read_n": 323,
-      "read_per_s": 244.2,
+      "read_per_s": 243.6,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 33.2,
+      "write_per_s": 32.9,
       "written": 29
      }
     },
     "backend": "cpu",
     "case": "model-Qwen3.5-2B",
-    "download_s": 39.7,
-    "free_mb": 4207,
+    "download_s": 51.3,
+    "free_mb": 3768,
     "load_s": 3.7,
-    "takes_mb": 1099
+    "takes_mb": 1517
    },
    {
     "asks": {
      "answer": {
-      "all_s": 0.95,
-      "cpu_ms": 3350,
-      "first_word_s": 0.21,
+      "all_s": 0.97,
+      "cpu_ms": 3400,
+      "first_word_s": 0.22,
       "read_n": 44,
-      "read_per_s": 238.1,
+      "read_per_s": 231,
       "right": true,
       "text": "Your order #4512 is currently **in transit** with **NordPost**. It is expected to be delivered on **2026-12-28**.",
-      "write_per_s": 42.2,
+      "write_per_s": 41.4,
       "written": 31
      },
      "french": {
-      "all_s": 0.55,
-      "cpu_ms": 1860,
+      "all_s": 0.57,
+      "cpu_ms": 1900,
       "first_word_s": 0.13,
       "read_n": 17,
-      "read_per_s": 223.3,
+      "read_per_s": 223.2,
       "right": true,
       "text": "La capitale du Portugal est Lisbonne, et elle se trouve sur la rivière Tagus.",
-      "write_per_s": 42.3,
+      "write_per_s": 41.1,
       "written": 19
      },
      "question": {
       "all_s": 0.58,
-      "cpu_ms": 2110,
-      "first_word_s": 0.17,
+      "cpu_ms": 2140,
+      "first_word_s": 0.18,
       "read_n": 37,
-      "read_per_s": 249.8,
+      "read_per_s": 242.2,
       "right": true,
       "text": "The capital of Portugal is Lisbon, and it lies on the Tagus River.",
       "write_per_s": 42.5,
       "written": 17
      },
      "tool": {
-      "all_s": 0.9,
-      "cpu_ms": 3920,
-      "first_word_s": 0.9,
+      "all_s": 0.91,
+      "cpu_ms": 3940,
+      "first_word_s": 0.91,
       "read_n": 120,
-      "read_per_s": 275.2,
+      "read_per_s": 272.8,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 41.5,
+      "write_per_s": 41.6,
       "written": 18
      }
     },
     "backend": "cpu",
     "case": "model-LFM3-1.7B",
-    "download_s": 39.7,
-    "free_mb": 4516,
+    "download_s": 43.9,
+    "free_mb": 4083,
     "load_s": 1.9,
-    "takes_mb": 2287
+    "takes_mb": 2314
    },
    {
     "asks": {
      "answer": {
-      "all_s": 0.86,
-      "cpu_ms": 3070,
-      "first_word_s": 0.21,
+      "all_s": 0.89,
+      "cpu_ms": 3190,
+      "first_word_s": 0.23,
       "read_n": 44,
-      "read_per_s": 237.3,
+      "read_per_s": 224.8,
       "right": true,
       "text": "Your order 4512 is currently in transit via NordPost and is expected to be delivered on December 28, 2026.",
-      "write_per_s": 41.9,
+      "write_per_s": 40.8,
       "written": 27
      },
      "french": {
-      "all_s": 0.56,
-      "cpu_ms": 1860,
-      "first_word_s": 0.13,
+      "all_s": 0.57,
+      "cpu_ms": 1900,
+      "first_word_s": 0.12,
       "read_n": 17,
-      "read_per_s": 222.1,
+      "read_per_s": 224.1,
       "right": true,
       "text": "La capitale de Portugal est Lisbonne, qui se trouve sur le fleuve Tagus.",
-      "write_per_s": 42.1,
+      "write_per_s": 40.9,
       "written": 19
      },
      "question": {
-      "all_s": 0.56,
-      "cpu_ms": 2060,
-      "first_word_s": 0.18,
+      "all_s": 0.59,
+      "cpu_ms": 2130,
+      "first_word_s": 0.2,
       "read_n": 37,
-      "read_per_s": 246.7,
+      "read_per_s": 224.9,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 42.5,
+      "write_per_s": 40.7,
       "written": 16
      },
      "receipt_fr_12mp": {
-      "all_s": 7.25,
-      "cpu_ms": 27620,
-      "first_word_s": 2.29,
+      "all_s": 9.61,
+      "cpu_ms": 38740,
+      "first_word_s": 3.71,
       "read_n": 298,
-      "read_per_s": 138.9,
+      "read_per_s": 83.9,
       "right": "17 of 22",
       "text": "CAFÉ DES QUAIS\n14 rue des Tisserands, 69005 Lyon\nTél. 04 55 01 73 26\nTicket 20817 26/12/2026 13:42\nTable 7 Serveur: Inés\n2 x Soupe à l'ignon\n17,80\n1 x Quiche torraine\n12,50\n1 x Salade nicoise\n14,90\n3 x Eau gazeuse 50 cl\n11,40\n1 x Tarte aux pommes\n7,20\n2 x Café crème\n6,60\nTOTAL EUR\n70,40\nDont TVA 10,0 %\n6,40\nCarte bancaire ****4471\n70,40\nEchange possible sous 14 jours avec ce ticket.\nSISTET 000 111 222 00033\nMerci et à l’envie !",
-      "write_per_s": 39.6,
+      "write_per_s": 33.4,
       "written": 196
      },
      "sign_fr_12mp": {
-      "all_s": 3.51,
-      "cpu_ms": 16570,
-      "first_word_s": 2.26,
+      "all_s": 4.29,
+      "cpu_ms": 20310,
+      "first_word_s": 2.75,
       "read_n": 299,
-      "read_per_s": 138,
+      "read_per_s": 112.9,
       "right": "7 of 7",
       "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88",
-      "write_per_s": 39.4,
+      "write_per_s": 32,
       "written": 49
      },
      "tool": {
       "all_s": 0.93,
-      "cpu_ms": 3950,
+      "cpu_ms": 3970,
       "first_word_s": 0.93,
       "read_n": 120,
-      "read_per_s": 275.3,
+      "read_per_s": 273,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
       "write_per_s": 41.3,
@@ -2374,459 +1982,297 @@
     },
     "backend": "cpu",
     "case": "model-LFM3-VL-2B",
-    "download_s": 47.8,
-    "free_mb": 4274,
+    "download_s": 52.3,
+    "free_mb": 3847,
     "load_s": 2,
-    "takes_mb": 2413
+    "takes_mb": 2502
    },
    {
     "asks": {
      "answer": {
-      "all_s": 1.82,
-      "cpu_ms": 6180,
-      "first_word_s": 0.32,
+      "all_s": 1.96,
+      "cpu_ms": 6670,
+      "first_word_s": 0.35,
       "read_n": 46,
-      "read_per_s": 169.6,
+      "read_per_s": 158.7,
       "right": true,
       "text": "Your order 4512 is currently in transit with NordPost. The expected delivery date is December 28, 2026. Let me know if you need further details!",
-      "write_per_s": 23.4,
+      "write_per_s": 21.6,
       "written": 35
      },
      "french": {
       "all_s": 0.99,
-      "cpu_ms": 3290,
+      "cpu_ms": 3320,
       "first_word_s": 0.17,
       "read_n": 19,
-      "read_per_s": 145.9,
+      "read_per_s": 143.8,
       "right": true,
       "text": "La capitale de la Portugal est Lisbonne, qui se situe sur la rivière Tagus.",
-      "write_per_s": 25.7,
+      "write_per_s": 26,
       "written": 21
      },
      "question": {
-      "all_s": 0.8,
-      "cpu_ms": 2910,
+      "all_s": 0.81,
+      "cpu_ms": 2970,
       "first_word_s": 0.24,
       "read_n": 39,
-      "read_per_s": 200.3,
+      "read_per_s": 199.7,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 26.8,
+      "write_per_s": 26.1,
       "written": 15
      },
      "tool": {
-      "all_s": 1.75,
-      "cpu_ms": 8270,
-      "first_word_s": 1.75,
+      "all_s": 1.81,
+      "cpu_ms": 8440,
+      "first_word_s": 1.81,
       "read_n": 256,
-      "read_per_s": 242.5,
+      "read_per_s": 237.8,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 24.6,
+      "write_per_s": 23.5,
       "written": 16
      }
     },
     "backend": "cpu",
     "case": "model-MiniCPM5-2B",
-    "download_s": 56.4,
-    "free_mb": 4579,
+    "download_s": 66.5,
+    "free_mb": 4188,
     "load_s": 2.8,
-    "takes_mb": 2139
+    "takes_mb": 2193
    },
    {
     "asks": {
      "answer": {
-      "all_s": 1.69,
-      "cpu_ms": 5450,
+      "all_s": 1.86,
+      "cpu_ms": 6120,
       "first_word_s": 0.27,
       "read_n": 47,
-      "read_per_s": 232.3,
+      "read_per_s": 213.3,
       "right": true,
       "text": "Your order 4512 is currently **in transit** with **NordPost** and is expected to be delivered on **2026-12-28**.",
-      "write_per_s": 26.2,
+      "write_per_s": 23.3,
       "written": 37
      },
      "french": {
-      "all_s": 0.8,
-      "cpu_ms": 2570,
+      "all_s": 0.79,
+      "cpu_ms": 2560,
       "first_word_s": 0.14,
       "read_n": 14,
-      "read_per_s": 167.2,
+      "read_per_s": 179,
       "right": true,
       "text": "La capitale du Portugal est Lisbonne, qui se trouve sur le fleuve Tage.",
       "write_per_s": 26.7,
       "written": 18
      },
      "question": {
-      "all_s": 0.93,
-      "cpu_ms": 2910,
+      "all_s": 0.79,
+      "cpu_ms": 2620,
       "first_word_s": 0.22,
       "read_n": 35,
-      "read_per_s": 200.1,
+      "read_per_s": 202.1,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 21.2,
+      "write_per_s": 26.1,
       "written": 15
      },
      "receipt_fr_12mp": {
-      "all_s": 17.19,
-      "cpu_ms": 68430,
-      "first_word_s": 6.2,
+      "all_s": 20.48,
+      "cpu_ms": 81000,
+      "first_word_s": 7.83,
       "read_n": 292,
-      "read_per_s": 48.2,
+      "read_per_s": 38.2,
       "right": "22 of 22",
       "text": "CAFÉ DES QUAIS\n14 rue des Tisserands, 69005 Lyon\nTél. 04 55 01 73 26\nTicket 20817 26/12/2026 13:42\nTable 7 Serveur: Inès\n2 x Soupe à l'oignon 17,80\n1 x Quiche lorraine 12,50\n1 x Salade niçoise 14,90\n3 x Eau gazeuse 50 cl 11,40\n1 x Tarte aux pommes 7,20\n2 x Café crème 6,60\nTOTAL EUR 70,40\nDont TVA 10,0 % 6,40\nCarte bancaire ****4471 70,40\nÉchange possible sous 14 jours avec ce ticket.\nSIRET 000 111 222 00033\nMerci et à bientôt !",
-      "write_per_s": 21.3,
+      "write_per_s": 18.4,
       "written": 233
      },
      "sign_fr_12mp": {
-      "all_s": 7.63,
-      "cpu_ms": 37040,
-      "first_word_s": 5.29,
+      "all_s": 10.57,
+      "cpu_ms": 53020,
+      "first_word_s": 7.69,
       "read_n": 295,
-      "read_per_s": 57,
+      "read_per_s": 39,
       "right": "7 of 7",
       "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88",
-      "write_per_s": 23.7,
+      "write_per_s": 19.2,
       "written": 55
      },
      "tool": {
-      "all_s": 1.23,
-      "cpu_ms": 4450,
-      "first_word_s": 1.23,
+      "all_s": 1.08,
+      "cpu_ms": 4280,
+      "first_word_s": 1.08,
       "read_n": 108,
-      "read_per_s": 283.2,
+      "read_per_s": 276,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 21.6,
+      "write_per_s": 26.4,
       "written": 17
      }
     },
     "backend": "cpu",
     "case": "model-Gemma4-E2B",
-    "download_s": 124.1,
-    "free_mb": 4217,
+    "download_s": 143.5,
+    "free_mb": 3583,
     "load_s": 4,
-    "takes_mb": 2609
+    "takes_mb": 2929
    },
    {
     "asks": {
      "answer": {
       "all_s": 0.18,
-      "cpu_ms": 640,
+      "cpu_ms": 630,
       "first_word_s": 0.05,
       "read_n": 40,
-      "read_per_s": 963.9,
+      "read_per_s": 978.9,
       "right": true,
       "text": "Your order 4512 is currently in transit and is expected to be delivered on 2026-12-28.",
-      "write_per_s": 184.2,
+      "write_per_s": 181.3,
       "written": 24
      },
      "french": {
-      "all_s": 0.12,
-      "cpu_ms": 430,
+      "all_s": 0.13,
+      "cpu_ms": 420,
       "first_word_s": 0.04,
       "read_n": 15,
-      "read_per_s": 777.7,
+      "read_per_s": 807.5,
       "right": true,
       "text": "La capitale de Portugal est Lisbonne, et elle se trouve sur la Tagus.",
-      "write_per_s": 185.7,
+      "write_per_s": 177.8,
       "written": 18
      },
      "question": {
-      "all_s": 0.14,
+      "all_s": 0.13,
       "cpu_ms": 460,
-      "first_word_s": 0.05,
+      "first_word_s": 0.04,
       "read_n": 35,
-      "read_per_s": 1017.1,
+      "read_per_s": 1072,
       "right": true,
       "text": "The capital of Portugal is Lisbon, and it lies on the Tagus River.",
-      "write_per_s": 187.9,
+      "write_per_s": 190.5,
       "written": 17
      },
      "receipt_fr_12mp": {
-      "all_s": 1.83,
-      "cpu_ms": 7360,
+      "all_s": 1.85,
+      "cpu_ms": 7410,
       "first_word_s": 0.76,
       "read_n": 222,
-      "read_per_s": 318.2,
+      "read_per_s": 318.6,
       "right": "15 of 22",
-      "text": "Café des Quais\n14 rue des Tisserands, 69085 Lyon\nTel. 04 55 81 73 26\nTicket 2087 26/12/2025 13:42\nTable 7  Serveur: Ines\n2 x Soupe à l'oligone 17,80\n1 x Quiche Lorraine 12,50\n1 x Salade noisette 14,90\n3 x Eau gazeuse 50 cl 11,40\n1 x Tarte aux pommes 7,20\n2 x Café crème 6,60\nTOTAL EUR 70,40\nDon't TVA 10,0 %\nCarte bancaire 333471\nExchange possible 14 jours avec ce ticket;\nSIRET 111 22 8838\nMerci et à bientôt !",
-      "write_per_s": 176.9,
-      "written": 188
+      "text": "Café des Quais\n14 rue des Tisserands, 69085 Lyon\nTEL: 04 55 81 73 26\nTicket: 2087 26/12/2025 13:42\nTable 7  Servoir: Ines\n2 x Soupe à l'oligone 17,80\n1 x Quiche Lorraine 12,50\n1 x Salade noisette 14,90\n3 x Eau gazeuse 50 cl 11,40\n1 x Tarte aux pommes 7,20\n2 x Café crème 6,60\nTOTAL EUR 70,40\nDon't TVA 10,0 %\nCarte bancaire 333471\nExchange possible 14 jours avec ce ticket;\nSIRET 111 22 8838\nMerci et à bientôt !",
+      "write_per_s": 176.3,
+      "written": 190
      },
      "sign_fr_12mp": {
       "all_s": 1.04,
-      "cpu_ms": 5020,
+      "cpu_ms": 5010,
       "first_word_s": 0.77,
       "read_n": 223,
-      "read_per_s": 315.6,
+      "read_per_s": 315.9,
       "right": "7 of 7",
       "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7h 30 à 19h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88",
-      "write_per_s": 185.2,
+      "write_per_s": 185.8,
       "written": 50
      },
      "tool": {
-      "all_s": 0.18,
-      "cpu_ms": 830,
-      "first_word_s": 0.18,
+      "all_s": 0.19,
+      "cpu_ms": 850,
+      "first_word_s": 0.19,
       "read_n": 141,
-      "read_per_s": 1311.4,
+      "read_per_s": 1312.4,
       "right": true,
       "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 192.8,
+      "write_per_s": 188.6,
       "written": 13
      }
     },
     "backend": "cpu",
     "case": "model-LFM2.5-VL-450M",
-    "download_s": 11.4,
-    "free_mb": 7081,
-    "load_s": 0.6,
-    "takes_mb": 686
+    "download_s": 13.6,
+    "free_mb": 6511,
+    "load_s": 0.5,
+    "takes_mb": 653
    },
    {
     "asks": {
      "answer": {
-      "all_s": 0.68,
-      "cpu_ms": 2620,
-      "first_word_s": 0.25,
+      "all_s": 0.74,
+      "cpu_ms": 2860,
+      "first_word_s": 0.28,
       "read_n": 103,
-      "read_per_s": 466.8,
+      "read_per_s": 406.2,
       "right": true,
       "text": "Your order 4512 is currently in transit and is scheduled for delivery on December 28, 2026.",
-      "write_per_s": 65.4,
+      "write_per_s": 62.2,
       "written": 28
      },
      "french": {
-      "all_s": 0.39,
-      "cpu_ms": 1510,
-      "first_word_s": 0.14,
+      "all_s": 0.45,
+      "cpu_ms": 1690,
+      "first_word_s": 0.16,
       "read_n": 58,
-      "read_per_s": 489.6,
+      "read_per_s": 432.2,
       "right": true,
       "text": "Le capital de Portugal est Lisbonne, qui se trouve sur le fleuve Tagus.",
-      "write_per_s": 71.6,
+      "write_per_s": 64.2,
       "written": 18
      },
      "question": {
-      "all_s": 0.35,
-      "cpu_ms": 1270,
-      "first_word_s": 0.12,
+      "all_s": 0.37,
+      "cpu_ms": 1330,
+      "first_word_s": 0.13,
       "read_n": 38,
       "read_per_s": 378.8,
       "right": true,
       "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 67.8,
+      "write_per_s": 62.9,
       "written": 15
      },
      "receipt_fr_12mp": {
-      "all_s": 6.31,
-      "cpu_ms": 23760,
-      "first_word_s": 1.92,
+      "all_s": 6.67,
+      "cpu_ms": 25460,
+      "first_word_s": 2.17,
       "read_n": 300,
-      "read_per_s": 164.8,
+      "read_per_s": 146.5,
       "right": "21 of 22",
       "text": "CAFÉ DES QUAIS\n14 rue des Tisserands, 69005 Lyon\nTél. 04 55 01 73 26\nTicket 20817 26/12/2026 13:42\nTable 7 Serviteur: Inès\n2 x Soupe à l'oignon 17,80\n1 x Quiche lorraine 12,50\n1 x Salade nicoise 14,90\n3 x Eau gazeuse 50 cl 11,40\n1 x Tarte aux pommes 7,20\n2 x Café crème 6,60\nTOTAL EUR 70,40\nDont TVA 10,0 % 6,40\nCarte bancaire ****4471 70,40\nEchange possible sous 14 jours avec ce ticket.\nSIRET 000 111 222 00033\nMerci et à bientôt !",
-      "write_per_s": 54.2,
+      "write_per_s": 53,
       "written": 235
      },
      "sign_fr_12mp": {
-      "all_s": 2.4,
-      "cpu_ms": 11040,
-      "first_word_s": 1.49,
+      "all_s": 2.7,
+      "cpu_ms": 12460,
+      "first_word_s": 1.7,
       "read_n": 300,
-      "read_per_s": 213.6,
+      "read_per_s": 187.7,
       "right": "7 of 7",
       "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88",
-      "write_per_s": 61.5,
+      "write_per_s": 56.1,
       "written": 55
      },
      "tool": {
-      "all_s": 1.4,
-      "cpu_ms": 5890,
-      "first_word_s": 0.65,
+      "all_s": 1.52,
+      "cpu_ms": 6440,
+      "first_word_s": 0.72,
       "read_n": 323,
-      "read_per_s": 515.8,
+      "read_per_s": 466.5,
       "right": false,
       "text": "I don't have access to your order history or specific order details. To find out where your order 4512 is, I can help you check the order details by providing the order number.\n\nCould you please provide the order number?",
-      "write_per_s": 67.6,
+      "write_per_s": 63.3,
       "written": 50
      }
     },
     "backend": "cpu",
     "case": "model-Qwen3.5-0.8B",
-    "download_s": 4.3,
-    "free_mb": 6403,
-    "load_s": 1.8,
-    "takes_mb": 1236
-   },
-   {
-    "asks": {
-     "answer": {
-      "all_s": 0.55,
-      "cpu_ms": 1980,
-      "first_word_s": 0.15,
-      "read_n": 75,
-      "read_per_s": 569.1,
-      "right": true,
-      "text": "Your order 4512 is currently in transit with NordPost and expected to be delivered on December 28, 2026.",
-      "write_per_s": 78.7,
-      "written": 31
-     },
-     "french": {
-      "all_s": 0.31,
-      "cpu_ms": 1070,
-      "first_word_s": 0.07,
-      "read_n": 36,
-      "read_per_s": 658.8,
-      "right": false,
-      "text": "La capitale de Pologne est Lissi, et elle se trouve sur la rivière Douro.",
-      "write_per_s": 93.6,
-      "written": 22
-     },
-     "question": {
-      "all_s": 0.23,
-      "cpu_ms": 810,
-      "first_word_s": 0.07,
-      "read_n": 38,
-      "read_per_s": 720,
-      "right": false,
-      "text": "The capital of Portugal is Lisbon, and it lies on the River Douro.",
-      "write_per_s": 101.1,
-      "written": 16
-     },
-     "tool": {
-      "all_s": 0.62,
-      "cpu_ms": 2660,
-      "first_word_s": 0.62,
-      "read_n": 201,
-      "read_per_s": 693.5,
-      "right": true,
-      "text": "[get_order {\"order_id\": 4512}]",
-      "write_per_s": 88.7,
-      "written": 28
-     }
-    },
-    "backend": "cpu",
-    "case": "model-Qwen3-0.6B",
-    "download_s": 14.3,
-    "free_mb": 6476,
-    "load_s": 1.1,
-    "takes_mb": 1304
-   },
-   {
-    "asks": {
-     "answer": {
-      "all_s": 0.9,
-      "cpu_ms": 3120,
-      "first_word_s": 0.17,
-      "read_n": 57,
-      "read_per_s": 375.1,
-      "right": true,
-      "text": "Your order 4512 is currently **in transit** and is being handled by **NordPost**. The expected delivery date is **December 28, 2026**. Let me know if you need any more details!",
-      "write_per_s": 63.3,
-      "written": 46
-     },
-     "french": {
-      "all_s": 0.36,
-      "cpu_ms": 1200,
-      "first_word_s": 0.09,
-      "read_n": 15,
-      "read_per_s": 301.8,
-      "right": true,
-      "text": "La capitale du Portugal est Lisbonne, qui se trouve sur la rivière Tagus.",
-      "write_per_s": 62.9,
-      "written": 18
-     },
-     "question": {
-      "all_s": 0.36,
-      "cpu_ms": 1310,
-      "first_word_s": 0.11,
-      "read_n": 35,
-      "read_per_s": 372.7,
-      "right": true,
-      "text": "The capital of Portugal is Lisbon, which lies on the Tagus River.",
-      "write_per_s": 65.6,
-      "written": 16
-     },
-     "tool": {
-      "all_s": 0.55,
-      "cpu_ms": 2500,
-      "first_word_s": 0.55,
-      "read_n": 128,
-      "read_per_s": 410.2,
-      "right": true,
-      "text": "[get_order {\"order_id\":4512}]",
-      "write_per_s": 62.5,
-      "written": 13
-     }
-    },
-    "backend": "cpu",
-    "case": "model-LFM2.5-1.2B",
-    "download_s": 24.7,
-    "free_mb": 6258,
-    "load_s": 1,
-    "takes_mb": 1471
-   },
-   {
-    "asks": {
-     "answer": {
-      "all_s": 0.62,
-      "cpu_ms": 2340,
-      "first_word_s": 0.22,
-      "read_n": 59,
-      "read_per_s": 309.2,
-      "right": false,
-      "text": "<|python_tag|>[get_order {\"order_id\": 4512}]",
-      "write_per_s": 50.9,
-      "written": 19
-     },
-     "french": {
-      "all_s": 0.42,
-      "cpu_ms": 1430,
-      "first_word_s": 0.07,
-      "read_n": 15,
-      "read_per_s": 290,
-      "right": true,
-      "text": "La capitale de Portugal est Lisbonne, et elle se trouve sur le fleuve Tagus.",
-      "write_per_s": 57.3,
-      "written": 20
-     },
-     "question": {
-      "all_s": 0.46,
-      "cpu_ms": 1750,
-      "first_word_s": 0.17,
-      "read_n": 56,
-      "read_per_s": 395.6,
-      "right": true,
-      "text": "The capital of Portugal is Lisbon, and it lies on the Tagus River.",
-      "write_per_s": 54.8,
-      "written": 16
-     },
-     "tool": {
-      "all_s": 0.96,
-      "cpu_ms": 4450,
-      "first_word_s": 0.59,
-      "read_n": 220,
-      "read_per_s": 387.1,
-      "right": true,
-      "text": "<|python_tag|>[get_order {\"order_id\": 4512}]",
-      "write_per_s": 54.5,
-      "written": 19
-     }
-    },
-    "backend": "cpu",
-    "case": "model-Llama-3.2-1B",
-    "download_s": 28.5,
-    "free_mb": 5998,
-    "load_s": 1.7,
-    "takes_mb": 1737
+    "download_s": 5,
+    "free_mb": 5799,
+    "load_s": 2.3,
+    "takes_mb": 1295
    }
   ],
   "chat_model": "qwen35 0.8B Q4_0",
   "cpu_library": "android_armv8.6_1",
-  "date": "2026-12-26",
+  "date": "2026-12-31",
   "ram_mb": 11637
  }
 }

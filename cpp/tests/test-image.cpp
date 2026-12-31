@@ -22,7 +22,8 @@ static int count_image_chunks(mtmd_context * ctx, const std::string & path, int 
     std::vector<mtmd_bitmap *> owned;
     for (int i = 0; i < copies; i++) {
         prompt += marker;
-        mtmd_bitmap * bitmap = load_bitmap_from_uri(ctx, path);
+        std::string error;
+        mtmd_bitmap * bitmap = load_bitmap_from_uri(ctx, path, error);
         if (!bitmap) {
             for (mtmd_bitmap * b : owned) {
                 mtmd_bitmap_free(b);
@@ -262,7 +263,7 @@ RN_TEST(image_missing_file_leaves_the_cache_alone) {
     const auto kept = rn->kv_tokens;
     const auto bad  = run_chat_completion(rn, agent_chat({ photo_message("file:///no/such/photo.jpg", "What is this?") }), no_stream);
     RN_CHECK(!bad.success);
-    RN_CHECK(!bad.error_msg.empty());
+    RN_CHECK_EQ(bad.error_msg, std::string("Failed to load media: file:///no/such/photo.jpg: No such file or directory"));
     RN_CHECK(rn->kv_tokens == kept);
     RN_CHECK(kv_in_sync(rn));
 }
@@ -499,7 +500,8 @@ RN_TEST(image_larger_than_n_ubatch_says_so) {
 }
 
 static mtmd::bitmap open_photo(const rn_test_model & m, const std::string & path) {
-    return mtmd::bitmap(load_bitmap_from_uri(m.rn->mtmd_ctx.get(), path));
+    std::string error;
+    return mtmd::bitmap(load_bitmap_from_uri(m.rn->mtmd_ctx.get(), path, error));
 }
 
 // Whatever the model does with a photo (as large as it is, or cut into tiles), it stays under the limit.

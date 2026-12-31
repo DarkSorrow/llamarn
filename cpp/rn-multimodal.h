@@ -82,9 +82,10 @@ std::vector<MediaItem> extract_media_from_messages(
     const std::string& marker = "<__media__>");
 
 // ---- Bitmap loaders ------------------------------------------------------
-// Load a bitmap from file:// URI, data: URI, or plain file path.
-// Returns nullptr on failure. Caller must call mtmd_bitmap_free().
-mtmd_bitmap* load_bitmap_from_uri(mtmd_context* ctx, const std::string& url);
+// Load a bitmap from a data: URI or a file, see rn_read_file() for its addresses.
+// Returns nullptr on failure, with the reason in error when the file could not be read.
+// Caller must call mtmd_bitmap_free().
+mtmd_bitmap* load_bitmap_from_uri(mtmd_context* ctx, const std::string& url, std::string& error);
 
 struct rn_photo;
 

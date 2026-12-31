@@ -1,5 +1,6 @@
 #include "SystemUtils.h"
 #include "rn-device.h"
+#include "rn-file.h"
 #include "llama.h"
 #include <fstream>
 #include <iostream>
@@ -30,10 +31,7 @@ int SystemUtils::getOptimalThreadCount() {
 }
 
 void SystemUtils::normalizeFilePath(std::string& path) {
-    // Remove file:// prefix if present
-    if (path.substr(0, 7) == "file://") {
-        path = path.substr(7);
-    }
+    path = rn_plain_path(path);
 }
 
 // Get total physical memory of the device in bytes

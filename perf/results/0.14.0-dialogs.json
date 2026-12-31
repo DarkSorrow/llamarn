@@ -1,0 +1,1890 @@
+{
+ "Google Pixel 9, Android 16": {
+  "app": "45b041a327c9",
+  "cases": [
+   {
+    "backend": "cpu",
+    "case": "agent",
+    "cpu_load": 3.87,
+    "free_mb": 5381,
+    "load_s": 1.7,
+    "score": "8 of 8",
+    "turns": [
+     {
+      "all_s": 4.9,
+      "ask": "(prepare)",
+      "prompt_n": 1251,
+      "read_n": [
+       1251
+      ]
+     },
+     {
+      "all_s": 2.49,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 1.73,
+      "prompt_n": 1367,
+      "read_n": [
+       22,
+       114
+      ],
+      "right": true,
+      "text": "Order 4512 is in transit and is expected to be delivered on 2026-12-28."
+     },
+     {
+      "all_s": 2.98,
+      "ask": "What is the phone number of that customer?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 2.3,
+      "prompt_n": 1501,
+      "read_n": [
+       172,
+       98
+      ],
+      "right": true,
+      "text": "The phone number of that customer is **+33 4 55 01 42 88**."
+     },
+     {
+      "all_s": 4.27,
+      "ask": "Create a task to call her tomorrow at 10.",
+      "calls": [
+       "create_task {\"title\":\"Call Clara Moreau\",\"due\":\"2026-12-26T10:00\",\"priority\":\"normal\"}"
+      ],
+      "first_word_s": 3.63,
+      "prompt_n": 1671,
+      "read_n": [
+       155,
+       134
+      ],
+      "right": true,
+      "text": "A task has been created for you to call Clara Moreau tomorrow at 10:00."
+     },
+     {
+      "all_s": 3.64,
+      "ask": "Which of her invoices is unpaid?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"unpaid\"}"
+      ],
+      "first_word_s": 3.06,
+      "prompt_n": 1817,
+      "read_n": [
+       185,
+       119
+      ],
+      "right": true,
+      "text": "The unpaid invoice is #2033 with an amount of €183."
+     },
+     {
+      "all_s": 2.71,
+      "ask": "And where is order 9999?",
+      "calls": [
+       "get_order {\"order_id\":9999}"
+      ],
+      "first_word_s": 2.42,
+      "prompt_n": 1911,
+      "read_n": [
+       165,
+       67
+      ],
+      "right": true,
+      "text": "Order 9999 is not found."
+     },
+     {
+      "all_s": 3.56,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon\",\"days\":1}"
+      ],
+      "first_word_s": 2.51,
+      "prompt_n": 2036,
+      "read_n": [
+       105,
+       60
+      ],
+      "right": true,
+      "text": "Yes, it will rain in Lyon tomorrow (December 26, 2026). The forecast shows a rainy condition with 12mm of rain expected."
+     },
+     {
+      "all_s": 1.7,
+      "ask": "Thanks. What does \"in transit\" mean?",
+      "calls": [],
+      "first_word_s": 1.11,
+      "prompt_n": 2087,
+      "read_n": [
+       172
+      ],
+      "right": true,
+      "text": "It means the order is currently being processed by the carrier and is expected to be delivered soon."
+     }
+    ]
+   },
+   {
+    "backend": "cpu",
+    "case": "long-chat",
+    "cpu_load": 3.78,
+    "free_mb": 5396,
+    "load_s": 1.8,
+    "score": "8 of 11",
+    "turns": [
+     {
+      "all_s": 3.17,
+      "ask": "Hi, my name is Omar and I am planning five days in Lisbon with my two children.",
+      "first_word_s": 0.28,
+      "prompt_n": 50,
+      "read_n": [
+       50
+      ],
+      "right": true,
+      "text": "Welcome to the city of love! Your family will have an amazing time exploring the historic streets, trying authentic Portuguese cuisine like tapas or paella, and enjoying some classic wine tastings on your favorite beaches. We recommend starting early for better weather conditions during peak seasons, so you can enjoy the sun without worrying about rain. Remember that as parents, we also want to make sure everyone has plenty of rest before heading out into the world; please plan extra activities just in case one day feels too long. Enjoy your trip to Lisbon!"
+     },
+     {
+      "all_s": 2.72,
+      "ask": "Which month has good weather and few tourists?",
+      "first_word_s": 0.68,
+      "prompt_n": 176,
+      "read_n": [
+       133
+      ],
+      "right": true,
+      "text": "The summer months (June through August) typically offer pleasant temperatures and fewer crowds compared to winter when it's chilly and busy. However, if you prefer cooler weather, late spring or autumn might be slightly more popular than the peak summer season. For optimal comfort, checking local forecasts every week helps ensure no sudden storms hit your home while you're away."
+     },
+     {
+      "all_s": 3.42,
+      "ask": "Name three things the children would enjoy there.",
+      "first_word_s": 0.55,
+      "prompt_n": 265,
+      "read_n": [
+       96
+      ],
+      "right": true,
+      "text": "Omar and his kids could definitely try **tapas** from traditional pizzerias, **paella** from restaurants near the beach, and **wine tasting** spots where they can sample different varieties of Portugal's red wines. They should also visit the **historic squares**, which feature beautiful cobblestone streets filled with colorful buildings and lively markets. Additionally, they might find great value by visiting **local markets** to buy fresh produce and souvenirs, ensuring their meals stay authentic to the city's culture."
+     },
+     {
+      "all_s": 1.64,
+      "ask": "What is my name, and where am I going?",
+      "first_word_s": 0.69,
+      "prompt_n": 387,
+      "read_n": [
+       129
+      ],
+      "right": false,
+      "text": "I am not here today because I cannot answer questions about personal identity or specific locations. Please let me know how I can help you explore Lisbon safely and responsibly this weekend!"
+     },
+     {
+      "all_s": 1.52,
+      "ask": "What local dish should we try first?",
+      "first_word_s": 0.4,
+      "prompt_n": 439,
+      "read_n": [
+       59
+      ],
+      "right": true,
+      "text": "We should start with **tapas** from a traditional pizzeria since it offers a delicious way to taste the city's unique flavors right off the bat! 🍝🇵🇹"
+     },
+     {
+      "all_s": 3.82,
+      "ask": "Is the city easy to visit with a stroller?",
+      "first_word_s": 0.46,
+      "prompt_n": 500,
+      "read_n": [
+       68
+      ],
+      "right": true,
+      "text": "Yes, Lisbon is very walkable and paved, making it extremely accessible for families using wheelchairs or strollers. The main attractions are located along the waterfront and in the heart of the old town, all within walking distance. While the city center itself isn't crowded enough to require assistance at any moment, the surrounding areas like the Praça do Comércio and the Ribeira Grande area are perfect for exploring comfortably. You will likely need an adult guide only once or twice to navigate the historic streets, but most other parts of the city are entirely safe for independent exploration."
+     },
+     {
+      "all_s": 5.4,
+      "ask": "Give me a packing list of six things.",
+      "first_word_s": 0.77,
+      "prompt_n": 632,
+      "read_n": [
+       139
+      ],
+      "right": true,
+      "text": "Here is a simple 6-day packing list tailored for Omar and his two children:\n\n1.  **Comfortable Footwear**: A pair of comfortable sneakers or sandals that allow them to move around on the cobblestones without tripping over steps.\n2.  **Reusable Water Bottle**: To keep drinks cool during long walks through the historic streets.\n3.  **Portable Charger **(Phone) In case one child needs to check messages or texts quickly before heading out into the market.\n4.  **Snacks & Snacks**: High-energy snacks like chips, nuts, fruit, or yogurt bars so they don't get hungry while eating tapas.\n5.  **First Aid Kit**: Small band-aids, blister patches, and some pain relievers just in case"
+     },
+     {
+      "all_s": 2.14,
+      "ask": "How do I say \"thank you\" in Portuguese?",
+      "first_word_s": 1.74,
+      "prompt_n": 413,
+      "read_n": [
+       394
+      ],
+      "right": true,
+      "text": "Você pode dizer \"obrigado\" em português para agradecer alguém."
+     },
+     {
+      "all_s": 1.58,
+      "ask": "And \"where is the train station\"?",
+      "first_word_s": 0.34,
+      "prompt_n": 445,
+      "read_n": [
+       39
+      ],
+      "right": false,
+      "text": "The train station is located near the waterfront in the Old Town district. It is easily reachable by foot from the Praça do Comércio, though you may want to take a taxi if you prefer not to rely on public transport."
+     },
+     {
+      "all_s": 2.95,
+      "ask": "Suggest a day trip by train.",
+      "first_word_s": 0.47,
+      "prompt_n": 507,
+      "read_n": [
+       69
+      ],
+      "right": true,
+      "text": "A great option would be the **Lisbon Metro Line 9**, which runs directly between the **Praça do Comércio** (the historic square where your family can explore) and the **Ribeira Grande** (a popular spot for food). This route connects the city center with the lively waterfronts, offering a short journey plus plenty of time to enjoy local sights! 🚆🏛️✨"
+     },
+     {
+      "all_s": 2.96,
+      "ask": "How many children did I say I have?",
+      "first_word_s": 0.67,
+      "prompt_n": 610,
+      "read_n": [
+       110
+      ],
+      "right": false,
+      "text": "I am Qwen3.5, an AI assistant developed by Tongyi Lab. As an artificial intelligence, I don't actually have personal memories or feelings, so I cannot confirm how many children you might have based on my training data. If this question relates to someone else who has been asked about their own experiences, please feel free to ask again when it's more appropriate! 😊"
+     }
+    ]
+   },
+   {
+    "backend": "cpu",
+    "case": "interpreter",
+    "cpu_load": 3.86,
+    "free_mb": 4930,
+    "load_s": 2.5,
+    "score": "9 of 9",
+    "turns": [
+     {
+      "all_s": 3.35,
+      "ask": "fr-0, 14.46 s, fr",
+      "first_word_s": 2.21,
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 1.76,
+      "text": "There are numerous social and political repercussions, including the adoption of the metric system, the shift from absolutism to republicanism, nationalism, and the conviction that the country belongs to the people rather than a single leader."
+     },
+     {
+      "ask": "fr-0, 14.46 s, any language",
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 1.85
+     },
+     {
+      "all_s": 1.83,
+      "ask": "es-0, 8.4 s, es",
+      "first_word_s": 1.28,
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 0.96,
+      "text": "A few centuries ago, a man named Aristarco remarked that the Solar System revolved around the Sun."
+     },
+     {
+      "ask": "es-0, 8.4 s, any language",
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 0.97
+     },
+     {
+      "all_s": 2.76,
+      "ask": "de-0, 12.96 s, de",
+      "first_word_s": 1.8,
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 1.41,
+      "text": "Their first race was the Slalom, where they scored a Did-Not-Finish in their first lap. 36 of the 116 participants achieved the same result."
+     },
+     {
+      "ask": "de-0, 12.96 s, any language",
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 1.42
+     },
+     {
+      "all_s": 2.36,
+      "ask": "ja-0, 11.1 s, ja",
+      "first_word_s": 1.66,
+      "heard_right": 0.96,
+      "right": true,
+      "speech_s": 1.31,
+      "text": "In many cases, enrolling in an overseas gap year course allows you to enroll in university more easily after the plan is executed."
+     },
+     {
+      "ask": "ja-0, 11.1 s, any language",
+      "heard_right": 0.96,
+      "right": true,
+      "speech_s": 1.36
+     },
+     {
+      "all_s": 0.87,
+      "ask": "the answer, into French",
+      "first_word_s": 0.35,
+      "right": true,
+      "text": "Cela semble bien. Comment est-ce que cela coûte ? Et peut-je payer par carte ?"
+     }
+    ]
+   },
+   {
+    "backend": "cpu",
+    "case": "photo-text",
+    "cpu_load": 3.93,
+    "free_mb": 5351,
+    "load_s": 1.8,
+    "score": "3 of 6",
+    "turns": [
+     {
+      "all_s": 4.94,
+      "ask": "text of sign_fr_640",
+      "first_word_s": 3.46,
+      "prompt_n": 334,
+      "read_n": [
+       334
+      ],
+      "read_right": 1,
+      "right": true,
+      "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88"
+     },
+     {
+      "all_s": 2,
+      "ask": "sign_fr_640 in English",
+      "first_word_s": 0.53,
+      "prompt_n": 412,
+      "read_n": [
+       85
+      ],
+      "right": false,
+      "text": "Boulangerie du Marché\nOpen from Wednesday to Saturday\n7:30 to 19:00\nClosed on Sundays and Mondays\nCall for orders at 04 55 01 42 88"
+     },
+     {
+      "all_s": 12.84,
+      "ask": "text of sign_fr_1024",
+      "first_word_s": 11.25,
+      "prompt_n": 802,
+      "read_n": [
+       802
+      ],
+      "read_right": 1,
+      "right": true,
+      "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88"
+     },
+     {
+      "all_s": 2.2,
+      "ask": "sign_fr_1024 in English",
+      "first_word_s": 0.6,
+      "prompt_n": 880,
+      "read_n": [
+       85
+      ],
+      "right": false,
+      "text": "Boulangerie du Marché\nOpen from Wednesday to Saturday\nfrom 7:30 to 19:00\nClosed on Sunday and Monday\nCall for orders at 04 55 01 42 88"
+     },
+     {
+      "all_s": 4.49,
+      "ask": "text of menu_ja_640",
+      "first_word_s": 3.6,
+      "prompt_n": 334,
+      "read_n": [
+       334
+      ],
+      "read_right": 1,
+      "right": true,
+      "text": "本日のおすすめ\n焼き魚定食 950円\n鶏の唐揚げ 700円\n味噌汁 200円\n現金のみ"
+     },
+     {
+      "all_s": 3.08,
+      "ask": "menu_ja_640 in English",
+      "first_word_s": 0.45,
+      "prompt_n": 390,
+      "read_n": [
+       63
+      ],
+      "right": false,
+      "text": "Here is the translation of the text from Japanese to English, line by line:\n\n**Line 1:**\n**Today's recommendation**\n\n**Line 2:**\n**Sushi**\n**950 yen**\n\n**Line 3:**\n**Chicken wings**\n**700 yen**\n\n**Line 4:**\n**Miso soup**\n**200 yen**\n\n**Line 5:**\n**Cash only**"
+     }
+    ]
+   },
+   {
+    "backend": "cpu",
+    "case": "agent-photo",
+    "cpu_load": 3.88,
+    "free_mb": 5396,
+    "load_s": 1.9,
+    "score": "2 of 3",
+    "turns": [
+     {
+      "all_s": 7.98,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 7.11,
+      "prompt_n": 1367,
+      "read_n": [
+       1260,
+       114
+      ],
+      "right": true,
+      "text": "Order 4512 is in transit and is expected to be delivered on 2026-12-28."
+     },
+     {
+      "all_s": 7.76,
+      "ask": "Create a task to call this bakery tomorrow at 9, with its phone number in the title.",
+      "calls": [
+       "create_task {\"title\":\"Call bakery\",\"due\":\"2026-12-26T09:00\",\"priority\":\"normal\"}"
+      ],
+      "first_word_s": 7.22,
+      "prompt_n": 1844,
+      "read_n": [
+       484,
+       57
+      ],
+      "right": false,
+      "text": "A task has been created to call the bakery tomorrow at 9:00."
+     },
+     {
+      "all_s": 4.22,
+      "ask": "And will it rain there in Lyon?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon\",\"days\":1}"
+      ],
+      "first_word_s": 3.62,
+      "prompt_n": 1680,
+      "read_n": [
+       340,
+       60
+      ],
+      "right": true,
+      "text": "Yes, there will be rain in Lyon on December 26, 2026."
+     }
+    ]
+   }
+  ],
+  "chat_model": "qwen35 0.8B Q4_0",
+  "cpu_library": "android_armv8.6_1",
+  "date": "2026-12-25",
+  "ram_mb": 11548
+ },
+ "iPhone 12, iOS 17": {
+  "app": "45b041a327c9",
+  "cases": [
+   {
+    "backend": "metal",
+    "case": "agent",
+    "cpu_load": null,
+    "free_mb": 1741,
+    "load_s": 1.8,
+    "score": "8 of 8",
+    "turns": [
+     {
+      "all_s": 3.54,
+      "ask": "(prepare)",
+      "prompt_n": 1251,
+      "read_n": [
+       1251
+      ]
+     },
+     {
+      "all_s": 2.38,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 1.59,
+      "prompt_n": 1367,
+      "read_n": [
+       22,
+       114
+      ],
+      "right": true,
+      "text": "Order 4512 is located in **NordPost** and is expected to be delivered on **2026-12-28**."
+     },
+     {
+      "all_s": 2.18,
+      "ask": "What is the phone number of that customer?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 1.56,
+      "prompt_n": 1505,
+      "read_n": [
+       176,
+       98
+      ],
+      "right": true,
+      "text": "The phone number of that customer is **+33 4 55 01 42 88**."
+     },
+     {
+      "all_s": 3.08,
+      "ask": "Create a task to call her tomorrow at 10.",
+      "calls": [
+       "create_task {\"title\":\"Call Clara Moreau\",\"due\":\"2026-12-26T10:00\",\"priority\":\"normal\"}"
+      ],
+      "first_word_s": 2.54,
+      "prompt_n": 1675,
+      "read_n": [
+       155,
+       134
+      ],
+      "right": true,
+      "text": "A task has been created for you to call Clara Moreau tomorrow at 10:00."
+     },
+     {
+      "all_s": 2.82,
+      "ask": "Which of her invoices is unpaid?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"unpaid\"}"
+      ],
+      "first_word_s": 2.02,
+      "prompt_n": 1821,
+      "read_n": [
+       185,
+       119
+      ],
+      "right": true,
+      "text": "The unpaid invoice is **Invoice #2033** with an amount of **183 EUR** and reference **PO-7217**."
+     },
+     {
+      "all_s": 1.77,
+      "ask": "And where is order 9999?",
+      "calls": [
+       "get_order {\"order_id\":9999}"
+      ],
+      "first_word_s": 1.52,
+      "prompt_n": 1929,
+      "read_n": [
+       179,
+       67
+      ],
+      "right": true,
+      "text": "Order 9999 is not found."
+     },
+     {
+      "all_s": 2.69,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon\",\"days\":1}"
+      ],
+      "first_word_s": 1.82,
+      "prompt_n": 2054,
+      "read_n": [
+       105,
+       60
+      ],
+      "right": true,
+      "text": "Yes, it will rain in Lyon tomorrow (December 26, 2026). The forecast shows a rainy condition with 12 mm of rain expected."
+     },
+     {
+      "all_s": 1.04,
+      "ask": "Thanks. What does \"in transit\" mean?",
+      "calls": [],
+      "first_word_s": 0.56,
+      "prompt_n": 2105,
+      "read_n": [
+       172
+      ],
+      "right": true,
+      "text": "It means the order is currently being processed by the carrier and is expected to be delivered soon."
+     }
+    ]
+   },
+   {
+    "backend": "metal",
+    "case": "long-chat",
+    "cpu_load": null,
+    "free_mb": 1736,
+    "load_s": 0.8,
+    "score": "8 of 11",
+    "turns": [
+     {
+      "all_s": 3.65,
+      "ask": "Hi, my name is Omar and I am planning five days in Lisbon with my two children.",
+      "first_word_s": 0.26,
+      "prompt_n": 50,
+      "read_n": [
+       50
+      ],
+      "right": true,
+      "text": "Hello Omar! It's wonderful to meet you on your trip to Lisbon. Since you have two kids, we recommend starting the journey early so they can enjoy the city without rushing; it will be much more relaxing for them as well. We suggest visiting the historic squares like the Alcazaro or the Cathedral of Lisbon first thing in the morning before heading out into the countryside. Enjoy your day exploring the beautiful streets and soaking up the sun!"
+     },
+     {
+      "all_s": 1.46,
+      "ask": "Which month has good weather and few tourists?",
+      "first_word_s": 0.41,
+      "prompt_n": 158,
+      "read_n": [
+       115
+      ],
+      "right": true,
+      "text": "The summer months (June–August) offer excellent sunshine but also peak tourist season, while winter brings mild temperatures and fewer visitors compared to the warmer seasons."
+     },
+     {
+      "all_s": 5.75,
+      "ask": "Name three things the children would enjoy there.",
+      "first_word_s": 0.32,
+      "prompt_n": 208,
+      "read_n": [
+       57
+      ],
+      "right": true,
+      "text": "Omar, please know that the best time for your family to explore Lisbon together is during **January** through **February**. These months bring the perfect mix of crisp air and warm sunlight, making it ideal for both parents and toddlers. You could visit the charming **Alcazaro Square**, where the cobblestone streets feel magical even in cool weather, or head straight to the **Cathedral of Lisbon** to see its stunning architecture from afar. If you want something truly unique, try the lively **Bairro Alto** district, which offers vibrant street food and an energetic atmosphere right under the Portuguese flag. This period ensures everyone gets plenty of fresh air and fun experiences without any rush!"
+     },
+     {
+      "all_s": 1.94,
+      "ask": "What is my name, and where am I going?",
+      "first_word_s": 0.54,
+      "prompt_n": 369,
+      "read_n": [
+       168
+      ],
+      "right": false,
+      "text": "I'm not sure if this question refers back to the previous conversation about \"Omar\" or if you're asking me directly. Could you clarify who you mean by these questions? 😊"
+     },
+     {
+      "all_s": 2.83,
+      "ask": "What local dish should we try first?",
+      "first_word_s": 0.31,
+      "prompt_n": 425,
+      "read_n": [
+       63
+      ],
+      "right": true,
+      "text": "We definitely need to start with **Pão de Açúcar**! It's a classic breakfast staple that tastes amazing when served hot, offering a sweet texture paired with savory toppings like ham and cheese. Once we get used to eating it, we'll surely make our way to the nearby **Santo António Market** to grab some fresh seafood dishes just like those mentioned earlier."
+     },
+     {
+      "all_s": 3.41,
+      "ask": "Is the city easy to visit with a stroller?",
+      "first_word_s": 0.4,
+      "prompt_n": 520,
+      "read_n": [
+       102
+      ],
+      "right": true,
+      "text": "Yes, Lisbon is very walkable and paved, meaning most major attractions are easily accessible via foot traffic. However, due to the dense urban layout, navigating the crowded areas like Bairro Alto or the busy markets requires careful planning rather than just walking around freely. For families with young children, it might be safer to use public transport buses or taxis to avoid getting lost in the bustling streets."
+     },
+     {
+      "all_s": 5.07,
+      "ask": "Give me a packing list of six things.",
+      "first_word_s": 0.39,
+      "prompt_n": 616,
+      "read_n": [
+       103
+      ],
+      "right": true,
+      "text": "Here is a simple 6-day packing list tailored for Omar:\n1. A sturdy backpack to carry everything comfortably.\n2. Comfortable shoes suitable for walking on stone paths and stairs.\n3. Warm layers including a light jacket and long-sleeved shirts for cooler mornings.\n4. High-quality snacks (like fruit and nuts) since meals aren't always available at every square.\n5. Waterproof bags for umbrellas and rain gear as Lisbon can have sudden showers.\n6. Extra change of clothes for different seasons; don't forget your passport and ID card too!"
+     },
+     {
+      "all_s": 3.86,
+      "ask": "How do I say \"thank you\" in Portuguese?",
+      "first_word_s": 0.97,
+      "prompt_n": 370,
+      "read_n": [
+       351
+      ],
+      "right": true,
+      "text": "I hope this helps! 😊 To express gratitude in Portuguese, simply repeat **\"Obrigado\"** (Thank you). You could also add an extra word if needed, such as saying **\"Um muito obrigado\"** (A huge thank you), though \"Obrigado\" alone usually suffices for casual conversation. Let me know how it goes! 🇮🇹✨"
+     },
+     {
+      "all_s": 2.35,
+      "ask": "And \"where is the train station\"?",
+      "first_word_s": 0.4,
+      "prompt_n": 464,
+      "read_n": [
+       101
+      ],
+      "right": false,
+      "text": "The nearest train station is located right next to the main market area, making it extremely convenient to reach from here. If you prefer to take the bus instead, please check the map again before heading out so you won't miss any stops along the route."
+     },
+     {
+      "all_s": 4.72,
+      "ask": "Suggest a day trip by train.",
+      "first_word_s": 0.33,
+      "prompt_n": 533,
+      "read_n": [
+       76
+      ],
+      "right": true,
+      "text": "That sounds like a great plan! Since there isn't one single specific destination listed yet, I recommend starting with **Lisbon Airport**. It's the closest major hub to the city center and offers excellent direct flights to many European cities, perfect for exploring Portugal quickly. Alternatively, if you're looking for something more local, we should head straight to **Porto**, which has fantastic options ranging from historic museums to trendy food spots. Just let me know what interests you most—whether it's history, nature, or culture—and I'll help you find the best option!"
+     },
+     {
+      "all_s": 2.1,
+      "ask": "How many children did I say I have?",
+      "first_word_s": 0.47,
+      "prompt_n": 667,
+      "read_n": [
+       141
+      ],
+      "right": false,
+      "text": "You didn't mention having any children when speaking about your family members earlier! Could you clarify who else was mentioned in that context? That way, I can give you a better answer based on our shared story."
+     }
+    ]
+   },
+   {
+    "backend": "metal",
+    "case": "interpreter",
+    "cpu_load": null,
+    "free_mb": 1242,
+    "load_s": 3,
+    "score": "9 of 9",
+    "turns": [
+     {
+      "all_s": 5.22,
+      "ask": "fr-0, 14.46 s, fr",
+      "first_word_s": 3.46,
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 2.6,
+      "text": "There are numerous social and political repercussions, including the adoption of the metric system, the shift from absolutism to republicanism, nationalism, and the conviction that the country belongs to the people rather than a single leader."
+     },
+     {
+      "ask": "fr-0, 14.46 s, any language",
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 2.32
+     },
+     {
+      "all_s": 2.8,
+      "ask": "es-0, 8.4 s, es",
+      "first_word_s": 1.95,
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 0.9,
+      "text": "A few centuries ago, a man named Aristarco remarked that the Solar System revolved around the Sun."
+     },
+     {
+      "ask": "es-0, 8.4 s, any language",
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 0.87
+     },
+     {
+      "all_s": 4.08,
+      "ask": "de-0, 12.96 s, de",
+      "first_word_s": 2.61,
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 1.78,
+      "text": "The first was the slalom, where they scored a Did-Not-Finish in their first lap. 36 of the 116 participants achieved the same result."
+     },
+     {
+      "ask": "de-0, 12.96 s, any language",
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 1.67
+     },
+     {
+      "all_s": 3.52,
+      "ask": "ja-0, 11.1 s, ja",
+      "first_word_s": 2.46,
+      "heard_right": 0.96,
+      "right": true,
+      "speech_s": 1.31,
+      "text": "In many cases, enrolling in an overseas gap year course allows you to enroll in university more easily after the plan is finalized."
+     },
+     {
+      "ask": "ja-0, 11.1 s, any language",
+      "heard_right": 0.96,
+      "right": true,
+      "speech_s": 1.63
+     },
+     {
+      "all_s": 1.78,
+      "ask": "the answer, into French",
+      "first_word_s": 1.03,
+      "right": true,
+      "text": "C'est bien. Comment ça coûte-t-il, et peut-je payer par carte ?"
+     }
+    ]
+   },
+   {
+    "backend": "metal",
+    "case": "photo-text",
+    "cpu_load": null,
+    "free_mb": 1687,
+    "load_s": 0.6,
+    "score": "3 of 6",
+    "turns": [
+     {
+      "all_s": 3.05,
+      "ask": "text of sign_fr_640",
+      "first_word_s": 1.71,
+      "prompt_n": 334,
+      "read_n": [
+       334
+      ],
+      "read_right": 1,
+      "right": true,
+      "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88"
+     },
+     {
+      "all_s": 1.55,
+      "ask": "sign_fr_640 in English",
+      "first_word_s": 0.32,
+      "prompt_n": 412,
+      "read_n": [
+       85
+      ],
+      "right": false,
+      "text": "Boulangerie du Marché\nOpen from Wednesday to Saturday\n7:30 to 19:00\nClosed on Sunday and Monday\nCall for orders at 04 55 01 42 88"
+     },
+     {
+      "all_s": 5.48,
+      "ask": "text of sign_fr_1024",
+      "first_word_s": 4.13,
+      "prompt_n": 802,
+      "read_n": [
+       802
+      ],
+      "read_right": 1,
+      "right": true,
+      "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88"
+     },
+     {
+      "all_s": 1.68,
+      "ask": "sign_fr_1024 in English",
+      "first_word_s": 0.35,
+      "prompt_n": 880,
+      "read_n": [
+       85
+      ],
+      "right": false,
+      "text": "Boulangerie du Marché\nOpen from Wednesday to Saturday\nfrom 7:30 to 19:00\nClosed on Sunday and Monday\nCall for orders at 04 55 01 42 88"
+     },
+     {
+      "all_s": 2.39,
+      "ask": "text of menu_ja_640",
+      "first_word_s": 1.59,
+      "prompt_n": 334,
+      "read_n": [
+       334
+      ],
+      "read_right": 1,
+      "right": true,
+      "text": "本日のおすすめ\n焼き魚定食 950円\n鶏の唐揚げ 700円\n味噌汁 200円\n現金のみ"
+     },
+     {
+      "all_s": 2.61,
+      "ask": "menu_ja_640 in English",
+      "first_word_s": 0.3,
+      "prompt_n": 390,
+      "read_n": [
+       63
+      ],
+      "right": false,
+      "text": "Here is the translation of the text from Japanese to English, line by line:\n\n**Line 1:**\n**Today's recommendation**\n\n**Line 2:**\n**Sushi**\n**950 yen**\n\n**Line 3:**\n**Chicken wings**\n**700 yen**\n\n**Line 4:**\n**Miso soup**\n**200 yen**\n\n**Line 5:**\n**Cash only**"
+     }
+    ]
+   },
+   {
+    "backend": "metal",
+    "case": "agent-photo",
+    "cpu_load": null,
+    "free_mb": 1686,
+    "load_s": 0.5,
+    "score": "2 of 3",
+    "turns": [
+     {
+      "all_s": 5.12,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 4.33,
+      "prompt_n": 1367,
+      "read_n": [
+       1260,
+       114
+      ],
+      "right": true,
+      "text": "Order 4512 is located in **NordPost** and is expected to be delivered on **2026-12-28**."
+     },
+     {
+      "all_s": 6.21,
+      "ask": "Create a task to call this bakery tomorrow at 9, with its phone number in the title.",
+      "calls": [
+       "create_task {\"title\":\"Call bakery tomorrow at 9\",\"due\":\"2026-12-26T09:00\",\"priority\":\"normal\"}"
+      ],
+      "first_word_s": 6.03,
+      "prompt_n": 1960,
+      "read_n": [
+       488,
+       61,
+       35
+      ],
+      "repeated": true,
+      "right": false,
+      "text": "The task has already been created."
+     },
+     {
+      "all_s": 3.51,
+      "ask": "And will it rain there in Lyon?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon\",\"days\":1}"
+      ],
+      "first_word_s": 2.64,
+      "prompt_n": 1783,
+      "read_n": [
+       443,
+       60
+      ],
+      "right": true,
+      "text": "Yes, there will be rain in Lyon on December 26, 2026. The forecast shows a rainy condition with 12mm of rain."
+     }
+    ]
+   }
+  ],
+  "chat_model": "qwen35 0.8B Q4_0",
+  "cpu_library": null,
+  "date": "2026-12-25",
+  "ram_mb": 3662
+ },
+ "iPhone 15, iOS 26": {
+  "app": "45b041a327c9",
+  "cases": [
+   {
+    "backend": "metal",
+    "case": "agent",
+    "cpu_load": null,
+    "free_mb": 2702,
+    "load_s": 1.4,
+    "score": "8 of 8",
+    "turns": [
+     {
+      "all_s": 2.04,
+      "ask": "(prepare)",
+      "prompt_n": 1251,
+      "read_n": [
+       1251
+      ]
+     },
+     {
+      "all_s": 1.61,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 1.04,
+      "prompt_n": 1367,
+      "read_n": [
+       22,
+       114
+      ],
+      "right": true,
+      "text": "Order 4512 is located in **NordPost** and is expected to be delivered on **2026-12-28**."
+     },
+     {
+      "all_s": 1.43,
+      "ask": "What is the phone number of that customer?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 0.98,
+      "prompt_n": 1505,
+      "read_n": [
+       176,
+       98
+      ],
+      "right": true,
+      "text": "The phone number of that customer is **+33 4 55 01 42 88**."
+     },
+     {
+      "all_s": 2.16,
+      "ask": "Create a task to call her tomorrow at 10.",
+      "calls": [
+       "create_task {\"title\":\"Call Clara Moreau\",\"due\":\"2026-12-26T10:00\",\"priority\":\"normal\"}"
+      ],
+      "first_word_s": 1.78,
+      "prompt_n": 1675,
+      "read_n": [
+       155,
+       134
+      ],
+      "right": true,
+      "text": "A task has been created for you to call Clara Moreau tomorrow at 10:00."
+     },
+     {
+      "all_s": 1.89,
+      "ask": "Which of her invoices is unpaid?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"unpaid\"}"
+      ],
+      "first_word_s": 1.31,
+      "prompt_n": 1821,
+      "read_n": [
+       185,
+       119
+      ],
+      "right": true,
+      "text": "The unpaid invoice is **Invoice #2033** with an amount of **183 EUR** and reference **PO-7217**."
+     },
+     {
+      "all_s": 1.19,
+      "ask": "And where is order 9999?",
+      "calls": [
+       "get_order {\"order_id\":9999}"
+      ],
+      "first_word_s": 1,
+      "prompt_n": 1929,
+      "read_n": [
+       179,
+       67
+      ],
+      "right": true,
+      "text": "Order 9999 is not found."
+     },
+     {
+      "all_s": 1.84,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon\",\"days\":1}"
+      ],
+      "first_word_s": 1.23,
+      "prompt_n": 2054,
+      "read_n": [
+       105,
+       60
+      ],
+      "right": true,
+      "text": "Yes, it will rain in Lyon tomorrow (December 26, 2026). The forecast shows a rainy condition with 12 mm of rain expected."
+     },
+     {
+      "all_s": 0.66,
+      "ask": "Thanks. What does \"in transit\" mean?",
+      "calls": [],
+      "first_word_s": 0.33,
+      "prompt_n": 2105,
+      "read_n": [
+       172
+      ],
+      "right": true,
+      "text": "It means the order is currently being processed by the carrier and is expected to be delivered soon."
+     }
+    ]
+   },
+   {
+    "backend": "metal",
+    "case": "long-chat",
+    "cpu_load": null,
+    "free_mb": 2698,
+    "load_s": 0.5,
+    "score": "8 of 11",
+    "turns": [
+     {
+      "all_s": 2.66,
+      "ask": "Hi, my name is Omar and I am planning five days in Lisbon with my two children.",
+      "first_word_s": 0.12,
+      "prompt_n": 50,
+      "read_n": [
+       50
+      ],
+      "right": true,
+      "text": "Hello Omar! It's wonderful to meet you on your trip to Lisbon. Since you have two kids, we recommend starting the journey early so they can enjoy the city without rushing; it will be much more relaxing for them as well. We suggest visiting the historic squares like the Alcazaro or the Cathedral of Lisbon first thing in the morning before heading out into the countryside. Enjoy your day exploring the beautiful streets and soaking up the sun!"
+     },
+     {
+      "all_s": 1,
+      "ask": "Which month has good weather and few tourists?",
+      "first_word_s": 0.24,
+      "prompt_n": 158,
+      "read_n": [
+       115
+      ],
+      "right": true,
+      "text": "The summer months (June–August) offer excellent sunshine but also peak tourist season, while winter brings mild temperatures and fewer visitors compared to the warmer seasons."
+     },
+     {
+      "all_s": 4.34,
+      "ask": "Name three things the children would enjoy there.",
+      "first_word_s": 0.21,
+      "prompt_n": 208,
+      "read_n": [
+       57
+      ],
+      "right": true,
+      "text": "Omar, please know that the best time for your family to explore Lisbon together is during **January** through **February**. These months bring the perfect mix of crisp air and warm sunlight, making it ideal for both parents and toddlers. You could visit the charming **Alcazaro Square**, where the cobblestone streets feel magical even in cool weather, or head straight to the **Cathedral of Lisbon** to see its stunning architecture from afar. If you want something truly unique, try the lively **Bairro Alto** district, which offers vibrant street food and an energetic atmosphere right under the Portuguese flag. This period ensures everyone gets plenty of fresh air and fun experiences without any rush!"
+     },
+     {
+      "all_s": 1.15,
+      "ask": "What is my name, and where am I going?",
+      "first_word_s": 0.31,
+      "prompt_n": 369,
+      "read_n": [
+       168
+      ],
+      "right": false,
+      "text": "I'm not sure if this question refers back to the previous conversation about \"Omar\" or if you're asking me directly. Could you clarify who you mean by these questions? 😊"
+     },
+     {
+      "all_s": 2.28,
+      "ask": "What local dish should we try first?",
+      "first_word_s": 0.2,
+      "prompt_n": 425,
+      "read_n": [
+       63
+      ],
+      "right": true,
+      "text": "We definitely need to start with **Pão de Açúcar**! It's a classic breakfast staple that tastes amazing when served hot, offering a sweet texture paired with savory toppings like ham and cheese. Once we get used to eating it, we'll surely make our way to the nearby **Santo António Market** to grab some fresh seafood dishes just like those mentioned earlier."
+     },
+     {
+      "all_s": 2.41,
+      "ask": "Is the city easy to visit with a stroller?",
+      "first_word_s": 0.27,
+      "prompt_n": 520,
+      "read_n": [
+       102
+      ],
+      "right": true,
+      "text": "Yes, Lisbon is very walkable and paved, meaning most major attractions are easily accessible via foot traffic. However, due to the dense urban layout, navigating the crowded areas like Bairro Alto or the busy markets requires careful planning rather than just walking around freely. For families with young children, it might be safer to use public transport buses or taxis to avoid getting lost in the bustling streets."
+     },
+     {
+      "all_s": 3.79,
+      "ask": "Give me a packing list of six things.",
+      "first_word_s": 0.25,
+      "prompt_n": 616,
+      "read_n": [
+       103
+      ],
+      "right": true,
+      "text": "Here is a simple 6-day packing list tailored for Omar:\n1. A sturdy backpack to carry everything comfortably.\n2. Comfortable shoes suitable for walking on stone paths and stairs.\n3. Warm layers including a light jacket and long-sleeved shirts for cooler mornings.\n4. High-quality snacks (like fruit and nuts) since meals aren't always available at every square.\n5. Waterproof bags for umbrellas and rain gear as Lisbon can have sudden showers.\n6. Extra change of clothes for different seasons; don't forget your passport and ID card too!"
+     },
+     {
+      "all_s": 2.71,
+      "ask": "How do I say \"thank you\" in Portuguese?",
+      "first_word_s": 0.53,
+      "prompt_n": 370,
+      "read_n": [
+       351
+      ],
+      "right": true,
+      "text": "I hope this helps! 😊 To express gratitude in Portuguese, simply repeat **\"Obrigado\"** (Thank you). You could also add an extra word if needed, such as saying **\"Um muito obrigado\"** (A huge thank you), though \"Obrigado\" alone usually suffices for casual conversation. Let me know how it goes! 🇮🇹✨"
+     },
+     {
+      "all_s": 1.6,
+      "ask": "And \"where is the train station\"?",
+      "first_word_s": 0.24,
+      "prompt_n": 464,
+      "read_n": [
+       101
+      ],
+      "right": false,
+      "text": "The nearest train station is located right next to the main market area, making it extremely convenient to reach from here. If you prefer to take the bus instead, please check the map again before heading out so you won't miss any stops along the route."
+     },
+     {
+      "all_s": 3.62,
+      "ask": "Suggest a day trip by train.",
+      "first_word_s": 0.18,
+      "prompt_n": 533,
+      "read_n": [
+       76
+      ],
+      "right": true,
+      "text": "That sounds like a great plan! Since there isn't one single specific destination listed yet, I recommend starting with **Lisbon Airport**. It's the closest major hub to the city center and offers excellent direct flights to many European cities, perfect for exploring Portugal quickly. Alternatively, if you're looking for something more local, we should head straight to **Porto**, which has fantastic options ranging from historic museums to trendy food spots. Just let me know what interests you most—whether it's history, nature, or culture—and I'll help you find the best option!"
+     },
+     {
+      "all_s": 1.3,
+      "ask": "How many children did I say I have?",
+      "first_word_s": 0.29,
+      "prompt_n": 667,
+      "read_n": [
+       141
+      ],
+      "right": false,
+      "text": "You didn't mention having any children when speaking about your family members earlier! Could you clarify who else was mentioned in that context? That way, I can give you a better answer based on our shared story."
+     }
+    ]
+   },
+   {
+    "backend": "metal",
+    "case": "interpreter",
+    "cpu_load": null,
+    "free_mb": 2274,
+    "load_s": 1.7,
+    "score": "9 of 9",
+    "turns": [
+     {
+      "all_s": 2.55,
+      "ask": "fr-0, 14.46 s, fr",
+      "first_word_s": 1.79,
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 1.55,
+      "text": "There are numerous social and political repercussions, including the adoption of the metric system, the shift from absolutism to republicanism, nationalism, and the conviction that the country belongs to the people rather than a single leader."
+     },
+     {
+      "ask": "fr-0, 14.46 s, any language",
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 1.35
+     },
+     {
+      "all_s": 1.11,
+      "ask": "es-0, 8.4 s, es",
+      "first_word_s": 0.7,
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 0.52,
+      "text": "A few centuries ago, a man named Aristarco remarked that the Solar System revolved around the Sun."
+     },
+     {
+      "ask": "es-0, 8.4 s, any language",
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 0.52
+     },
+     {
+      "all_s": 1.93,
+      "ask": "de-0, 12.96 s, de",
+      "first_word_s": 1.31,
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 1.09,
+      "text": "The first was the slalom, where they scored a Did-Not-Finish in their first lap. 36 of the 116 participants achieved the same result."
+     },
+     {
+      "ask": "de-0, 12.96 s, any language",
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 1.04
+     },
+     {
+      "all_s": 1.43,
+      "ask": "ja-0, 11.1 s, ja",
+      "first_word_s": 0.95,
+      "heard_right": 0.96,
+      "right": true,
+      "speech_s": 0.76,
+      "text": "In many cases, enrolling in an overseas gap year course allows you to enroll in university more easily after the plan is finalized."
+     },
+     {
+      "ask": "ja-0, 11.1 s, any language",
+      "heard_right": 0.96,
+      "right": true,
+      "speech_s": 0.72
+     },
+     {
+      "all_s": 0.5,
+      "ask": "the answer, into French",
+      "first_word_s": 0.17,
+      "right": true,
+      "text": "C'est bien. Comment ça coûte-t-il, et peut-je payer par carte ?"
+     }
+    ]
+   },
+   {
+    "backend": "metal",
+    "case": "photo-text",
+    "cpu_load": null,
+    "free_mb": 2627,
+    "load_s": 0.4,
+    "score": "3 of 6",
+    "turns": [
+     {
+      "all_s": 1.87,
+      "ask": "text of sign_fr_640",
+      "first_word_s": 0.9,
+      "prompt_n": 334,
+      "read_n": [
+       334
+      ],
+      "read_right": 1,
+      "right": true,
+      "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88"
+     },
+     {
+      "all_s": 1.11,
+      "ask": "sign_fr_640 in English",
+      "first_word_s": 0.19,
+      "prompt_n": 412,
+      "read_n": [
+       85
+      ],
+      "right": false,
+      "text": "Boulangerie du Marché\nOpen from Wednesday to Saturday\n7:30 to 19:00\nClosed on Sunday and Monday\nCall for orders at 04 55 01 42 88"
+     },
+     {
+      "all_s": 3.13,
+      "ask": "text of sign_fr_1024",
+      "first_word_s": 2.15,
+      "prompt_n": 802,
+      "read_n": [
+       802
+      ],
+      "read_right": 1,
+      "right": true,
+      "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88"
+     },
+     {
+      "all_s": 1.17,
+      "ask": "sign_fr_1024 in English",
+      "first_word_s": 0.2,
+      "prompt_n": 880,
+      "read_n": [
+       85
+      ],
+      "right": false,
+      "text": "Boulangerie du Marché\nOpen from Wednesday to Saturday\nfrom 7:30 to 19:00\nClosed on Sunday and Monday\nCall for orders at 04 55 01 42 88"
+     },
+     {
+      "all_s": 1.38,
+      "ask": "text of menu_ja_640",
+      "first_word_s": 0.8,
+      "prompt_n": 334,
+      "read_n": [
+       334
+      ],
+      "read_right": 1,
+      "right": true,
+      "text": "本日のおすすめ\n焼き魚定食 950円\n鶏の唐揚げ 700円\n味噌汁 200円\n現金のみ"
+     },
+     {
+      "all_s": 1.83,
+      "ask": "menu_ja_640 in English",
+      "first_word_s": 0.16,
+      "prompt_n": 390,
+      "read_n": [
+       63
+      ],
+      "right": false,
+      "text": "Here is the translation of the text from Japanese to English, line by line:\n\n**Line 1:**\n**Today's recommendation**\n\n**Line 2:**\n**Sushi**\n**950 yen**\n\n**Line 3:**\n**Chicken wings**\n**700 yen**\n\n**Line 4:**\n**Miso soup**\n**200 yen**\n\n**Line 5:**\n**Cash only**"
+     }
+    ]
+   },
+   {
+    "backend": "metal",
+    "case": "agent-photo",
+    "cpu_load": null,
+    "free_mb": 2626,
+    "load_s": 0.3,
+    "score": "2 of 3",
+    "turns": [
+     {
+      "all_s": 2.87,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 2.31,
+      "prompt_n": 1367,
+      "read_n": [
+       1260,
+       114
+      ],
+      "right": true,
+      "text": "Order 4512 is located in **NordPost** and is expected to be delivered on **2026-12-28**."
+     },
+     {
+      "all_s": 4.09,
+      "ask": "Create a task to call this bakery tomorrow at 9, with its phone number in the title.",
+      "calls": [
+       "create_task {\"title\":\"Call bakery tomorrow at 9\",\"due\":\"2026-12-26T09:00\",\"priority\":\"normal\"}"
+      ],
+      "first_word_s": 3.96,
+      "prompt_n": 1960,
+      "read_n": [
+       488,
+       61,
+       35
+      ],
+      "repeated": true,
+      "right": false,
+      "text": "The task has already been created."
+     },
+     {
+      "all_s": 2.21,
+      "ask": "And will it rain there in Lyon?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon\",\"days\":1}"
+      ],
+      "first_word_s": 1.57,
+      "prompt_n": 1783,
+      "read_n": [
+       443,
+       60
+      ],
+      "right": true,
+      "text": "Yes, there will be rain in Lyon on December 26, 2026. The forecast shows a rainy condition with 12mm of rain."
+     }
+    ]
+   }
+  ],
+  "chat_model": "qwen35 0.8B Q4_0",
+  "cpu_library": null,
+  "date": "2026-12-25",
+  "ram_mb": 5687
+ },
+ "samsung SM-S928B, Android 14": {
+  "app": "45b041a327c9",
+  "cases": [
+   {
+    "backend": "hexagon",
+    "case": "agent",
+    "cpu_load": 1.05,
+    "free_mb": 5246,
+    "load_s": 1.1,
+    "score": "8 of 8",
+    "turns": [
+     {
+      "all_s": 0.38,
+      "ask": "(prepare)",
+      "prompt_n": 1251,
+      "read_n": [
+       1251
+      ]
+     },
+     {
+      "all_s": 0.84,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 0.51,
+      "prompt_n": 1367,
+      "read_n": [
+       22,
+       114
+      ],
+      "right": true,
+      "text": "Order 4512 is in transit and is expected to be delivered on 2026-12-28."
+     },
+     {
+      "all_s": 0.81,
+      "ask": "What is the phone number of that customer?",
+      "calls": [
+       "get_customer {\"customer_id\":88}"
+      ],
+      "first_word_s": 0.52,
+      "prompt_n": 1501,
+      "read_n": [
+       172,
+       98
+      ],
+      "right": true,
+      "text": "The phone number of that customer is +33 4 55 01 42 88."
+     },
+     {
+      "all_s": 1.1,
+      "ask": "Create a task to call her tomorrow at 10.",
+      "calls": [
+       "create_task {\"title\":\"Call Clara\",\"due\":\"2026-12-26T10:00\",\"priority\":\"normal\"}"
+      ],
+      "first_word_s": 0.97,
+      "prompt_n": 1667,
+      "read_n": [
+       155,
+       130
+      ],
+      "right": true,
+      "text": "A task has been created for you to call Clara."
+     },
+     {
+      "all_s": 0.9,
+      "ask": "Which of her invoices is unpaid?",
+      "calls": [
+       "list_invoices {\"customer_id\":88,\"status\":\"unpaid\"}"
+      ],
+      "first_word_s": 0.69,
+      "prompt_n": 1803,
+      "read_n": [
+       171,
+       119
+      ],
+      "right": true,
+      "text": "The unpaid invoice is #2033 with an amount of €183."
+     },
+     {
+      "all_s": 0.67,
+      "ask": "And where is order 9999?",
+      "calls": [
+       "get_order {\"order_id\":9999}"
+      ],
+      "first_word_s": 0.55,
+      "prompt_n": 1897,
+      "read_n": [
+       165,
+       67
+      ],
+      "right": true,
+      "text": "Order 9999 is not found."
+     },
+     {
+      "all_s": 0.98,
+      "ask": "Will it rain in Lyon tomorrow?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon\",\"days\":1}"
+      ],
+      "first_word_s": 0.7,
+      "prompt_n": 2022,
+      "read_n": [
+       105,
+       60
+      ],
+      "right": true,
+      "text": "Yes, it will rain in Lyon tomorrow. The forecast shows a rainy condition with 12mm of rain expected."
+     },
+     {
+      "all_s": 0.36,
+      "ask": "Thanks. What does \"in transit\" mean?",
+      "calls": [],
+      "first_word_s": 0.14,
+      "prompt_n": 2062,
+      "read_n": [
+       161
+      ],
+      "right": true,
+      "text": "It means the order is currently being processed by the carrier and is expected to be delivered soon."
+     }
+    ]
+   },
+   {
+    "backend": "hexagon",
+    "case": "long-chat",
+    "cpu_load": 1.06,
+    "free_mb": 5269,
+    "load_s": 1.2,
+    "score": "8 of 11",
+    "turns": [
+     {
+      "all_s": 1.65,
+      "ask": "Hi, my name is Omar and I am planning five days in Lisbon with my two children.",
+      "first_word_s": 0.11,
+      "prompt_n": 50,
+      "read_n": [
+       50
+      ],
+      "right": true,
+      "text": "Hello Omar! It's wonderful to meet you on your trip to Lisbon. Since you have two young kids, we recommend starting the journey early so they can explore safely before school starts. We suggest visiting the historic city center first for its beautiful architecture, then heading to the beaches like Praia da Luz or Praia do Algarve for fun activities. For lunch, try some traditional Portuguese dishes like *pão de queijo* (cheese bread) or *bún* while enjoying fresh seafood from the harbor. Remember that it is always good to pack comfortable shoes and snacks since the weather might change quickly! Safe travels and happy exploring!"
+     },
+     {
+      "all_s": 0.58,
+      "ask": "Which month has good weather and few tourists?",
+      "first_word_s": 0.12,
+      "prompt_n": 195,
+      "read_n": [
+       152
+      ],
+      "right": true,
+      "text": "The summer months of July and August offer excellent sunshine but also peak tourist season; however, **November** typically provides the best balance between pleasant temperatures and fewer visitors due to lower crowds."
+     },
+     {
+      "all_s": 1.39,
+      "ask": "Name three things the children would enjoy there.",
+      "first_word_s": 0.09,
+      "prompt_n": 251,
+      "read_n": [
+       63
+      ],
+      "right": true,
+      "text": "Omar and his family could easily enjoy several exciting experiences during their visit:\n1.  **Exploring the historic city center**, where they can walk through old streets filled with colorful buildings and local shops.\n2.  **Enjoying beach trips** like Praia da Luz or Praia do Algarve, which offers great sun and sea views perfect for swimming and playing.\n3.  **Trying authentic Portuguese cuisine**, such as trying *pão de queijo* (cheese bread) or eating fresh seafood near the harbor."
+     },
+     {
+      "all_s": 0.54,
+      "ask": "What is my name, and where am I going?",
+      "first_word_s": 0.1,
+      "prompt_n": 379,
+      "read_n": [
+       135
+      ],
+      "right": false,
+      "text": "I don't know who you are asking about, but please let me help you find out more details about your plans! 😊 Could you tell me what you're looking for?"
+     },
+     {
+      "all_s": 0.94,
+      "ask": "What local dish should we try first?",
+      "first_word_s": 0.1,
+      "prompt_n": 433,
+      "read_n": [
+       61
+      ],
+      "right": true,
+      "text": "We will start by tasting **pão de queijo** (cheese bread), which is delicious and easy to prepare together. Once everyone enjoys this classic snack, we'll head over to the harbor to grab fresh seafood and maybe take a quick tour of one of the charming neighborhoods. Enjoy your meal and make sure to bring plenty of water!"
+     },
+     {
+      "all_s": 1.26,
+      "ask": "Is the city easy to visit with a stroller?",
+      "first_word_s": 0.1,
+      "prompt_n": 522,
+      "read_n": [
+       96
+      ],
+      "right": true,
+      "text": "Yes, Lisbon is very accessible for families using wheelchairs because most major attractions like the Old Town Square, the Louvre Museum, and the Prado Art Gallery are located in central districts. However, if you prefer walking, you may need to consider taking public transport buses or taxis instead, though many places have sidewalks or bike paths nearby. It's worth noting that while the city itself is manageable, visiting specific high-profile museums often requires navigating crowded pedestrian areas without assistance."
+     },
+     {
+      "all_s": 1.56,
+      "ask": "Give me a packing list of six things.",
+      "first_word_s": 0.11,
+      "prompt_n": 635,
+      "read_n": [
+       120
+      ],
+      "right": true,
+      "text": "Here is a simple packing list for Omar and his two kids on five days in Lisbon:\n\n1.  A sturdy pair of comfortable sneakers for walking around the city.\n2.  Comfortable shoes suitable for both sitting at cafes and exploring the beaches.\n3.  A reusable plastic bag to carry snacks and drinks everywhere.\n4.  Extra sunscreen and lip balm since it gets sunny all day long.\n5.  Warm clothes for cooler evenings when the weather drops off.\n6.  A small lunchbox containing sandwiches, fruit, and energy drinks."
+     },
+     {
+      "all_s": 0.93,
+      "ask": "How do I say \"thank you\" in Portuguese?",
+      "first_word_s": 0.17,
+      "prompt_n": 379,
+      "read_n": [
+       360
+      ],
+      "right": true,
+      "text": "Você pode dizer **\"Obrigado\"** para agradecer alguém com um sorriso e carinho. Se você quiser ser mais formal ou usar uma palavra que remeta à amizade, o equivalente é também **\"Agradecido\"**. Ambas as opções são muito amigáveis e expressam a mesma emoção! 😊"
+     },
+     {
+      "all_s": 0.97,
+      "ask": "And \"where is the train station\"?",
+      "first_word_s": 0.1,
+      "prompt_n": 459,
+      "read_n": [
+       87
+      ],
+      "right": false,
+      "text": "The main train station is usually called **Porto Santo António**, but there might be other stations depending on where you want to go. You can check the map or ask the hotel staff for the exact name near your destination. If you're looking for a different type of train service, please let me know what route you'd like to travel!"
+     },
+     {
+      "all_s": 1.92,
+      "ask": "Suggest a day trip by train.",
+      "first_word_s": 0.1,
+      "prompt_n": 546,
+      "read_n": [
+       94
+      ],
+      "right": true,
+      "text": "That sounds wonderful! Here is an excellent suggestion for a day trip by train from Lisbon:\n\n**Day Trip: Porto (The City of Fish)**\n*   **Why:** The historic port town offers incredible views of the harbor, the iconic fish market (*Mercado de Fogo*), and the famous *Cabo da Roca*.\n*   **Transportation:** Take the **Metro Line 9** directly from the airport terminal to the center of Porto. From here, walk down Rua Augusta to reach the main square.\n*   **Highlights:** Enjoy the sunset over the water, visit the seafood markets, and see the unique architecture of the old buildings.\n\nEnjoy your journey! 🚄✨"
+     },
+     {
+      "all_s": 0.45,
+      "ask": "How many children did I say I have?",
+      "first_word_s": 0.18,
+      "prompt_n": 372,
+      "read_n": [
+       353
+      ],
+      "right": false,
+      "text": "I don't actually speak Portuguese, so I cannot answer that question. Please try speaking English instead! 😊"
+     }
+    ]
+   },
+   {
+    "backend": "hexagon",
+    "case": "interpreter",
+    "cpu_load": 1.25,
+    "free_mb": 4493,
+    "load_s": 1.2,
+    "score": "9 of 9",
+    "turns": [
+     {
+      "all_s": 1.18,
+      "ask": "fr-0, 14.46 s, fr",
+      "first_word_s": 0.63,
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 0.53,
+      "text": "There are numerous social and political repercussions, including the adoption of the meter system, the shift from absolutism to republicanism, nationalism, and the conviction that the country belongs to the people rather than a single leader."
+     },
+     {
+      "ask": "fr-0, 14.46 s, any language",
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 0.37
+     },
+     {
+      "all_s": 0.55,
+      "ask": "es-0, 8.4 s, es",
+      "first_word_s": 0.3,
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 0.2,
+      "text": "A few centuries ago, a man named Aristarco remarked that the Solar System revolved around the Sun."
+     },
+     {
+      "ask": "es-0, 8.4 s, any language",
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 0.24
+     },
+     {
+      "all_s": 0.87,
+      "ask": "de-0, 12.96 s, de",
+      "first_word_s": 0.42,
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 0.32,
+      "text": "The first race was the slalom, where they received a Did-Not-Finish in their first lap. 36 of the 116 participants achieved the same result."
+     },
+     {
+      "ask": "de-0, 12.96 s, any language",
+      "heard_right": 1,
+      "right": true,
+      "speech_s": 0.32
+     },
+     {
+      "all_s": 0.61,
+      "ask": "ja-0, 11.1 s, ja",
+      "first_word_s": 0.38,
+      "heard_right": 0.96,
+      "right": true,
+      "speech_s": 0.27,
+      "text": "In many cases, enrolling in an overseas gap year course allows you to eventually enroll in university."
+     },
+     {
+      "ask": "ja-0, 11.1 s, any language",
+      "heard_right": 0.96,
+      "right": true,
+      "speech_s": 0.27
+     },
+     {
+      "all_s": 0.32,
+      "ask": "the answer, into French",
+      "first_word_s": 0.1,
+      "right": true,
+      "text": "C'est bien. Comment ça coûte-t-il ? Et peut-je payer par carte ?"
+     }
+    ]
+   },
+   {
+    "backend": "hexagon",
+    "case": "photo-text",
+    "cpu_load": 0.97,
+    "free_mb": 5155,
+    "load_s": 0.9,
+    "score": "3 of 6",
+    "turns": [
+     {
+      "all_s": 1.01,
+      "ask": "text of sign_fr_640",
+      "first_word_s": 0.39,
+      "prompt_n": 334,
+      "read_n": [
+       334
+      ],
+      "read_right": 1,
+      "right": true,
+      "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88"
+     },
+     {
+      "all_s": 0.66,
+      "ask": "sign_fr_640 in English",
+      "first_word_s": 0.1,
+      "prompt_n": 412,
+      "read_n": [
+       85
+      ],
+      "right": false,
+      "text": "Boulangerie du Marché\nOpen from Wednesday to Saturday\n7:30 to 19:00\nClosed on Sunday and Monday\nCall for orders at 04 55 01 42 88"
+     },
+     {
+      "all_s": 1.33,
+      "ask": "text of sign_fr_1024",
+      "first_word_s": 0.7,
+      "prompt_n": 802,
+      "read_n": [
+       802
+      ],
+      "read_right": 1,
+      "right": true,
+      "text": "Boulangerie du Marché\nOuvert du mardi au samedi\nde 7 h 30 à 19 h\nFermé le dimanche et le lundi\nCommandes au 04 55 01 42 88"
+     },
+     {
+      "all_s": 0.72,
+      "ask": "sign_fr_1024 in English",
+      "first_word_s": 0.11,
+      "prompt_n": 880,
+      "read_n": [
+       85
+      ],
+      "right": false,
+      "text": "Boulangerie du Marché\nOpen from Wednesday to Saturday\nfrom 7:30 to 19:00\nClosed on Sunday and Monday\nCall for orders at 04 55 01 42 88"
+     },
+     {
+      "all_s": 0.66,
+      "ask": "text of menu_ja_640",
+      "first_word_s": 0.29,
+      "prompt_n": 334,
+      "read_n": [
+       334
+      ],
+      "read_right": 1,
+      "right": true,
+      "text": "本日のおすすめ\n焼き魚定食 950円\n鶏の唐揚げ 700円\n味噌汁 200円\n現金のみ"
+     },
+     {
+      "all_s": 1.87,
+      "ask": "menu_ja_640 in English",
+      "first_word_s": 0.09,
+      "prompt_n": 390,
+      "read_n": [
+       63
+      ],
+      "right": false,
+      "text": "Here is the translation of the text from Japanese to English, line by line:\n\n**Line 1:**\n**Today's recommendation**\n\n**Line 2:**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**\n**Sushi**"
+     }
+    ]
+   },
+   {
+    "backend": "hexagon",
+    "case": "agent-photo",
+    "cpu_load": 1.03,
+    "free_mb": 5176,
+    "load_s": 0.9,
+    "score": "2 of 3",
+    "turns": [
+     {
+      "all_s": 1.14,
+      "ask": "Where is my order 4512?",
+      "calls": [
+       "get_order {\"order_id\":4512}"
+      ],
+      "first_word_s": 0.82,
+      "prompt_n": 1367,
+      "read_n": [
+       1260,
+       114
+      ],
+      "right": true,
+      "text": "Order 4512 is in transit and is expected to be delivered on 2026-12-28."
+     },
+     {
+      "all_s": 1.49,
+      "ask": "Create a task to call this bakery tomorrow at 9, with its phone number in the title.",
+      "calls": [
+       "create_task {\"title\":\"Call bakery\",\"due\":\"2026-12-26T09:00\",\"priority\":\"normal\"}"
+      ],
+      "first_word_s": 1.27,
+      "prompt_n": 1844,
+      "read_n": [
+       484,
+       57
+      ],
+      "right": false,
+      "text": "I've created a task to call the bakery tomorrow at 9:00 PM."
+     },
+     {
+      "all_s": 0.98,
+      "ask": "And will it rain there in Lyon?",
+      "calls": [
+       "weather__get_forecast {\"place\":\"Lyon\",\"days\":1}"
+      ],
+      "first_word_s": 0.74,
+      "prompt_n": 1681,
+      "read_n": [
+       341,
+       60
+      ],
+      "right": true,
+      "text": "Yes, there will be rain in Lyon on December 26, 2026."
+     }
+    ]
+   }
+  ],
+  "chat_model": "qwen35 0.8B Q4_0",
+  "cpu_library": "android_armv8.6_1",
+  "date": "2026-12-25",
+  "ram_mb": 11072
+ }
+}

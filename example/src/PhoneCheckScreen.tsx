@@ -195,7 +195,7 @@ async function runCheck(log: (line: string) => void, check: Check) {
     const photos: Record<string, string> = {};
     for (const [name, asset] of Object.entries(CAMERA_PHOTOS)) photos[name] = await findAsset(asset, `${name}.${name.endsWith('heic') ? 'photo' : 'jpeg'}`);
     const mmproj = runTuning.WHAT.includes('photos') ? await findDownload(IMAGE_PART) : null;
-    await runTuning({ initLlama, chat: path, photos, mmproj, larger, gpuLayers, cpuMs, gapMs, freeMB, until, log, report });
+    await runTuning({ initLlama, chat: path, find: (file: string) => findDownload(`https://huggingface.co/${file}`), ios: Platform.OS === 'ios', photos, mmproj, larger, gpuLayers, cpuMs, gapMs, freeMB, until, log, report });
     report({ done: true });
     return;
   }

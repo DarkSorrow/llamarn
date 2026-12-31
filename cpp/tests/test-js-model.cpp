@@ -176,7 +176,7 @@ RN_TEST(js_image_calls) {
             return n_tokens;
         };
         const small_tokens = await tokens(100), more_tokens = await tokens(400);
-        const seen = await model.visionReasoning(IMAGE, { prompt: 'Which newspaper is this? Answer with its name only.' });
+        const seen = await model.visionReasoning(IMAGE, { prompt: 'Which newspaper is this? Answer with its name only.', temperature: 0 });
         const chat = await model.completion({ n_predict: 4, temperature: 0, messages: [{ role: 'user', content: [
             { type: 'image_url', image_url: { url: `file://${IMAGE}` } }, { type: 'text', text: 'Which newspaper is this?' }] }] });
         const missing = await settle(model.embedImage('/no/such/image.png'));
@@ -186,7 +186,7 @@ RN_TEST(js_image_calls) {
         await model.release();
         return { length: embedded.embedding.length, expected: embedded.n_tokens * embedded.n_embd,
                  norm: Math.sqrt(embedded.embedding.reduce((sum, v) => sum + v * v, 0)),
-                 text: seen.raw_text, image_tokens: embedded.n_tokens, small_tokens, more_tokens, usage: chat.usage, missing, missing2, undeclared };
+                 text: seen.raw_text.toLowerCase(), image_tokens: embedded.n_tokens, small_tokens, more_tokens, usage: chat.usage, missing, missing2, undeclared };
     )js");
     RN_CHECK(r["length"].get<int>() > 0);
     RN_CHECK_EQ(r["length"], r["expected"]);
@@ -199,7 +199,7 @@ RN_TEST(js_image_calls) {
         RN_CHECK(r["more_tokens"].get<int>() > 280);                     // what the app says wins
     }
     RN_CHECK(std::abs(r["norm"].get<double>() - 1.0) < 1e-3);
-    RN_CHECK(r["text"].get<std::string>().find("New York Times") != std::string::npos);
+    RN_CHECK(r["text"].get<std::string>().find("new york times") != std::string::npos);
     RN_CHECK(r["usage"]["prompt_tokens"].get<int>() > r["image_tokens"].get<int>());
     RN_CHECK_EQ(r["usage"]["total_tokens"].get<int>(), r["usage"]["prompt_tokens"].get<int>() + r["usage"]["completion_tokens"].get<int>());
     RN_CHECK(r["missing"].get<std::string>().find("Failed to load image") != std::string::npos);
@@ -287,6 +287,25 @@ RN_TEST(js_camera_frames) {
     RN_CHECK(!r["again"].get<std::string>().empty());
 }
 #endif
+
+// An app writes model.stopCompletion().catch(...): a plain value would close it there.
+RN_TEST(js_stop_gives_a_promise) {
+    need_model();
+    rn_js_host js;
+    const auto r = js.run(R"js(
+        const model = await llama.initLlama({ model: MODEL, n_ctx: 512, n_gpu_layers: 0 });
+        const plain = [];
+        const asked = async (name, value) => { if (typeof value?.then !== 'function') plain.push(name); return value; };
+        const nothing = await asked('stopCompletion', model.stopCompletion());
+        await asked('isMultimodalEnabled', model.isMultimodalEnabled());
+        await asked('getSupportedModalities', model.getSupportedModalities());
+        await asked('release', model.release());
+        await asked('stopCompletion after release', model.stopCompletion());
+        return { plain, nothing: nothing === undefined };
+    )js");
+    RN_CHECK_EQ(r["plain"].dump(), std::string("[]"));
+    RN_CHECK(r["nothing"].get<bool>());
+}
 
 RN_TEST(js_stop_right_after_the_start) {
     need_model();

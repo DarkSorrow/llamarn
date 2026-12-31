@@ -121,7 +121,7 @@ struct rn_llama_context {
     // They belong to the tokens in kv_tokens, so both go together.
     std::vector<common_prompt_checkpoint> kv_checkpoints;
 
-    // How a message of the user and of the model starts, for models whose parser in llama.cpp does not say (LFM).
+    // How a message of the user and of the model starts, for models whose parser in llama.cpp does not say.
     // Read from the chat template at the first use, see rn_learn_delimiters().
     std::optional<common_chat_msg_delimiters> learned_delimiters;
 

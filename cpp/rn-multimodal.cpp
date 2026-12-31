@@ -1,4 +1,5 @@
 #include "rn-multimodal.h"
+#include "rn-file.h"
 #include "rn-photo.h"
 
 #include "hash/hash.h"
@@ -7,7 +8,6 @@
 #include <atomic>
 #include <cmath>
 #include <cstring>
-#include <fstream>
 
 namespace facebook::react {
 
@@ -201,17 +201,14 @@ std::vector<MediaItem> extract_media_from_messages(
     return items;
 }
 
-mtmd_bitmap* load_bitmap_from_uri(mtmd_context* ctx, const std::string& url) {
+mtmd_bitmap* load_bitmap_from_uri(mtmd_context* ctx, const std::string& url, std::string& error) {
     std::vector<unsigned char> bytes;
     if (url.rfind("data:", 0) == 0) {
         const auto comma = url.find(',');
         if (comma == std::string::npos) return nullptr;
         bytes = base64_decode_bytes(url.substr(comma + 1));
     } else {
-        std::ifstream in(url.rfind("file://", 0) == 0 ? url.substr(7) : url, std::ios::binary | std::ios::ate);
-        const std::streamoff size = in ? static_cast<std::streamoff>(in.tellg()) : 0;
-        bytes.resize(static_cast<size_t>(std::max<std::streamoff>(size, 0)));
-        if (!in.seekg(0).read(reinterpret_cast<char *>(bytes.data()), size)) return nullptr;
+        bytes = rn_read_file(url, error);
     }
     if (bytes.empty()) return nullptr;
 

@@ -91,6 +91,8 @@ example/android/build/
 example/node_modules/
 example/ios/Pods/
 example/android/app/build/
+# Code pasted from nola, for the test of its translation conversation
+/example/nola/
 
 # Project specific
 .cursor.json

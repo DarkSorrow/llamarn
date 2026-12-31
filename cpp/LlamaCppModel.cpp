@@ -540,12 +540,12 @@ jsi::Value LlamaCppModel::completionAsyncJsi(jsi::Runtime& rt, const jsi::Value*
 }
 
 // Stops the running reply and those still waiting for their turn.
-jsi::Value LlamaCppModel::stopCompletionJsi(jsi::Runtime&, const jsi::Value*, size_t) {
+jsi::Value LlamaCppModel::stopCompletionJsi(jsi::Runtime& rt, const jsi::Value*, size_t) {
   ++n_stops_;
   if (model_) {
     model_->abort_generation = true;
   }
-  return jsi::Value(true);
+  return resolvedPromise(rt, jsi::Value::undefined());
 }
 
 jsi::Value LlamaCppModel::tokenizeJsi(jsi::Runtime& rt, const jsi::Value* args, size_t count) {
@@ -886,9 +886,10 @@ jsi::Value LlamaCppModel::embedImageJsi(jsi::Runtime& rt, const jsi::Value* args
   return runWithModel(
       rt,
       [path = args[0].asString(rt).utf8(rt), normalize](rn_llama_context& model) {
-        mtmd::bitmap bitmap(load_bitmap_from_uri(model.mtmd_ctx.get(), path));
+        std::string error;
+        mtmd::bitmap bitmap(load_bitmap_from_uri(model.mtmd_ctx.get(), path, error));
         if (!bitmap.ptr) {
-          throw std::runtime_error("Failed to load image: " + path);
+          throw std::runtime_error("Failed to load image: " + path + (error.empty() ? "" : ": " + error));
         }
         ImageEmbedding image = embedBitmap(model, std::move(bitmap));
         if (normalize) {

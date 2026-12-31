@@ -18,7 +18,7 @@ public:
   static int getOptimalThreadCount();
 
   /**
-    * Normalizes a file path by removing file:// prefix if present.
+    * Makes a path of a file:// or file:/ address, see rn_plain_path().
     * This is useful for handling paths that might come from different sources.
     */
   static void normalizeFilePath(std::string& path);

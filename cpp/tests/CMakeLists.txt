@@ -69,11 +69,13 @@ if (RN_TESTS_WITH_BRIDGE)
         test-chat-session.cpp
         test-completion.cpp
         test-device.cpp
+        test-file.cpp
         test-camera.cpp
         test-image.cpp
         test-speculative.cpp
         ${RN_CPP_DIR}/rn-completion.cpp
         ${RN_CPP_DIR}/rn-device.cpp
+        ${RN_CPP_DIR}/rn-file.cpp
         ${RN_CPP_DIR}/rn-multimodal.cpp
         ${RN_CPP_DIR}/rn-photo.cpp
         ${RN_CPP_DIR}/rn-speculative.cpp
@@ -151,6 +153,7 @@ if (RN_TESTS_WITH_BRIDGE)
         fixtures.cpp
         ${RN_CPP_DIR}/rn-completion.cpp
         ${RN_CPP_DIR}/rn-device.cpp
+        ${RN_CPP_DIR}/rn-file.cpp
         ${RN_CPP_DIR}/rn-multimodal.cpp
         ${RN_CPP_DIR}/rn-photo.cpp
         ${RN_CPP_DIR}/rn-speculative.cpp

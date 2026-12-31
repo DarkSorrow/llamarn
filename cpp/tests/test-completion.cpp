@@ -793,6 +793,7 @@ RN_TEST(chat_multi_turn_reuses_history) {
     RN_CHECK_EQ(rn->kv_tokens.size(), static_cast<size_t>(first.n_prompt_tokens + first.n_predicted_tokens));
 
     CompletionResult previous = first;
+    int32_t same_until = first.n_prompt_tokens; // how much of the previous prompt comes back unchanged
     for (const char * next : { "Name a color.", "Name an animal." }) {
         auto turn = chat(history, 12);
         turn.messages.push_back({ { "role", "assistant" }, { "content", chat_content(previous) }, { "reasoning_content", "Short answer." } });
@@ -806,8 +807,11 @@ RN_TEST(chat_multi_turn_reuses_history) {
         const std::string why = cleared_reason(r);
         RN_CHECK_EQ(why, std::string("none"));
         // Everything before the previous question is reused.
-        RN_CHECK(r.timings.prompt_n <= r.n_prompt_tokens - (previous.n_prompt_tokens - 16));
-        previous = r;
+        RN_CHECK(r.timings.prompt_n <= r.n_prompt_tokens - (same_until - 16));
+        // LFM2.5-VL writes the thought of the last reply, and leaves it out a turn later: the prompt then changes at that reply.
+        const bool wrote_thought = common_detokenize(rn->ctx, rn->kv_tokens, true).find("Short answer.") != std::string::npos;
+        same_until = wrote_thought ? previous.n_prompt_tokens : r.n_prompt_tokens;
+        previous   = r;
     }
 }
 

@@ -1202,12 +1202,13 @@ static bool rn_tokenize_media_prompt(const rn_llama_context * rn_ctx, const comm
                                      const rn_photo * frame, mtmd::input_chunks & chunks, CompletionResult & result) {
     std::vector<mtmd::bitmap> bitmaps;
     for (const auto & item : items) {
+        std::string error;
         mtmd::bitmap bitmap = rn_fit_bitmap(rn_ctx->mtmd_ctx.get(),
-            frame && item.url == "frame:" ? rn_bitmap_from_frame(*frame) : load_bitmap_from_uri(rn_ctx->mtmd_ctx.get(), item.url),
+            frame && item.url == "frame:" ? rn_bitmap_from_frame(*frame) : load_bitmap_from_uri(rn_ctx->mtmd_ctx.get(), item.url, error),
             rn_ctx->params.image_max_tokens, rn_ctx->params.n_ubatch);
         if (!bitmap.ptr) {
             result.success    = false;
-            result.error_msg  = "Failed to load media: " + item.url;
+            result.error_msg  = "Failed to load media: " + item.url + (error.empty() ? "" : ": " + error);
             result.error_type = RN_ERROR_INVALID_PARAM;
             return false;
         }

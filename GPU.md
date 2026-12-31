@@ -125,7 +125,7 @@ Check the answers again after every llama.cpp update, not only the speed.
 
 ## OpenCL kernels we avoid
 
-Four OpenCL kernels of llama.cpp give wrong answers or end the process on some Snapdragon phones. b13710 has not changed any of them. We do not change llama.cpp, so the library avoids them:
+Four OpenCL kernels of llama.cpp give wrong answers or end the process on some Snapdragon phones. b13852 has not changed any of them. We do not change llama.cpp, so the library avoids them:
 
 | Kernel | Phone | What happens | What we do |
 | --- | --- | --- | --- |

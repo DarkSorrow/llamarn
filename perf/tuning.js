@@ -1,8 +1,12 @@
 // Measurements that decide the library's defaults, not part of the check before a release. The example app runs
 // them with the Phone Tuning button. Plain JavaScript, as cases.js.
 
-// What to run: 'write' (guessing ahead), 'cores', 'photos', and from earlier rounds 'tail' and 'chunk'.
-const WHAT = ['cores'];
+// What to run: 'write' (guessing ahead), 'cores', 'photos', 'cache' (the chat memory in q8_0), 'loop' (answers until the time
+// is over), 'toolarge' (a model the phone has no room for, iPhones only), and from earlier rounds 'tail' and 'chunk'.
+const WHAT = ['toolarge', 'cache', 'loop'];
+// A model that keeps the whole chat in memory, unlike Qwen3.5 and LFM.
+const KEEPS_ALL = 'unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_0.gguf';
+const TOO_LARGE = 'unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_0.gguf';
 const CHUNKS = [64, 128, 256, 512];
 const GUESSES = { off: [], ngram: ['ngram'], mtp: ['mtp'], both: ['ngram', 'mtp'] };
 const KINDS = ['off', 'ngram']; // which of them. 'mtp' and 'both' need an app with --model MTP
@@ -74,12 +78,14 @@ const round = (value, digits = 1) => (Number.isFinite(value) ? Number(value.toFi
 /**
  * @param gapMs   () => function that ends the measurement and returns the longest time between two screen frames in ms
  * @param photos  { name: path } of the pictures in PHOTOS, and mmproj, the image part of the chat model
+ * @param find    async (file) => path of a file of https://huggingface.co, downloaded when it is not there
+ * @param ios     true on an iPhone
  * @param larger  async () => path of a second, larger model for 'write', or null
  * @param until   no new measurement starts after this time (Date.now()): a hosted phone is only there for a while
  * @param report  gets each row as soon as it is known
  * The other parameters are those of cases.js.
  */
-module.exports = async function runTuning({ initLlama, chat, larger, photos, mmproj, gpuLayers, cpuMs, gapMs, freeMB, what = WHAT, until = Infinity, log, report = () => {} }) {
+module.exports = async function runTuning({ initLlama, chat, find, ios = false, larger, photos, mmproj, gpuLayers, cpuMs, gapMs, freeMB, what = WHAT, until = Infinity, log, report = () => {} }) {
   const rows = { push: report };
   const load = (n_gpu_layers, chunk_size, more = {}) => initLlama({
     model: chat, n_ctx: 2048, n_batch: 512, n_gpu_layers, chunk_size, is_cpu_only: n_gpu_layers === 0, ...more,
@@ -230,6 +236,88 @@ module.exports = async function runTuning({ initLlama, chat, larger, photos, mmp
     }
   };
 
+  // A long chat with a tool call at its end, with the memory of the chat in full and in half. Then again, backwards.
+  const cacheCase = async (path, layers) => {
+    for (const kind of ['f16', 'q8_0', 'q8_0', 'f16']) {
+      if (Date.now() > until) return log(`cache: no time left for ${kind}`);
+      const free = await freeMB();
+      const model = await initLlama({
+        model: path, n_ctx: 8192, n_gpu_layers: layers, is_cpu_only: layers === 0, use_jinja: true,
+        reasoning_format: 'auto', reasoning_budget: 0, cache_type_k: kind, cache_type_v: kind,
+      });
+      const row = { case: 'cache', kind, backend: model.backend, turns: [] };
+      // About 3,000 tokens before the first question, with one fact to find again.
+      const notes = Array.from({ length: 110 }, (_, i) => `${i + 1}. ${i === 40 ? 'The key to the boat house is under the blue flower pot.' : SENTENCES[i % SENTENCES.length]}`).join('\n');
+      const messages = [{ role: 'system', content: `${INSTRUCTIONS}\n\nNotes of the user:\n${notes}` }];
+      const turn = async (content, right) => {
+        messages.push({ role: 'user', content });
+        const start = Date.now();
+        let first = 0;
+        const reply = await model.completion({ messages, tools: TOOLS, tool_choice: 'auto', temperature: 0, repeat_penalty: 1, max_tokens: 100 },
+          () => { first = first || Date.now() - start; });
+        if (!reply.success) throw new Error(`cache ${kind}: ${reply.error}`);
+        const { content: words, tool_calls } = reply.choices[0].message;
+        const said = `${words || ''}${(tool_calls || []).map((call) => `[${call.function.name} ${call.function.arguments}]`).join('')}`;
+        const { prompt_n, prompt_ms, predicted_n, predicted_ms } = reply.timings;
+        row.turns.push({ first_word_s: round((first || Date.now() - start) / 1000, 2), read_n: prompt_n, read_per_s: round((prompt_n * 1000) / prompt_ms), write_per_s: round((predicted_n * 1000) / predicted_ms), right: right.test(said), text: said });
+        messages.push({ role: 'assistant', content: words || '', ...(tool_calls && tool_calls.length ? { tool_calls } : {}) });
+        if (tool_calls && tool_calls.length) messages.push(...tool_calls.map((call) => returns(call.id, call.function.name, ORDER)));
+      };
+      await turn('Where is the key to the boat house?', /blue|flower/i);
+      await turn('Where is order 4512?', /get_order.*4512/);
+      await turn('How do rivers shape a valley? Use three sentences.', /valley|water|river/i);
+      row.free_mb = Math.round(await freeMB());
+      row.takes_mb = Math.round(free - row.free_mb);
+      await model.release();
+      log(`cache ${kind} on ${row.backend}: takes ${row.takes_mb} MB, ${row.turns.map((one) => `${one.first_word_s} s ${one.right ? 'right' : 'WRONG'}`).join(', ')}`);
+      rows.push(row);
+    }
+  };
+
+  // Answers without a pause until the time is over. A phone that crashes under load does not reach the end.
+  const loopCase = async (path, layers) => {
+    const model = await initLlama({ model: path, n_ctx: 2048, n_gpu_layers: layers, is_cpu_only: layers === 0, use_jinja: true, reasoning_budget: 0 });
+    const row = { case: 'loop', backend: model.backend, answers: 0, empty: 0, different: 0, per_s: [] };
+    const known = {};
+    for (let start = Date.now(); Date.now() < until; row.loop_s = Math.round((Date.now() - start) / 1000)) {
+      const content = [`${SENTENCES.join(' ')} Say this in one sentence.`, 'Explain in four sentences how a warm light helps to sell furniture.', 'And how do glaciers shape a valley?'][row.answers % 3];
+      const reply = await model.completion({ messages: [{ role: 'user', content }], temperature: 0, max_tokens: 160 });
+      if (!reply.success) throw new Error(`loop, answer ${row.answers + 1}: ${reply.error}`);
+      const said = reply.choices[0].message.content || '';
+      known[content] = known[content] || said;
+      row.answers += 1;
+      row.empty += said.trim() ? 0 : 1;
+      row.different += said === known[content] ? 0 : 1;
+      row.per_s.push(round((reply.timings.predicted_n * 1000) / reply.timings.predicted_ms));
+    }
+    await model.release();
+    log(`loop on ${row.backend}: ${row.answers} answers in ${row.loop_s} s, ${row.empty} empty, ${row.different} different from the first time, ${row.per_s[0]} to ${row.per_s[row.per_s.length - 1]} tokens/s`);
+    rows.push(row);
+  };
+
+  // Everything on the GPU of a phone that has no room for it: fewer layers or a clear no, never an empty answer that says it is fine.
+  const tooLargeCase = async () => {
+    const row = { case: 'toolarge', free_mb: Math.round(await freeMB()) };
+    const path = await find(TOO_LARGE);
+    const start = Date.now();
+    try {
+      const model = await initLlama({ model: path, n_ctx: 8192, n_gpu_layers: 99, use_jinja: true, reasoning_budget: 0 });
+      Object.assign(row, { load_s: round((Date.now() - start) / 1000), backend: model.backend, gpu_layers: model.n_gpu_layers, left_mb: Math.round(await freeMB()), texts: {} });
+      for (const content of ['What is the capital of Portugal?', `${SENTENCES.join(' ')} ${SENTENCES.join(' ')} Say this in one sentence.`]) {
+        const reply = await model.completion({ messages: [{ role: 'user', content }], temperature: 0, max_tokens: 40 });
+        const said = reply.success ? reply.choices[0].message.content || '' : '';
+        row.texts[content.slice(0, 20)] = reply.success ? said : `ERROR ${reply.error}`;
+        row.right = row.right !== false && (reply.success ? said.trim().length > 0 : Boolean(reply.error));
+      }
+      await model.release();
+    } catch (error) {
+      row.rejected = String(error && error.message || error);
+      row.right = true;
+    }
+    log(`toolarge: ${JSON.stringify(row)}`);
+    rows.push(row);
+  };
+
   const layers = await gpuLayers();
   for (const [name, n] of layers > 0 ? [['cpu', 0], ['gpu', layers]] : [['cpu', 0]]) {
     if (what.includes('tail')) await tailCase(name, n);
@@ -237,6 +325,12 @@ module.exports = async function runTuning({ initLlama, chat, larger, photos, mmp
     if (what.includes('cores')) await coresCase(name, n);
   }
   if (what.includes('photos')) await photosCase(layers);
+  if (what.includes('toolarge') && ios) await tooLargeCase();
+  if (what.includes('cache') || what.includes('loop')) {
+    const path = await find(KEEPS_ALL);
+    if (what.includes('cache')) await cacheCase(path, layers);
+    if (what.includes('loop')) await loopCase(path, layers);
+  }
   if (what.includes('write')) {
     await writeCase('small', chat, layers);
     const path = larger && Date.now() < until ? await larger() : null;

@@ -272,7 +272,7 @@ std::vector<std::pair<std::string, std::string>> rn_opencl_switches(const std::s
     std::vector<std::pair<std::string, std::string>> switches;
     if (adreno >= 830) {
         // gemm_coopk_q4_k_q8_1_dp4a.cl reads some Q4_K scales with the wrong sign when a batch has 2 to 4 tokens,
-        // and a prompt often ends with so few. b13710 still has it: https://github.com/mybigday/llama.rn/issues/429
+        // and a prompt often ends with so few. b13852 still has it: https://github.com/mybigday/llama.rn/issues/429
         switches.emplace_back("GGML_OPENCL_COOPK_DP4A", "0");
     }
     if (adreno >= 830 && adreno < 840) {

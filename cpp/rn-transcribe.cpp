@@ -130,9 +130,10 @@ rn_transcript run_transcription(
     // Cheap, and before the file is read, so that a wrong language fails right away.
     asr_preset(rn_ctx, language, 0.0);
 
-    mtmd::bitmap audio(load_bitmap_from_uri(mtmd, options.path));
+    std::string error;
+    mtmd::bitmap audio(load_bitmap_from_uri(mtmd, options.path, error));
     if (!audio.ptr || !mtmd_bitmap_is_audio(audio.ptr.get())) {
-        throw std::runtime_error("Failed to load audio (WAV, MP3 or FLAC): " + options.path);
+        throw std::runtime_error("Failed to load audio (WAV, MP3 or FLAC): " + options.path + (error.empty() ? "" : ": " + error));
     }
     const double seconds = static_cast<double>(mtmd_bitmap_get_nx(audio.ptr.get())) / mtmd_get_audio_sample_rate(mtmd);
 

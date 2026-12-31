@@ -67,9 +67,11 @@ add_library(
     mtmd
     STATIC
     ${RN_MTMD_SOURCES}
+    ${CPP_DIR}/rn-file.cpp
     ${CPP_DIR}/rn-multimodal.cpp
     ${CPP_DIR}/rn-photo.cpp
 )
+target_link_libraries(mtmd PRIVATE fbjni) # rn-file.cpp asks Android for a content:// file
 
 target_include_directories(mtmd PRIVATE
     ${LLAMA_CPP_DIR}/ggml/include

@@ -215,8 +215,8 @@ RN_TEST(template_caps_report_parallel_tool_calls) {
     RN_CHECK(caps["supports_parallel_tool_calls"].is_boolean());
 }
 
-// LFM and a few others have a parser in llama.cpp that does not say how a message starts. Without it, a model whose
-// memory cannot be rolled back reads the whole chat again on every turn.
+// A few parsers in llama.cpp do not say how a message starts (LFM until b13713). Without it, a model whose memory cannot
+// be rolled back reads the whole chat again on every turn.
 RN_TEST(delimiters_are_read_from_the_template) {
     const auto text = [](const common_chat_msg_delimiters & d, common_chat_role role) {
         for (const auto & one : d.delimiters) {
@@ -224,7 +224,8 @@ RN_TEST(delimiters_are_read_from_the_template) {
         }
         return std::string();
     };
-    for (const char * name : { "LFM2.5-VL.jinja", "LFM2.5-Instruct.jinja", "LFM3.jinja", "Qwen3.5-4B.jinja", "google-gemma-4-31B-it.jinja" }) {
+    for (const char * name : { "LFM2.5-VL.jinja", "LFM2.5-Instruct.jinja", "LFM3.jinja", "Qwen3.5-4B.jinja", "google-gemma-4-31B-it.jinja",
+            "mistralai-Ministral-3-14B-Reasoning-2512.jinja" }) {
         auto rn = rn_test_vocab_ctx("qwen35", name);
         for (const bool thinking : { false, true }) {
             auto inputs = user_inputs(rn.get(), "Hey there!");
@@ -238,7 +239,15 @@ RN_TEST(delimiters_are_read_from_the_template) {
                 RN_CHECK_EQ(user, std::string("<|im_start|>user\n"));
                 RN_CHECK_EQ(assistant.find("<|im_start|>assistant\n"), (size_t) 0);
             }
+            if (strstr(name, "Ministral")) {
+                // Nothing marks the start of a reply here, so only llama.cpp's own answer helps.
+                RN_CHECK_EQ(text(given, COMMON_CHAT_ROLE_USER), std::string("[INST]"));
+                continue;
+            }
             RN_CHECK(!user.empty() && !assistant.empty());
+            // Both have to find the same places, whichever of them is used.
+            RN_CHECK_EQ(user.find(text(given, COMMON_CHAT_ROLE_USER)), (size_t) 0);
+            RN_CHECK_EQ(assistant.find(text(given, COMMON_CHAT_ROLE_ASSISTANT)), (size_t) 0);
         }
     }
 }

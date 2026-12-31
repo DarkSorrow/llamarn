@@ -1,5 +1,5 @@
 {
-  "exclude": ["prebuilt", "node_modules", "cpp", "build"],
+  "exclude": ["prebuilt", "node_modules", "cpp", "build", "example/nola"],
   "compilerOptions": {
     "rootDir": ".",
     "paths": {

@@ -15,11 +15,11 @@ const MODELS = [
   { name: 'LFM3-VL-2B', large: true, mb: 1253, file: 'LiquidAI/LFM3-VL-2B-GGUF/resolve/main/LFM3-VL-2B-QAD-Q4_0.gguf', mmproj: 'LiquidAI/LFM3-VL-2B-GGUF/resolve/main/mmproj-LFM3-VL-2B-Q8_0.gguf', maker: { temperature: 0.1, top_p: 1, top_k: 50, min_p: 0, repeat_penalty: 1.1 } },
   { name: 'MiniCPM5-2B', large: true, mb: 1561, file: 'openbmb/MiniCPM5-2B-GGUF/resolve/main/MiniCPM5-2B-Q4_K_M.gguf', maker: { temperature: 1, top_p: 0.95, top_k: 0, min_p: 0, repeat_penalty: 1 } },
   { name: 'Gemma4-E2B', large: true, mb: 3399, file: 'ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf', mmproj: 'ggml-org/gemma-4-E2B-it-GGUF/resolve/main/mmproj-gemma-4-E2B-it-Q8_0.gguf', maker: { temperature: 1, top_p: 0.95, top_k: 64, min_p: 0, repeat_penalty: 1 } },
+  { name: 'Qwen2-VL-2B', large: true, mb: 1696, file: 'ggml-org/Qwen2-VL-2B-Instruct-GGUF/resolve/main/Qwen2-VL-2B-Instruct-Q4_K_M.gguf', mmproj: 'ggml-org/Qwen2-VL-2B-Instruct-GGUF/resolve/main/mmproj-Qwen2-VL-2B-Instruct-Q8_0.gguf', maker: { temperature: 0.01, top_p: 0.001, top_k: 1, min_p: 0, repeat_penalty: 1 } },
   // Only on a computer.
   { name: 'Qwen3.5-4B', desk: true, mb: 2583, file: 'unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_0.gguf', maker: { temperature: 0.7, top_p: 0.8, top_k: 20, min_p: 0, repeat_penalty: 1, presence_penalty: 1.5 } },
   { name: 'Gemma3-4B', desk: true, mb: 3341, file: 'ggml-org/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf', mmproj: 'ggml-org/gemma-3-4b-it-GGUF/resolve/main/mmproj-model-f16.gguf', maker: { temperature: 1, top_p: 0.95, top_k: 64, min_p: 0, repeat_penalty: 1 } },
   { name: 'GLM-OCR', desk: true, reads: true, mb: 1435, file: 'ggml-org/GLM-OCR-GGUF/resolve/main/GLM-OCR-Q8_0.gguf', mmproj: 'ggml-org/GLM-OCR-GGUF/resolve/main/mmproj-GLM-OCR-Q8_0.gguf', maker: { temperature: 0 } },
-  { name: 'Qwen2-VL-2B', desk: true, mb: 1696, file: 'ggml-org/Qwen2-VL-2B-Instruct-GGUF/resolve/main/Qwen2-VL-2B-Instruct-Q4_K_M.gguf', mmproj: 'ggml-org/Qwen2-VL-2B-Instruct-GGUF/resolve/main/mmproj-Qwen2-VL-2B-Instruct-Q8_0.gguf', maker: { temperature: 0.01, top_p: 0.001, top_k: 1, min_p: 0, repeat_penalty: 1 } },
 ];
 
 const ORDER_TOOL = [{ type: 'function', function: {
