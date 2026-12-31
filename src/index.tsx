@@ -7,6 +7,7 @@ export {
   type ModelCapability,
   type LlamaModel,
   type LlamaModelParams,
+  type ModelFileErrorCode,
   type LlamaCompletionParams,
   type LlamaContextType,
   type LlamaMessage,

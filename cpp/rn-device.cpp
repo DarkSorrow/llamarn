@@ -1,4 +1,6 @@
 #include "rn-device.h"
+#include "rn-file.h"
+#include "rn-open-model.h"
 #include "rn-kv.h"
 
 #pragma GCC diagnostic push
@@ -452,6 +454,10 @@ void rn_phone_notes::set(const std::string & name, const std::string & value) {
 }
 
 std::string rn_model_id(const std::string & path) {
+    if (rn_is_content(path)) {
+        const auto facts = rn_get_file_facts(path);
+        return facts ? path + " " + std::to_string(facts->size) + " " + std::to_string(facts->written) : "";
+    }
     std::error_code error;
     const auto size = std::filesystem::file_size(path, error);
     if (error) {
@@ -540,7 +546,7 @@ nlohmann::ordered_json rn_model_facts(const std::string & path) {
     params.no_alloc     = true;
     params.load_mode    = LLAMA_LOAD_MODE_NONE;
     const rn_error_scope errors;
-    const llama_model_ptr model(llama_model_load_from_file(path.c_str(), params));
+    const llama_model_ptr model(rn_load_model_file(path.c_str(), params));
     if (!model) {
         const std::string reason = errors.reason();
         throw std::runtime_error("Failed to load model from file: " + path + (reason.empty() ? "" : ": " + reason));
@@ -1125,9 +1131,8 @@ rn_gpu_plan rn_plan_gpu(const common_params & params, int64_t reserved_bytes,
     rn_gpu_plan plan;
     plan.app_budget = std::max<int64_t>(0, rn_cpu_copy_budget(app_available, total_ram) - reserved_bytes);
     for (const std::string & path : params.model.get_paths()) {
-        std::error_code error;
-        const auto size = std::filesystem::file_size(path, error);
-        plan.model_bytes += error ? 0 : static_cast<int64_t>(size);
+        const auto facts = rn_get_file_facts(path);
+        plan.model_bytes += facts ? facts->size : 0;
     }
     if (params.n_gpu_layers == 0) {
         return plan;

@@ -68,6 +68,16 @@ set(RN_MTMD_SOURCES
     ${LLAMA_CPP_DIR}/vendor/wuffs/wuffs-v0.4-impl.c
 )
 
+# These open a model or its picture part. In front of each goes our header, so that a content:// address of
+# Android works too, without a change to llama.cpp. Not in the podspec: an iPhone has no such addresses.
+set_source_files_properties(
+    ${_RN_COMMON_DIR}/common.cpp
+    ${_RN_COMMON_DIR}/speculative.cpp
+    ${_RN_MTMD_DIR}/mtmd.cpp
+    ${_RN_MTMD_DIR}/mtmd-model.cpp
+    PROPERTIES COMPILE_OPTIONS "-DRN_REPLACE_MODEL_OPEN;-include;${CMAKE_CURRENT_LIST_DIR}/rn-open-model.h"
+)
+
 # Third-party code: silence warnings (upstream does the same). Source file properties only apply in
 # the directory that sets them, which is the includer's here because include() adds no scope.
 set_source_files_properties(

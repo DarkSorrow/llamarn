@@ -84,9 +84,19 @@ export interface LlamaSpeculativeParams {
   n_max?: number;             // longest guess in tokens (default: the best one for each kind)
 }
 
+/**
+ * Why a model or mmproj cannot be used from its `content://` address (Android). `initLlama` and `loadLlamaModelInfo`
+ * reject with an `Error` that has this as its `code`, before anything is loaded. `message` is for logs.
+ * - `needsCopy`: not a file on this phone (Google Drive), or a model in several parts. Copy it into the app first.
+ * - `noPermission`: the app may not read it any more. Ask the person to choose the file again.
+ * - `notFound`: moved or deleted.
+ * - `notAModel`: not a GGUF file.
+ */
+export type ModelFileErrorCode = 'needsCopy' | 'noPermission' | 'notFound' | 'notAModel';
+
 export interface LlamaModelParams {
   // Model loading parameters
-  model: string;               // path to the model file
+  model: string;               // path to the model file, or on Android the content:// address a file picker gives
   n_ctx?: number;             // context size (default: 2048)
   // How the chat is kept in memory (default: 'f16'). 'q8_0' takes half: for long chats on phones with little memory.
   // Models with little of this memory, such as Qwen3.5 and LFM, gain almost nothing.
@@ -150,7 +160,7 @@ export interface LlamaModelParams {
   }>;
 
   // Multimodal
-  mmproj?: string;               // path to multimodal projection model (.gguf)
+  mmproj?: string;               // path or content:// address of the multimodal projection model (.gguf)
   image_marker?: string;         // custom placeholder token (default: <__media__>)
   image_max_tokens?: number;     // most tokens one whole photo may take: more reads smaller print, and takes longer
                                  // (default: 280 on the CPU, 512 on a GPU or NPU; -1: the model's own limit)
@@ -354,21 +364,22 @@ export interface LlamaContextMethods {
   completion(params: LlamaCompletionParams, partialCallback?: (data: LlamaStreamChunk) => void): Promise<LlamaCompletionResult>;
   completionSync(params: LlamaCompletionParams, partialCallback?: (data: LlamaStreamChunk) => void): LlamaCompletionResult;
 
-  // Updated tokenize method to match server.cpp interface
+  /** Answers directly, without a Promise: it is quick, and can be used in the middle of a reply. */
   tokenize(options: {
     content: string;
     add_special?: boolean;
     with_pieces?: boolean;
-  }): Promise<{
+  }): {
+    count: number;
     tokens: (number | {id: number, piece: string | number[]})[]
-  }>;
+  };
 
-  // New detokenize method
+  /** Answers directly, without a Promise. */
   detokenize(options: {
     tokens: number[]
-  }): Promise<{
+  }): {
     content: string
-  }>;
+  };
 
   /**
    * Generate embeddings for input tex

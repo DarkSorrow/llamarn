@@ -59,6 +59,8 @@ Any new Turbo Module method must be added in **both** the TypeScript spec and th
   - `rn-speculative.h` / `rn-speculative.cpp`: Guessing ahead (n-gram and MTP), only when the app asks for it.
   - `rn-transcribe.h` / `rn-transcribe.cpp`: Speech to text (`run_transcription`).
   - `rn-photo.h` / `rn-photo.cpp`: Opens photos with the phone's own decoder (HEIC, WebP, turned upright, made smaller).
+  - `rn-file.h` / `rn-file.cpp`: Opens a path or a `content://` address (Android), and says why not.
+  - `rn-open-model.h`: Makes the four files of llama.cpp that open a model use our `rn-file.cpp`, through a compiler option in `rn-common-sources.cmake` and without a change to llama.cpp. Android and the native tests only.
   - `rn-async.h`: `rn_run_async`, the one way to run work in the background and settle a Promise on the JS thread, and `rn_js_function`, the one way to call a JS function from there (not `AsyncCallback`: it can crash on a reload).
   - `tests/`: Native tests. `test-js-*.cpp` run the real module from JavaScript, with Hermes, on a Mac.
   - `SystemUtils.h` / `SystemUtils.cpp`: Platform utilities (e.g. optimal GPU layers, model info).

@@ -2,6 +2,7 @@
 #include "camera-frames.h"
 #include "fixtures.h"
 #include "js-host.h"
+#include "rn-file.h"
 #include "rn-utils.h"
 #include "rn-test.h"
 
@@ -10,8 +11,11 @@
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <iterator>
+
+#include <fcntl.h>
 
 using namespace facebook::react;
 
@@ -553,4 +557,55 @@ RN_TEST(js_log_is_quiet_unless_asked) {
     RN_CHECK(some > 50);
     RN_CHECK(lines(", verbose: 2") > some);
     RN_CHECK_EQ(lines(""), 0);
+}
+
+// On Android a file picker gives an address and not a path. The picture part goes the same way.
+RN_TEST(js_model_opens_by_its_address) {
+    need_model();
+    rn_set_content_opener([](const std::string & address) { return open(address.substr(strlen("content://test")).c_str(), O_RDONLY); });
+    struct put_back { ~put_back() { rn_set_content_opener({}); } } after;
+    rn_js_host js;
+    const auto r = js.run(R"js(
+        const byAddress = (path) => path && 'content://test' + path;
+        const ask = { prompt: 'The capital of France is', n_predict: 8, temperature: 0 };
+        const load = async (model, mmproj, more) => {
+            const info = await llama.loadLlamaModelInfo(model, mmproj || undefined);
+            const m = await llama.initLlama({ model, n_ctx: 512, n_gpu_layers: 0, ...(mmproj ? { mmproj, capabilities: ['vision-chat'] } : {}), ...more });
+            const { content } = await m.completion(ask);
+            const { vision } = await m.getSupportedModalities();
+            await m.release();
+            return { content, vision, layers: info.n_layers, params: info.n_params, bytes: info.model_size_bytes, mmproj: info.mmprojSizeMB ?? 0 };
+        };
+        const path = await load(MODEL, MMPROJ);
+        const address = await load(byAddress(MODEL), byAddress(MMPROJ));
+        const read = await load(byAddress(MODEL), '', { use_mmap: false });
+        const codeOf = (work) => work.then(() => '', (e) => [e instanceof Error, e.code, typeof e.message]);
+        return { path, address, read: read.content,
+            missing: await codeOf(llama.initLlama({ model: 'content://test/no/such/file' })),
+            noModel: await codeOf(llama.loadLlamaModelInfo('content://test/etc/hosts')),
+            noMmproj: await codeOf(llama.initLlama({ model: MODEL, n_ctx: 512, mmproj: 'content://test/etc/hosts' })),
+            byPath: await llama.initLlama({ model: '/no/such/file' }).then(() => '', (e) => typeof e) };
+    )js");
+    RN_CHECK(!r["path"]["content"].get<std::string>().empty());
+    RN_CHECK_EQ(r["address"], r["path"]);
+    RN_CHECK_EQ(r["read"], r["path"]["content"]);
+    RN_CHECK_EQ(r["missing"].dump(),  std::string(R"([true,"notFound","string"])"));
+    RN_CHECK_EQ(r["noModel"].dump(),  std::string(R"([true,"notAModel","string"])"));
+    RN_CHECK_EQ(r["noMmproj"].dump(), std::string(R"([true,"notAModel","string"])"));
+    RN_CHECK_EQ(r["byPath"], "string"); // as before
+}
+
+// Apps count tokens in the middle of a reply, where they cannot wait.
+RN_TEST(js_tokenize_answers_directly) {
+    need_model();
+    rn_js_host js;
+    const auto r = js.run(R"js(
+        const model = await llama.initLlama({ model: MODEL, n_ctx: 256, n_gpu_layers: 0 });
+        const { count, tokens } = model.tokenize({ content: 'a red car' });
+        const { content } = model.detokenize({ tokens });
+        await model.release();
+        return { same: count === tokens.length && count > 0, content };
+    )js");
+    RN_CHECK(r["same"].get<bool>());
+    RN_CHECK_EQ(r["content"], "a red car");
 }

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "rn-file.h"
+
 #include <ReactCommon/CallInvoker.h>
 #include <jsi/jsi.h>
 #include <react/bridging/Bridging.h>
@@ -89,6 +91,15 @@ jsi::Value rn_run_async(jsi::Runtime & rt, const std::shared_ptr<CallInvoker> & 
                         } catch (const std::exception & e) {
                             fail(e.what());
                         }
+                    });
+                } catch (const rn_file_error & e) {
+                    job.reset();
+                    // An Error with a code, for the app to choose what to do. The others are texts.
+                    reject.call([code = std::string(e.code), text = std::string(e.what())](jsi::Runtime & rt, jsi::Function & fn) {
+                        const jsi::Value made = rt.global().getPropertyAsFunction(rt, "Error")
+                            .callAsConstructor(rt, jsi::String::createFromUtf8(rt, text));
+                        made.getObject(rt).setProperty(rt, "code", jsi::String::createFromUtf8(rt, code));
+                        fn.call(rt, made);
                     });
                 } catch (const std::exception & e) {
                     job.reset();

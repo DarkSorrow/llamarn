@@ -81,6 +81,30 @@ What `loadLlamaModelInfo` returns that matters for configuration:
 | `lora_adapters` | none | `[{ path, scale? }]`, applied at load. |
 | `verbose` | `0` | What llama.cpp writes to the log. `0`: warnings and errors only. `1`: also information about the model and its memory. `2`: everything, close to 1,000 lines per load. The last model loaded decides for all. Read it in logcat (tag `RNLlamaCpp`) or in the Xcode console. |
 
+### A model the person chose (Android)
+
+`model` and `mmproj` also take the `content://` address of a file picker. The model is then loaded from where it is, for example from Downloads, and does not take its space a second time.
+
+```ts
+try {
+  const model = await initLlama({ model: address, n_ctx: 4096 });
+} catch (error) {
+  switch ((error as { code?: ModelFileErrorCode }).code) {
+    case 'needsCopy': // not a file on this phone (Google Drive), or a model in several parts: copy it into the app first
+    case 'noPermission': // ask the person to choose the file again
+    case 'notFound': // moved or deleted
+    case 'notAModel': // not a GGUF file
+    default: // no code: anything else, as with a path
+  }
+}
+```
+
+- **Keep the permission.** It ends some time after the app closes, unless the app calls Android's `takePersistableUriPermission` right after the person chose the file. Without it the address is worth nothing the next day. A file that was deleted mostly gives `noPermission` too, because Android withdraws the permission with the file.
+- **`message` is Android's own text**, for logs and not for people.
+- **LoRA adapters** still need a path.
+- **On an iPhone** the file picker already gives the app a file of its own, so use its path.
+- **Speed:** the same words at the same speed as from the app's own files, and as much free memory. Loading takes 0.1 to 0.5 s longer, and the first `loadLlamaModelInfo` about 1 s. Measured with Qwen3.5-0.8B (Q4_0) in Downloads, on a Galaxy S24 Ultra (CPU and NPU) and on a Galaxy Tab A9 Plus with 4 GB (CPU).
+
 ### 2.2 RoPE and YaRN: leave them unset
 
 | Key | Default | Meaning of the default |
@@ -316,7 +340,7 @@ const { text, segments, stopped } = await speech.transcribeAudio(
 ```
 
 - **Files:** WAV, MP3 or FLAC. Phones record M4A by default, so record WAV, 16 kHz, one channel.
-- **Where the file is:** a path, a `file://` address, or on Android the `content://` address a file picker gives, without copying the file first. The same goes for photos and sounds in `completion`. Use a `content://` address while the app may read it: the permission mostly ends when the app closes, and the error then says so. **Models are different:** they stay open while they are in use, so copy a picked model into the app's own files once.
+- **Where the file is:** a path, a `file://` address, or on Android the `content://` address a file picker gives, without copying the file first. The same goes for photos and sounds in `completion`. Use a `content://` address while the app may read it: the permission mostly ends when the app closes, and the error then says so. Models open this way too, see [A model the person chose](#a-model-the-person-chose-android).
 - **`language`:** may be left out. On our recordings in French, Spanish, German and Japanese the text was the same with it, without it, and with the wrong one. The result does not say which language it was. `fr-FR` works too.
 - **Languages of Cohere Transcribe 2.0:** Arabic, Chinese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish, Portuguese, Spanish and Vietnamese. Check the user's choice against this list: some other codes give no error.
 - **Long recordings** are read in parts. Each part is reported with its place in the recording, and `stopCompletion()` ends after the current word: you get what is done so far, with `stopped: true`.

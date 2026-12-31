@@ -12,12 +12,12 @@
 #include <cinttypes>
 #include <cstring>
 #include <cstdlib>
-#include <sys/stat.h>
 #include <unistd.h>
 #include "SystemUtils.h"
 // Include our custom headers - this was missing!
 #include "rn-llama.h"
 #include "rn-device.h"
+#include "rn-file.h"
 #include "rn-speculative.h"
 #include "LlamaCppModel.h"
 #include "rn-async.h"
@@ -115,11 +115,10 @@ jsi::Value PureCppImpl::loadLlamaModelInfo(jsi::Runtime &runtime, jsi::String mo
         ensure_backends_loaded();
 
         // The size is enough to keep room for it, so it is not loaded.
-        int64_t mmproj_bytes = 0;
-        struct stat st{};
-        if (!mmproj_path.empty() && ::stat(mmproj_path.c_str(), &st) == 0) {
-          mmproj_bytes = static_cast<int64_t>(st.st_size);
-        }
+        rn_check_model_address(path);
+        rn_check_model_address(mmproj_path);
+        const auto mmproj_facts = mmproj_path.empty() ? std::nullopt : rn_get_file_facts(mmproj_path);
+        const int64_t mmproj_bytes = mmproj_facts ? mmproj_facts->size : 0;
 
         json info = rn_model_facts(path);
 
@@ -377,6 +376,8 @@ static std::shared_ptr<rn_llama_context> do_init_llama(
     const std::function<void(const std::string&, double)>& on_progress) {
     ensure_backends_loaded();
     rn_set_log_verbosity(p.verbosity);
+    rn_check_model_address(p.model_path);
+    rn_check_model_address(p.mmproj_path);
 
     // ── 1. Build rn_common_params ──────────────────────────────────────────
     rn_common_params params;
@@ -472,10 +473,8 @@ static std::shared_ptr<rn_llama_context> do_init_llama(
     rn_params.prompt_chunk_gap_ms = p.prompt_chunk_gap_ms;
 
     // ── 2. Choose the GPU layers, then load with a fallback ────────────────
-    int64_t mmproj_bytes = 0;
-    if (struct stat st{}; !p.mmproj_path.empty() && ::stat(p.mmproj_path.c_str(), &st) == 0) {
-        mmproj_bytes = static_cast<int64_t>(st.st_size);
-    }
+    const auto mmproj_facts = p.mmproj_path.empty() ? std::nullopt : rn_get_file_facts(p.mmproj_path);
+    const int64_t mmproj_bytes = mmproj_facts ? mmproj_facts->size : 0;
     const rn_gpu_plan gpu_plan = rn_plan_gpu(params, mmproj_bytes,
         SystemUtils::getAvailableMemoryBytes(), SystemUtils::getTotalPhysicalMemory());
     if (p.n_gpu_layers > 0 && gpu_plan.n_gpu_layers < std::min(p.n_gpu_layers, gpu_plan.n_layers_all)) {

@@ -2,6 +2,11 @@
 
 The last versions. Coming from 0.11.3 or older, also read the [notes of 0.12.0](https://github.com/DarkSorrow/llamarn/blob/0.12.0/BREAKING.md), which go back further.
 
+## 0.15.0: models straight from the picker
+
+- **A model and its `mmproj` open from a `content://` address on Android**, as a file picker gives it, in `initLlama` and `loadLlamaModelInfo`. The file is not copied, so it takes its space only once. An address that cannot be used is refused before loading, with an `Error` that has a `code`. See [A model the person chose](docs/CONFIGURATION.md#a-model-the-person-chose-android). Paths and `file://` work as before.
+- **The types of `tokenize` and `detokenize` are right now:** they give their result directly. They always did, and only the type said Promise. `await` still works. `.then()` never did, and TypeScript now says so. `count` is in the type too.
+
 ## 0.14.1: llama.cpp b13852, files straight from the picker
 
 Nothing to change in your app.
